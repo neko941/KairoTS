@@ -1,0 +1,18 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2412.11376v1",
+    "code": "https://github.com/ForestsKing/ChatTime"
+  },
+  "reasoning": {
+    "name": "LLM",
+    "benchmark": "TSQA",
+    "model": "ChengsenWang/ChatTime-1-7B-Chat",
+    "revision": "20baa88d6ab838b34abbd1d2b1f4cea57c8ff870",
+    "data_dir": "datasets/TSQA",
+    "split": "test",
+    "dtype": "float16",
+    "tensor_parallel": 2,
+    "max_model_length": 4096,
+    "seeds": [0, 1, 2]
+  }
+}

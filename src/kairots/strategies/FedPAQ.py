@@ -1,0 +1,99 @@
+"""FedPAQ (Reisizadeh et al., AISTATS 2020, arXiv:1909.13014v4): periodic local SGD with partial participation and quantized deltas.
+
+`local_steps` sets the length of Algorithm 1's local SGD period.
+`participants` sets the count for uniform client selection.
+KairoTS defines the quantizer's wire layout."""
+
+import math
+import random
+from dataclasses import dataclass, replace
+from typing import Any
+
+import torch
+from torch import Tensor
+
+from kairots.runtime.contracts import Job, Result
+from kairots.strategies.Quantized import Quantized
+
+
+class FedPAQ(Quantized):
+    REQUIRES = {
+        "learner.name": ("Gradient",),
+        "learner.optimizer.name": ("SGD",),
+        "scheduler.name": ("Constant",),
+    }
+
+    @dataclass(kw_only=True)
+    class Config(Quantized.Config):
+        name: str = "FedPAQ"
+        levels: int = 8
+        # None retains pre-0.0.8 behavior for existing configs.
+        local_steps: int | None = None
+        # None retains the existing join_ratio-based selection behavior.
+        participants: int | None = None
+
+        def __post_init__(self) -> None:
+            if self.levels < 0:
+                raise ValueError("FedPAQ levels must be >= 0")
+            if self.local_steps is not None and (
+                isinstance(self.local_steps, bool)
+                or not isinstance(self.local_steps, int)
+                or self.local_steps < 1
+            ):
+                raise ValueError("FedPAQ local_steps must be >= 1")
+            if self.participants is not None and (
+                isinstance(self.participants, bool)
+                or not isinstance(self.participants, int)
+                or self.participants < 1
+            ):
+                raise ValueError("FedPAQ participants must be >= 1")
+
+    def __init__(self, *, config: Config) -> None:
+        self.config = config
+
+    @staticmethod
+    def validate(*, experiment: Any) -> None:
+        optimizer = experiment.learner.optimizer
+        if optimizer.momentum != 0 or optimizer.weight_decay != 0:
+            raise ValueError("FedPAQ requires SGD with zero momentum and weight_decay")
+
+    def select_clients(
+        self, *, client_ids: list[int], current_iteration: int, seed: int
+    ) -> list[int]:
+        participants = self.config.participants
+        if participants is None:
+            return super().select_clients(
+                client_ids=client_ids, current_iteration=current_iteration, seed=seed
+            )
+        if participants > len(client_ids):
+            raise ValueError(
+                f"FedPAQ participants ({participants}) exceeds available clients "
+                f"({len(client_ids)})"
+            )
+        return sorted(random.Random(seed).sample(client_ids, participants))
+
+    def client_update(self, *, worker: Any, job: Job) -> Result:
+        job = replace(
+            job,
+            local_steps=self.config.local_steps,
+            state=replace(job.state, optimizer_state={}, scheduler_state={}),
+        )
+        return super().client_update(worker=worker, job=job)
+
+    def quantize(self, *, vector: Tensor, generator: torch.Generator) -> Tensor:
+        levels = self.config.levels
+        norm = vector.norm()
+        if levels == 0 or norm == 0:
+            return vector
+        scaled = vector.abs() / norm * levels
+        lower = scaled.floor()
+        noise = torch.rand(vector.shape, generator=generator).to(vector.device)
+        level = lower + (noise < scaled - lower)
+        return norm * vector.sign() * level / levels
+
+    def encoded_bytes(self, *, numel: int) -> int | None:
+        if self.config.levels == 0:
+            return None
+        # Magnitudes 0..levels: levels + 1 values.
+        magnitude_bits = math.ceil(math.log2(self.config.levels + 1))
+        return math.ceil((numel * (magnitude_bits + 1) + 32) / 8)

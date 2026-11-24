@@ -1,0 +1,109 @@
+from pathlib import Path
+
+from kairots._docs import check_markdown, check_python
+
+
+def test_markdown_checker_rejects_multiple_sentences_on_one_line(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "page.md"
+    path.write_text("# Page\n\nFirst sentence. Second sentence.\n", encoding="utf-8")
+
+    assert any("one sentence per line" in error for error in check_markdown(path=path))
+
+
+def test_markdown_checker_checks_list_item_sentences_and_continuations(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "page.md"
+    path.write_text(
+        "- First sentence. Second sentence.\n  Third sentence.\n", encoding="utf-8"
+    )
+
+    assert (
+        sum("one sentence per line" in error for error in check_markdown(path=path))
+        == 1
+    )
+
+
+def test_markdown_checker_rejects_wrapped_sentence(tmp_path: Path) -> None:
+    path = tmp_path / "page.md"
+    path.write_text("A sentence that continues\non the next line.\n", encoding="utf-8")
+
+    assert any(
+        "must end before the next line" in error for error in check_markdown(path=path)
+    )
+
+
+def test_python_checker_rejects_wrapped_docstring_sentence(tmp_path: Path) -> None:
+    path = tmp_path / "example.py"
+    path.write_text(
+        '"""Summary.\n\nA sentence that continues\non the next line.\n"""\n',
+        encoding="utf-8",
+    )
+
+    assert any(
+        "must end before the next line" in error for error in check_python(path=path)
+    )
+
+
+def test_python_checker_checks_docstring_list_items(tmp_path: Path) -> None:
+    path = tmp_path / "example.py"
+    path.write_text(
+        '"""Summary.\n\n- First sentence. Second sentence.\n"""\n', encoding="utf-8"
+    )
+
+    assert any("one sentence per line" in error for error in check_python(path=path))
+
+
+def test_python_checker_rejects_prose_over_160_columns(tmp_path: Path) -> None:
+    path = tmp_path / "example.py"
+    sentence = "A very long sentence " + "with detail " * 20 + "ends here."
+    path.write_text(f'"""{sentence}"""\n', encoding="utf-8")
+
+    assert any("exceeds 160 columns" in error for error in check_python(path=path))
+
+
+def test_markdown_checker_rejects_prose_over_160_columns(tmp_path: Path) -> None:
+    path = tmp_path / "page.md"
+    path.write_text(
+        "A very long sentence " + "with detail " * 20 + "ends here.\n", encoding="utf-8"
+    )
+
+    assert any("exceeds 160 columns" in error for error in check_markdown(path=path))
+
+
+def test_markdown_checker_exempts_urls_and_tables(tmp_path: Path) -> None:
+    path = tmp_path / "page.md"
+    path.write_text(
+        "| " + "cell " * 40 + "|\n"
+        "A citation https://example.com/" + "long" * 50 + " ends here.\n",
+        encoding="utf-8",
+    )
+
+    assert check_markdown(path=path) == []
+
+
+def test_markdown_checker_accepts_structured_lines_and_abbreviations(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "page.md"
+    path.write_text(
+        "A sentence with e.g. an abbreviation continues on this line.\n\n"
+        "- A list item\n"
+        "| a table row |\n\n"
+        ".. rubric:: A rubric\n\n"
+        "```text\nA code line\n```\n",
+        encoding="utf-8",
+    )
+
+    assert check_markdown(path=path) == []
+
+
+def test_python_checker_requires_a_module_summary_and_blank_line(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "example.py"
+    path.write_text('"""Summary.\nDetails.\n"""\n', encoding="utf-8")
+
+    assert any("blank line" in error for error in check_python(path=path))

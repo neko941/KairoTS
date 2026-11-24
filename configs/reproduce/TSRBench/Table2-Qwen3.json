@@ -1,0 +1,14 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2601.18744v2",
+    "code": "https://github.com/tianyi-lab/TSRBench"
+  },
+  "reasoning": {
+    "name": "LLM",
+    "benchmark": "TSRBench",
+    "model": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "data_dir": "datasets/TSRBench",
+    "seeds": [0, 1, 2]
+  }
+}

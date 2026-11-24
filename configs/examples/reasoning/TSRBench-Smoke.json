@@ -1,0 +1,11 @@
+{
+  "reasoning": {
+    "name": "LLM",
+    "benchmark": "TSRBench",
+    "model": "Qwen/Qwen3-0.6B",
+    "data_dir": "datasets/TSRBench",
+    "samples_per_task": 2,
+    "max_model_length": 8192,
+    "max_tokens": 512
+  }
+}

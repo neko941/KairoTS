@@ -1,0 +1,62 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "variant": "BasicMotions",
+      "input_channels": [
+        "accelerometer_x",
+        "accelerometer_y",
+        "accelerometer_z",
+        "gyroscope_x",
+        "gyroscope_y",
+        "gyroscope_z"
+      ],
+      "input_length": 100,
+      "num_classes": 4
+    },
+    "partition": {
+      "name": "ClassPerClient",
+      "num_clients": 2,
+      "classes_per_client": 2,
+      "balance": false,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "DLinear"
+  },
+  "learner": {
+    "name": "Gradient",
+    "learning_rate": 0.01
+  },
+  "strategy": {
+    "name": "FedAvg",
+    "iterations": 20
+  },
+  "evaluation": {
+    "name": "Frozen"
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

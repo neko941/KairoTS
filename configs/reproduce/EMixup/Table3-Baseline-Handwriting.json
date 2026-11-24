@@ -1,0 +1,79 @@
+{
+  "reproduces": {
+    "paper": "doi:10.26555/ijain.v11i2.1592"
+  },
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "variant": "Handwriting",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "input_channels": [
+        "channel_0",
+        "channel_1",
+        "channel_2"
+      ],
+      "input_length": 152,
+      "num_classes": 26
+    },
+    "partition": {
+      "name": "IID",
+      "num_clients": 1,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "DLinear"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 30
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "CrossEntropy",
+    "metrics": {
+      "validation": [],
+      "test": [
+        "CrossEntropy"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 941
+  },
+  "sweep": {
+    "model.name": [
+      "DLinear",
+      "TimesNet",
+      "iTransformer"
+    ]
+  }
+}
