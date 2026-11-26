@@ -12,8 +12,10 @@ Source (base.py)
                            hourly combines ETTh1 + ETTh2 (one client each)
     JenaWeather         single file: one station, 21 channels, 10-minute steps
     BeijingAirQuality   UCI 501: 12 stations as clients, 11 hourly channels, NaN where missing
-    TinyWeather5K       WEATHER-5K station files placed by hand, one client each
+    Weather5K           WEATHER-5K station files unzipped by hand, one client each
+    TinyWeather5K       a fixed 200 of those stations, read from the full set
     Electricity         TSLib's ECL: 321 households as channels, hourly
+    SolarEnergy         LSTNet's Solar-Energy: 137 PV plants as channels, 10-minute
     RowConcat           each channel of a member source as its own univariate client
     ColumnConcat        a member source's clients as channels of one client, joined on date
     FeatureJoin         one-client sources joined on exact dates as one client's channels
@@ -26,10 +28,11 @@ Source (base.py)
       M5                 30,490 product-store series, 28-day holdout via `fold`
   Panel                 many equal-length labeled sequences (classification)
     UEA                 variant: BasicMotions or EthanolConcentration; shared `.ts` reader
+    CHBMIT              scalp EEG seizure detection, one client per case; `per_channel` makes each channel window its own sample
     Irregular           rows are a sample's own observation times, NaN where unobserved
       PhysioNet2012     protocol: mortality or CSDI imputation
   SpatioTemporal        sensor networks recorded over time
-    PeMS                variant: PEMS08, 170 sensors, three channels, one network frame
+    PeMS                variant: PEMS03 (358 sensors, flow), PEMS04 (307, three channels), PEMS07 (883, flow), PEMS08 (170, three channels); one network frame
 ```
 
 A series source returns frames with `date` and the channels.

@@ -15,7 +15,7 @@ Install the PyTorch build that matches your hardware first if the default wheel 
 
 Sources with published download URLs fetch raw files into `datasets/<Family>/raw/`.
 They check each file's sha256 and never modify the raw files.
-TinyWeather5K requires station CSVs to be placed there by hand; see the [dataset guide](customization/datasets.md).
+Weather5K and TinyWeather5K require the WEATHER-5K archive (<https://hkustconnect-my.sharepoint.com/:u:/g/personal/thanad_connect_ust_hk/EZGm7DP0qstElZwafr_U2YoBk5Ryt9rv7P31OqnUBZUPAA>) to be unzipped into `datasets/Weather5K/raw/` by hand; it needs a Microsoft login.
 Prepared data goes to `datasets/<Family>/prepared/`.
 To prepare it without training:
 

@@ -9,6 +9,7 @@ The series are written into the question, comma-separated with two decimals when
 The model must answer with a JSON object holding `reasoning` and `answer`.
 The score is the first character of `answer`, stripped of `,$ *()`, compared with the gold letter.
 A response that does not parse is skipped, so it counts neither right nor wrong.
+A prompt that leaves no room to answer gets no response and is skipped too, as the official server rejects it.
 Overall accuracy pools every scored question.
 
 The released script fails on rows whose fields differ from its template.

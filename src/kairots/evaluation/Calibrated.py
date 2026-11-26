@@ -20,7 +20,7 @@ from typing import Any
 import torch
 from torch import Tensor, nn
 
-from kairots.evaluation.base import Scoring
+from kairots.evaluation.base import Scoring, metric_config
 from kairots.registry import get
 
 
@@ -117,7 +117,13 @@ class Calibrated:
             for name in self.config.metrics.get(phase, ())
         }
         pooled = {
-            name: metric_type(config=metric_type.Config())
+            name: metric_type(
+                config=metric_config(
+                    metric_type=metric_type,
+                    name=name,
+                    options=self.config.metric_options,
+                )
+            )
             for name, metric_type in metric_types.items()
         }
         loss_name = self.config.loss.lower()
@@ -173,7 +179,13 @@ class Calibrated:
                     )
                     predicted = scores.double() > threshold
                     for name, metric_type in metric_types.items():
-                        metric = metric_type(config=metric_type.Config())
+                        metric = metric_type(
+                            config=metric_config(
+                                metric_type=metric_type,
+                                name=name,
+                                options=self.config.metric_options,
+                            )
+                        )
                         metric.update(prediction=predicted, target=labels)
                         row[name] = metric.compute()
                         pooled[name].merge(other=metric)

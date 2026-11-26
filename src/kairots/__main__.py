@@ -140,15 +140,30 @@ def _landscape(*, arguments: list[str]) -> None:
 def experiments(
     *, path: str, arguments: list[str], run: str | None = None, seed: int | None = None
 ) -> list[tuple[str, Experiment]]:
-    """Expand a config file's `sweep` and `seeds` loops into resolved experiments.
+    """Expand a config file's `sweep` and `seeds` loops into resolved experiments (first stages only)."""
+    return [
+        (label, _overlay(values=values, arguments=pairs))
+        for label, values, pairs, _ in _expand(
+            path=path, arguments=arguments, run=run, seed=seed
+        )
+    ]
+
+
+def _expand(
+    *, path: str, arguments: list[str], run: str | None, seed: int | None
+) -> list[tuple[str, dict[str, Any], list[str], list[str]]]:
+    """Expand a config file's `sweep` and `seeds` loops into (label, values, arguments, then) runs.
 
     `sweep` maps dotted fields to equal-length value lists.
     The lists are zipped, so entry i sets every field to its i-th value.
-    Each entry is named by the first field's value.
+    Each entry is named by the first field's value, or by all its values joined with "_" when the first field repeats.
     A list of such maps runs their product, named by the parts joined with "-".
     A file without `sweep` is one run.
-    `run` and `seed` select one entry of each."""
+    `run` and `seed` select one entry of each.
+    `then` (top level, or a sweep column of maps or nulls) holds dotted overrides for a second stage.
+    That stage starts from the first stage's best-validation checkpoint (e.g. FITS fine-tuning on the horizon after backcast training)."""
     values = json.loads(Path(path).read_text(encoding="utf-8"))
+    then_default = values.pop("then", None)
     sweep = values.pop("sweep", None) or {}
     seeds = values.pop("seeds", None) or [None]
     axes = []
@@ -156,10 +171,15 @@ def experiments(
         lengths = {len(column) for column in group.values()}
         if len(lengths) > 1:
             raise ValueError(f"{path} sweep lists differ in length: {sorted(lengths)}")
+        rows = list(zip(*group.values(), strict=True))
+        whole = len({str(row[0]) for row in rows}) < len(rows)
         axes.append(
             [
-                (str(row[0]), dict(zip(group, row, strict=True)))
-                for row in zip(*group.values(), strict=True)
+                (
+                    "_".join(map(str, row)) if whole else str(row[0]),
+                    dict(zip(group, row, strict=True)),
+                )
+                for row in rows
             ]
         )
     runs = {
@@ -180,6 +200,15 @@ def experiments(
         seeds = [seed]
     selected = []
     for name, fields in runs.items():
+        then = fields.pop("then", then_default)
+        then_pairs = [
+            part
+            for field, value in (then or {}).items()
+            for part in (
+                f"--{field}",
+                value if isinstance(value, str) else json.dumps(value),
+            )
+        ]
         pairs: list[str] = []
         for field, value in fields.items():
             pairs += [
@@ -191,12 +220,19 @@ def experiments(
             label = "/".join(
                 part for part in (name, "" if value is None else f"seed{value}") if part
             )
+            run_arguments = [*pairs, *extra, *arguments]
+            # Resolve both stages now so a bad override fails before training.
+            _overlay(values=deepcopy(values), arguments=run_arguments)
+            if then is not None:
+                _overlay(
+                    values=deepcopy(values), arguments=[*run_arguments, *then_pairs]
+                )
             selected.append(
                 (
                     label,
-                    _overlay(
-                        values=deepcopy(values), arguments=[*pairs, *extra, *arguments]
-                    ),
+                    deepcopy(values),
+                    run_arguments,
+                    then_pairs if then is not None else [],
                 )
             )
     return selected
@@ -331,13 +367,14 @@ def main() -> None:
     parser.add_argument("--seed", type=int, help="one entry of the file's seeds")
     known, unknown = parser.parse_known_args()
     try:
-        selected = experiments(
+        selected = _expand(
             path=known.config, arguments=unknown, run=known.run, seed=known.seed
         )
     except ValueError as error:
         parser.error(str(error))
     outputs = []
-    for label, experiment in selected:
+    for label, values, run_arguments, then in selected:
+        experiment = _overlay(values=deepcopy(values), arguments=run_arguments)
         if prepare_only:
             store_type = get(category="data/stores", name=experiment.data.store.name)
             manifest, records = store_type(config=experiment.data.store).prepare(
@@ -346,6 +383,23 @@ def main() -> None:
             output = {**manifest["store"], "clients": len(records)}
         else:
             result = run(experiment=experiment)
+            if then:
+                first = result.run_dir
+                result = run(
+                    experiment=_overlay(
+                        values=deepcopy(values),
+                        arguments=[
+                            *run_arguments,
+                            *then,
+                            "--initialization.name",
+                            "Pretrained",
+                            "--initialization.run_dir",
+                            str(first),
+                            "--initialization.checkpoint",
+                            "best_val",
+                        ],
+                    )
+                )
             output = {
                 "run_dir": result.run_dir,
                 "rounds": result.rounds,

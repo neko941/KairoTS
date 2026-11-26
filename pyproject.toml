@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.0.0"
+version = "0.1.0"
 description = "A modular federated time-series learning framework"
 readme = "README.md"
 license = "MIT-0"
@@ -17,6 +17,10 @@ dev = ["pytest", "ruff", "pyright"]
 docs = ["sphinx", "pydata-sphinx-theme", "myst-parser"]
 analysis = ["matplotlib"]
 vllm = ["vllm"]
+# CHB-MIT band-pass (scipy) and the ConvNeXtBiLSTM scalogram branch (torchvision, matplotlib).
+eeg = ["scipy", "torchvision", "matplotlib"]
+# SearchCast's preprocessing search.
+search = ["optuna"]
 
 [project.scripts]
 kairots = "kairots.__main__:main"

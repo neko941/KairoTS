@@ -1,69 +1,219 @@
-"""TinyWeather5K: a subset of WEATHER-5K stations (Han et al., 2024).
+"""TinyWeather5K: a fixed 200-station subset of WEATHER-5K, read from the full set.
 
-Each station CSV holds hourly observations from 2014 to 2023, or 87,648 steps.
-It records temperature (`TMP`, �C) and dew point (`DEW`, �C).
-It also records wind direction (`WND_ANGLE`, �) and wind speed (`WND_RATE`, m/s).
-Sea-level pressure is recorded as `SLP` in hPa.
-WEATHER-5K fills unobserved steps; its `MASK` column, which flags them, is not read.
-There is no download.
-Station files are placed by hand under `raw_path`.
-The source is (https://github.com/taohan10200/WEATHER-5K).
+The files are the unmodified WEATHER-5K CSVs.
 One station is one client."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
-import polars as pl
+from kairots.data.sources.Weather5K import Weather5K
 
-from kairots.data.kinds.Multivariate import Multivariate
+STATIONS = (
+    "01300099999",
+    "02490099999",
+    "02498099999",
+    "02567099999",
+    "02738099999",
+    "02746099999",
+    "02757099999",
+    "02788099999",
+    "02820099999",
+    "02863099999",
+    "02967099999",
+    "02979099999",
+    "02981099999",
+    "02982099999",
+    "03002099999",
+    "03008099999",
+    "04203099999",
+    "04208099999",
+    "04285099999",
+    "06073099999",
+    "06119099999",
+    "06149099999",
+    "06183099999",
+    "06193099999",
+    "06201099999",
+    "06203099999",
+    "06205099999",
+    "06207099999",
+    "06208099999",
+    "06211099999",
+    "06239099999",
+    "06252099999",
+    "08044099999",
+    "08094099999",
+    "11272099999",
+    "15007099999",
+    "15073099999",
+    "15109099999",
+    "15154099999",
+    "15219099999",
+    "15333099999",
+    "15349099999",
+    "15462099999",
+    "15465099999",
+    "15482099999",
+    "15491099999",
+    "15494099999",
+    "16765099999",
+    "20087099999",
+    "20292099999",
+    "20471099999",
+    "20667099999",
+    "20674099999",
+    "20871099999",
+    "20891099999",
+    "20967099999",
+    "21432099999",
+    "21535099999",
+    "21608099999",
+    "21636099999",
+    "21721099999",
+    "21821099999",
+    "21946099999",
+    "22028099999",
+    "22429099999",
+    "22438099999",
+    "22805099999",
+    "23022099999",
+    "23112099999",
+    "23179099999",
+    "23226099999",
+    "23256099999",
+    "23324099999",
+    "23358099999",
+    "25042099999",
+    "25062099999",
+    "25151099999",
+    "25206099999",
+    "25399099999",
+    "25927099999",
+    "26218099999",
+    "26226099999",
+    "26227099999",
+    "29122099999",
+    "29209099999",
+    "29405099999",
+    "29605099999",
+    "29712099999",
+    "32010099999",
+    "32099099999",
+    "48097099999",
+    "48551099999",
+    "48569099999",
+    "48583099999",
+    "48602099999",
+    "48620099999",
+    "48647099999",
+    "48650099999",
+    "48657099999",
+    "48679099999",
+    "48839099999",
+    "48919099999",
+    "60020099999",
+    "60060099999",
+    "61989099999",
+    "64650099999",
+    "64810099999",
+    "64910099999",
+    "65376099999",
+    "70026027502",
+    "70030027503",
+    "70063727406",
+    "70117026634",
+    "70121026624",
+    "70308025713",
+    "70364427515",
+    "71002099999",
+    "71017099999",
+    "71075099999",
+    "71208099999",
+    "71320099999",
+    "71331099999",
+    "71663099999",
+    "71989099999",
+    "76556099999",
+    "76658099999",
+    "76675399999",
+    "76679399999",
+    "76685099999",
+    "76758499999",
+    "76805099999",
+    "76904399999",
+    "78264099999",
+    "78367011706",
+    "78388099999",
+    "78397099999",
+    "78482099999",
+    "78705099999",
+    "78717099999",
+    "80022099999",
+    "80398099999",
+    "81002010502",
+    "81200099999",
+    "81225099999",
+    "81405099999",
+    "82193099999",
+    "82332099999",
+    "82579099999",
+    "84377099999",
+    "84455099999",
+    "85766099999",
+    "89002099999",
+    "91197721508",
+    "91285021504",
+    "91517099999",
+    "91520099999",
+    "91925099999",
+    "96015099999",
+    "96033099999",
+    "96035099999",
+    "96075099999",
+    "96109099999",
+    "96221099999",
+    "96253099999",
+    "96315099999",
+    "96413099999",
+    "96421099999",
+    "96441099999",
+    "96449099999",
+    "96471099999",
+    "96481099999",
+    "96491099999",
+    "96509099999",
+    "96525099999",
+    "96529099999",
+    "96557099999",
+    "96559099999",
+    "96581099999",
+    "96633099999",
+    "96655099999",
+    "96685099999",
+    "96695099999",
+    "96739099999",
+    "96839099999",
+    "96987099999",
+    "97028099999",
+    "97072099999",
+    "97096099999",
+    "97180099999",
+    "97182099999",
+    "97406099999",
+    "97460099999",
+    "97502099999",
+    "97570099999",
+    "97630099999",
+    "97686099999",
+    "98746099999",
+    "98753099999",
+    "98836099999",
+    "98851041231",
+)
 
 
 @dataclass(kw_only=True)
-class TinyWeather5K(Multivariate):
-    TASKS = ("Forecasting",)
-
+class TinyWeather5K(Weather5K):
     @dataclass(kw_only=True)
-    class Config(Multivariate.Config):
+    class Config(Weather5K.Config):
         name: str = "TinyWeather5K"
-        raw_path: str = "datasets/TinyWeather5K/raw"
-        input_channels: tuple[str, ...] = ("TMP", "DEW", "WND_ANGLE", "WND_RATE", "SLP")
-        # Station file stems; empty reads every CSV under raw_path.
-        stations: tuple[str, ...] = ()
-
-    @classmethod
-    def raw_files(cls, *, config: Config) -> list[Path]:
-        """Raw files this source reads, known without reading them."""
-        root = Path(config.raw_path)
-        if config.stations:
-            return [root / f"{station}.csv" for station in config.stations]
-        return sorted(root.glob("*.csv"))
-
-    @classmethod
-    def load(cls, *, config: Config) -> TinyWeather5K:
-        paths = cls.raw_files(config=config)
-        if not paths:
-            raise FileNotFoundError(
-                f"no WEATHER-5K station files in {config.raw_path}; download station "
-                "CSVs from https://github.com/taohan10200/WEATHER-5K and place them "
-                "there, one <station>.csv per client"
-            )
-        clients = []
-        for path in paths:
-            frame = pl.read_csv(path, try_parse_dates=True).rename({"DATE": "date"})
-            missing = {"date", *config.input_channels} - set(frame.columns)
-            if missing:
-                raise ValueError(f"{path.name} missing columns: {sorted(missing)}")
-            clients.append((path.stem, frame.select(["date", *config.input_channels])))
-        return cls(
-            name=cls.__name__,
-            input_channels=config.input_channels,
-            timestamps={
-                name: tuple(frame.get_column("date").to_list())
-                for name, frame in clients
-            },
-            clients=clients,
-            manifest_fields={
-                "raw_files": [str(path) for path in paths],
-                "frequency": "hourly",
-            },
-        )
+        stations: tuple[str, ...] = STATIONS

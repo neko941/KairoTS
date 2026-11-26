@@ -61,6 +61,7 @@ def test_metrics_and_losses_declare_where_they_apply() -> None:
     assert names(category="metrics", task="Classification") == (
         "AUROC",
         "Accuracy",
+        "BinaryCrossEntropy",
         "CrossEntropy",
         "MacroF1",
     )

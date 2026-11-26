@@ -1,0 +1,69 @@
+{
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "RowConcat",
+      "member": "Electricity",
+      "raw_path": "datasets/Electricity/raw",
+      "batch_size": 16
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 96,
+      "offset_length": 0,
+      "ratios": [
+        0.8,
+        0.0,
+        0.2
+      ],
+      "cut": "per_client",
+      "lookback_crosses_boundary": false,
+      "min_windows": 1,
+      "output_length": 96
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "Linear"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0005,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "FedAvg",
+    "iterations": 100,
+    "join_ratio": 0.1
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

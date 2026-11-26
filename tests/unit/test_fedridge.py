@@ -172,7 +172,7 @@ def test_fedridge_run_accounts_for_post_fit_broadcast(
             "strategy": {"name": "FedRidge"},
             "data": {
                 "source": {
-                    "name": "TinyWeather5K",
+                    "name": "Weather5K",
                     "raw_path": str(raw),
                     "batch_size": 3,
                 },

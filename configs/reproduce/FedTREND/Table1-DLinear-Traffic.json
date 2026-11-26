@@ -58,15 +58,14 @@
   "strategy": {
     "name": "FedTREND",
     "iterations": 80,
-    "reference": "code"
+    "reference": "paper"
   },
   "evaluation": {
     "name": "Frozen",
     "loss": "MSE",
     "metrics": {
       "test": [
-        "MSE",
-        "MAE"
+        "MSE"
       ]
     }
   },

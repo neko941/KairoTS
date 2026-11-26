@@ -27,8 +27,12 @@ class Gradient:
 
     def optimizer(self, *, model: nn.Module) -> torch.optim.Optimizer:
         optimizer_type = get(category="optimizers", name=self.config.optimizer.name)
+        # A model may set its own per-block rates (e.g. layer-wise decay).
+        groups = getattr(model, "parameter_groups", None)
         return optimizer_type(config=self.config.optimizer).build(
-            parameters=model.parameters(),
+            parameters=model.parameters()
+            if groups is None
+            else groups(learning_rate=self.config.learning_rate),
             learning_rate=self.config.learning_rate,
             fused=self.config.fused_optimizer,
         )
@@ -57,12 +61,21 @@ class Gradient:
                 enabled=self.config.precision == "bf16" and device.type == "cuda",
             ):
                 prediction = model(batch_x=batch_x)
-                loss = loss_function(prediction=prediction, target=batch_y)
+                # A model may supervise more than the horizon (FITS also backcasts).
+                supervision = getattr(model, "supervision", None)
+                target = (
+                    batch_y
+                    if supervision is None
+                    else supervision(batch_x=batch_x, batch_y=batch_y)
+                )
+                loss = loss_function(prediction=prediction, target=target)
                 if isinstance(batch, TrainingBatch):
                     target_b = batch.target_b.to(
                         device=device, non_blocking=device.type == "cuda"
                     )
                     mixing = batch.mixing.to(device=device)
+                    if supervision is not None:
+                        target_b = supervision(batch_x=batch_x, batch_y=target_b)
                     loss = mixing * loss + (1 - mixing) * loss_function(
                         prediction=prediction, target=target_b
                     )

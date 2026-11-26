@@ -1,0 +1,179 @@
+{
+  "reproduces": {
+    "paper": "doi:10.1142/S0129065726500449"
+  },
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "CHBMIT",
+      "raw_path": "datasets/CHBMIT/raw",
+      "batch_size": 256,
+      "montage": [
+        "FP1-F7",
+        "F7-T7",
+        "T7-P7",
+        "P7-O1",
+        "FP1-F3",
+        "F3-C3",
+        "C3-P3",
+        "P3-O1",
+        "FP2-F4",
+        "F4-C4",
+        "C4-P4",
+        "P4-O2",
+        "FP2-F8",
+        "F8-T8",
+        "P8-O2",
+        "FZ-CZ",
+        "CZ-PZ",
+        "P7-T7",
+        "T7-FT9",
+        "FT9-FT10",
+        "FT10-T8",
+        "T8-P8"
+      ],
+      "window_seconds": 1,
+      "stride_seconds": 0.5,
+      "background_ratio": 1.0,
+      "band_pass": [
+        1.0,
+        40.0
+      ],
+      "standardize": true,
+      "per_window": true,
+      "num_classes": 2
+    },
+    "partition": {
+      "name": "IID",
+      "num_clients": 1,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Identity"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "STASNN"
+  },
+  "learner": {
+    "name": "Gradient",
+    "learning_rate": 0.0001,
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam",
+      "weight_decay": 1e-05
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "CrossEntropy",
+    "metrics": {
+      "validation": [
+        "CrossEntropy"
+      ],
+      "test": [
+        "CrossEntropy"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  },
+  "sweep": [
+    {
+      "data.source.cases": [
+        [
+          "chb01"
+        ],
+        [
+          "chb02"
+        ],
+        [
+          "chb03"
+        ],
+        [
+          "chb04"
+        ],
+        [
+          "chb05"
+        ],
+        [
+          "chb06"
+        ],
+        [
+          "chb07"
+        ],
+        [
+          "chb08"
+        ],
+        [
+          "chb09"
+        ],
+        [
+          "chb10"
+        ],
+        [
+          "chb11"
+        ],
+        [
+          "chb12"
+        ],
+        [
+          "chb13"
+        ],
+        [
+          "chb14"
+        ],
+        [
+          "chb15"
+        ],
+        [
+          "chb16"
+        ],
+        [
+          "chb17"
+        ],
+        [
+          "chb18"
+        ],
+        [
+          "chb19"
+        ],
+        [
+          "chb20"
+        ],
+        [
+          "chb21"
+        ],
+        [
+          "chb22"
+        ],
+        [
+          "chb23"
+        ],
+        [
+          "chb24"
+        ]
+      ]
+    }
+  ]
+}

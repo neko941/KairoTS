@@ -765,10 +765,10 @@ The fixed-weight TSLib comparison uses a length divisible by its selected freque
 A separate length-10/frequency-3 fixture checks the paper's ceiling behavior.
 Calendar embedding, imputation masks and other paper details remain implementation gaps.
 
-## PeMS08 is one network frame; PerNode makes the clients
+## A PeMS district is one network frame; PerNode makes the clients
 
 KairoTS keeps the network as one long `date, node` frame (`SpatioTemporal` kind).
-The manifest stores the road graph (`PEMS08.csv`, 295 edges).
+The manifest stores the road graph (`PEMS08.csv`, 295 edges; PEMS03 547, PEMS04 340, PEMS07 866).
 The partition decides the clients.
 `PerNode` creates one client per sensor.
 A later graph model can read the whole network.

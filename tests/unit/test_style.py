@@ -197,6 +197,10 @@ def test_public_text_keeps_original_partition_source_and_public_urls() -> None:
         text="https://github.com/thuml/Time-Series-Library",
     )
     assert not check_style.check_public_text(
+        path=Path("docs/example.md"),
+        text="https://example.sharepoint.com/:u:/g/personal/a/B",
+    )
+    assert not check_style.check_public_text(
         path=Path("src/example.py"), text="result = values[:, 1::2]"
     )
     assert any(

@@ -357,16 +357,16 @@ def test_row_concat_splits_each_channel_into_a_univariate_client(
 ) -> None:
     from kairots.data.sources.combined.RowConcat import RowConcat
 
-    raw = _stations(root=workspace_tmp_path / "TinyWeather5K")
+    raw = _stations(root=workspace_tmp_path / "Weather5K")
     config = RowConcat.Config(
-        member="TinyWeather5K", raw_path=str(raw), channels=("TMP", "SLP")
+        member="Weather5K", raw_path=str(raw), channels=("TMP", "SLP")
     )
     source = RowConcat.load(config=config)
     assert [name for name, _ in source.clients] == [
-        "TinyWeather5K/a/TMP",
-        "TinyWeather5K/a/SLP",
-        "TinyWeather5K/b/TMP",
-        "TinyWeather5K/b/SLP",
+        "Weather5K/a/TMP",
+        "Weather5K/a/SLP",
+        "Weather5K/b/TMP",
+        "Weather5K/b/SLP",
     ]
     assert all(frame.columns == ["date", "value"] for _, frame in source.clients)
     assert source.clients[0][1]["value"].to_list() == [10.0, 11.0, 12.0]
@@ -374,7 +374,7 @@ def test_row_concat_splits_each_channel_into_a_univariate_client(
     with pytest.raises(ValueError, match="no channels"):
         RowConcat.load(
             config=RowConcat.Config(
-                member="TinyWeather5K", raw_path=str(raw), channels=("rain",)
+                member="Weather5K", raw_path=str(raw), channels=("rain",)
             )
         )
 
@@ -382,21 +382,25 @@ def test_row_concat_splits_each_channel_into_a_univariate_client(
 def test_column_concat_joins_clients_on_shared_dates(workspace_tmp_path: Path) -> None:
     from kairots.data.sources.combined.ColumnConcat import ColumnConcat
 
-    raw = _stations(root=workspace_tmp_path / "TinyWeather5K")
+    raw = _stations(root=workspace_tmp_path / "Weather5K")
     channels = ("TMP", "DEW", "WND_ANGLE", "WND_RATE", "SLP")
     names = tuple(f"{station}/{channel}" for station in "ab" for channel in channels)
     source = ColumnConcat.load(
-        config=ColumnConcat.Config(raw_path=str(raw), input_channels=names)
+        config=ColumnConcat.Config(
+            member="Weather5K", raw_path=str(raw), input_channels=names
+        )
     )
     ((name, frame),) = source.clients
-    assert name == "TinyWeather5K" and frame.columns == ["date", *names]
+    assert name == "Weather5K" and frame.columns == ["date", *names]
     # Only the dates both stations have, in time order, each station's own values.
     assert frame["date"].dt.hour().to_list() == [0, 1]
     assert frame["a/TMP"].to_list() == [10.0, 11.0]
     assert frame["b/TMP"].to_list() == [20.0, 21.0]
     with pytest.raises(ValueError, match="differ from input_channels"):
         ColumnConcat.load(
-            config=ColumnConcat.Config(raw_path=str(raw), input_channels=names[:5])
+            config=ColumnConcat.Config(
+                member="Weather5K", raw_path=str(raw), input_channels=names[:5]
+            )
         )
 
 
@@ -763,3 +767,43 @@ def test_kfold_follows_official_chunks() -> None:
     assert splits["test"] == [8, 9]
     assert splits["validation"] == [0, 1]
     assert splits["train"] == [2, 3, 4, 5, 6, 7]
+
+
+def test_tiny_weather5k_reads_its_200_stations_from_the_full_set(
+    workspace_tmp_path: Path,
+) -> None:
+    from kairots.data.sources.TinyWeather5K import STATIONS, TinyWeather5K
+
+    files = TinyWeather5K.raw_files(
+        config=TinyWeather5K.Config(raw_path=str(workspace_tmp_path))
+    )
+    assert len(set(STATIONS)) == 200
+    assert [path.name for path in files][:2] == ["01300099999.csv", "02490099999.csv"]
+    assert all(path.parent == workspace_tmp_path for path in files)
+
+
+def test_solar_energy_dates_headerless_plants_every_ten_minutes(
+    workspace_tmp_path: Path,
+) -> None:
+    import gzip
+
+    from kairots.data.sources.combined.RowConcat import RowConcat
+    from kairots.data.sources.SolarEnergy import PLANTS, SolarEnergy
+
+    rows = [
+        ",".join(str(step * 1000 + plant) for plant in range(PLANTS))
+        for step in range(3)
+    ]
+    (workspace_tmp_path / "solar_AL.txt.gz").write_bytes(
+        gzip.compress("\n".join(rows).encode())
+    )
+    ((name, frame),) = SolarEnergy.load(
+        config=SolarEnergy.Config(raw_path=str(workspace_tmp_path))
+    ).clients
+    assert name == "solar_AL" and frame.columns[1:] == [str(p) for p in range(PLANTS)]
+    assert [d.minute for d in frame["date"]] == [0, 10, 20]
+    assert frame["136"].to_list() == [136.0, 1136.0, 2136.0]
+    source = RowConcat.load(
+        config=RowConcat.Config(member="SolarEnergy", raw_path=str(workspace_tmp_path))
+    )
+    assert len(source.clients) == PLANTS

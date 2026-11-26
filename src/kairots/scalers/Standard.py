@@ -18,16 +18,22 @@ class Standard:
     class Config:
         name: str = "Standard"
         imputation: str | None = None
+        # Fit on the first `fit_rows` training rows only; 0 uses them all.
+        fit_rows: int = 0
 
         def __post_init__(self) -> None:
             if self.imputation not in (None, "masked"):
                 raise ValueError("data.scaler.imputation must be None or 'masked'")
+            if self.fit_rows < 0:
+                raise ValueError("data.scaler.fit_rows must be nonnegative")
 
     mean: Tensor
     scale: Tensor
 
     @classmethod
     def fit(cls, *, values: Tensor, config: Config) -> Standard:
+        if config.fit_rows:
+            values = values[: config.fit_rows]
         if config.imputation is None and values.isnan().any():
             raise ValueError("missing values require data.scaler.imputation='masked'")
         if config.imputation == "masked" and values.isnan().any():

@@ -15,7 +15,7 @@ from typing import Any
 import torch
 from torch import Tensor, nn
 
-from kairots.evaluation.base import Scoring
+from kairots.evaluation.base import Scoring, metric_config
 from kairots.registry import get, info
 
 
@@ -81,7 +81,13 @@ class Generative:
             for name in metric_names
         }
         pooled = {
-            name: metric_type(config=metric_type.Config())
+            name: metric_type(
+                config=metric_config(
+                    metric_type=metric_type,
+                    name=name,
+                    options=self.config.metric_options,
+                )
+            )
             for name, metric_type in metric_types.items()
         }
         _, output_length, _ = experiment.lengths()
@@ -140,7 +146,13 @@ class Generative:
                         else None
                     )
                     for name, metric_type in metric_types.items():
-                        metric = metric_type(config=metric_type.Config())
+                        metric = metric_type(
+                            config=metric_config(
+                                metric_type=metric_type,
+                                name=name,
+                                options=self.config.metric_options,
+                            )
+                        )
                         metric.update(
                             prediction=generated,
                             target=real,

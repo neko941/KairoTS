@@ -58,4 +58,6 @@ Historical CSDI patterns are initialized from training batches before the pass.
 
 `Halving` is TSLib's `type1` rule.
 After every `interval`-th client update `n`, the rate is `learning_rate * 0.5 ** (n - 1)`.
+`Plateau` is torch's ReduceLROnPlateau, stepped on each client update's training loss.
+`Exponential` multiplies the rate by `factor` after every client update.
 `Gradient.max_gradient_norm` (0 = off) rescales each update's gradient to that 2-norm.

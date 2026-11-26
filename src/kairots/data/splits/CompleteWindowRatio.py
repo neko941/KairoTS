@@ -30,15 +30,18 @@ class CompleteWindowRatio:
         stride: int = 1
         # Rows where the validation and test target periods begin and where the used
         # rows end, replacing `ratios` (the fixed borders of the ETT benchmark
-        # loaders, which ignore rows after the last border); all 0 is off.
+        # loaders, which ignore rows after the last border); all 0 is off. Equal first
+        # and second rows leave no validation period.
         cut_rows: tuple[int, int, int] = (0, 0, 0)
 
         def __post_init__(self) -> None:
             if self.stride < 1:
                 raise ValueError("window stride must be positive")
             first, second, last = self.cut_rows
-            if any(self.cut_rows) and not 0 < first < second < last:
-                raise ValueError("cut_rows must be increasing positive row positions")
+            if any(self.cut_rows) and not 0 < first <= second < last:
+                raise ValueError(
+                    "cut_rows must be nondecreasing positive row positions"
+                )
 
     def __init__(self, *, config: Config | None = None) -> None:
         self.config = config or self.Config()

@@ -1,0 +1,117 @@
+{
+  "reproduces": {
+    "paper": "openreview:bWcnvZ3qMb",
+    "code": "https://github.com/VEWOXIC/FITS/tree/d040bb015b6299da26d879b90dd19c80fb72c160"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "JenaWeather",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 720,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        36887,
+        42157,
+        52696
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "FITS",
+    "base_period": 144,
+    "individual": true
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0005,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 50
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "patience": 3,
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 114
+  },
+  "scheduler": {
+    "name": "Exponential",
+    "factor": 0.95
+  },
+  "seeds": [
+    114,
+    514,
+    1919,
+    810,
+    0
+  ],
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ],
+    "model.harmonic": [
+      12,
+      12,
+      8,
+      12
+    ],
+    "model.backcast": [
+      true,
+      false,
+      true,
+      false
+    ],
+    "then": [
+      {
+        "model.backcast": false
+      },
+      null,
+      {
+        "model.backcast": false
+      },
+      null
+    ]
+  }
+}

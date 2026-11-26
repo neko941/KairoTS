@@ -32,7 +32,7 @@ class ColumnConcat(Composite):
         name: str = "ColumnConcat"
         member: str = "TinyWeather5K"
         # The member's raw directory.
-        raw_path: str = "datasets/TinyWeather5K/raw"
+        raw_path: str = "datasets/Weather5K/raw"
         input_channels: tuple[str, ...] = tuple(
             f"{station}/{channel}"
             for station in STATIONS

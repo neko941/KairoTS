@@ -1,0 +1,163 @@
+{
+  "reproduces": {
+    "paper": "doi:10.1016/j.rineng.2026.113259"
+  },
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "CHBMIT",
+      "raw_path": "datasets/CHBMIT/raw",
+      "batch_size": 32,
+      "window_seconds": 8,
+      "stride_seconds": 4.0,
+      "background_ratio": 1.0,
+      "num_classes": 2
+    },
+    "partition": {
+      "name": "IID",
+      "num_clients": 1,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "validation_ratio": 0.15,
+      "seed": 42,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Identity"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "LightweightTCN"
+  },
+  "learner": {
+    "name": "Gradient",
+    "learning_rate": 0.0001,
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 150
+  },
+  "scheduler": {
+    "name": "Plateau"
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "BinaryCrossEntropy",
+    "patience": 12,
+    "metrics": {
+      "validation": [
+        "BinaryCrossEntropy"
+      ],
+      "test": [
+        "BinaryCrossEntropy"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 42
+  },
+  "sweep": [
+    {
+      "model.squeeze_excitation": [
+        false,
+        true
+      ],
+      "model.dilated": [
+        true,
+        false
+      ]
+    },
+    {
+      "data.source.test_cases": [
+        [
+          "chb01"
+        ],
+        [
+          "chb02"
+        ],
+        [
+          "chb03"
+        ],
+        [
+          "chb04"
+        ],
+        [
+          "chb05"
+        ],
+        [
+          "chb06"
+        ],
+        [
+          "chb07"
+        ],
+        [
+          "chb08"
+        ],
+        [
+          "chb09"
+        ],
+        [
+          "chb10"
+        ],
+        [
+          "chb11"
+        ],
+        [
+          "chb12"
+        ],
+        [
+          "chb13"
+        ],
+        [
+          "chb14"
+        ],
+        [
+          "chb15"
+        ],
+        [
+          "chb16"
+        ],
+        [
+          "chb17"
+        ],
+        [
+          "chb18"
+        ],
+        [
+          "chb19"
+        ],
+        [
+          "chb20"
+        ],
+        [
+          "chb21"
+        ],
+        [
+          "chb22"
+        ],
+        [
+          "chb23"
+        ],
+        [
+          "chb24"
+        ]
+      ]
+    }
+  ]
+}

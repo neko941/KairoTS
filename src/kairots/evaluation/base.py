@@ -1,6 +1,7 @@
 """Loss and phase scoring selectors shared by evaluation protocols."""
 
 from dataclasses import dataclass, field
+from typing import Any
 
 
 class Scoring:
@@ -24,3 +25,15 @@ class Scoring:
         metrics: dict[str, tuple[str, ...]] = field(
             default_factory=lambda: {"validation": ("MAE",), "test": ("MAE",)}
         )
+        # Config values per loss or metric name, e.g. {"BinaryCrossEntropy": {"positive_weight": 2}}.
+        metric_options: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+
+def metric_config(
+    *, metric_type: Any, name: str, options: dict[str, dict[str, Any]]
+) -> Any:
+    """`metric_type`'s config with the values `options` gives its name (any case)."""
+    values = next(
+        (value for key, value in options.items() if key.lower() == name.lower()), {}
+    )
+    return metric_type.Config(**values)

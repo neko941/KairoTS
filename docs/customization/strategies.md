@@ -13,7 +13,7 @@ Strategies inherit from a **family** that fixes the round shape; a method overri
 | `NonFederated` | every client trains and keeps its own model; nothing is aggregated or billed |
 | `Decentralized` | every client keeps its own model and averages with its topology neighbours; no server (`DFedAvg`, `FedA2L`: adaptive layer-wise learning rates) |
 | `PartialTraining` | full forward, but each client trains and uploads only the parameter groups `trainable(*, client_id, groups)` returns; the server averages each parameter over the clients that trained it (`FedPMT`) |
-| `Quantized` | each client uploads its whole update through a lossy codec (`quantize`, `encoded_bytes`); the server adds the mean decoded update (`FedPAQ`) |
+| `Quantized` | each client uploads its whole update through a lossy codec (`quantize`, `encoded_bytes`); the server adds the mean decoded update (`FedPAQ`, `QATFL`) |
 | `Personalized` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model |
 | `Proximal` | local objective only: adds `mu / 2 * ||w - w_start||^2`; combine it with a family above |
 
@@ -58,6 +58,14 @@ Omitting these settings uses `learner.epochs`, `learner.batches_per_epoch` and `
 FedPAQ requires the `Gradient` learner, SGD with zero momentum and weight decay, and a constant learning rate.
 KairoTS bills a sign bit and `ceil(log2(levels + 1))` magnitude bits per value plus a 32-bit norm.
 The paper leaves the bit layout and the handling of model buffers unspecified.
+
+QATFL trains the last `strategy.qat_epochs` epochs of each local update on fake-quantized weights with a straight-through gradient.
+Fake quantization and the upload use the same `strategy.bits` uniform quantizer over the whole parameter vector.
+KairoTS bills `d * bits + d + 32` bits per upload, the paper's Eq. 11.
+The paper does not describe the download, so QATFL downloads the full-precision model, as FedAvg does.
+`strategy.quantizer: "lloyd_max"` swaps in the paper's non-uniform k-means quantizer, billed `d * bits` plus a 32-bit codebook entry per level.
+`strategy.adaptive_bits: true` raises the bits each round as the clients' training loss falls (Eqs. 28 and 31), up to 16.
+Both are off by default.
 KairoTS treats all state entries as floats in the quantizer, including integer buffers.
 
 ## Billed traffic
@@ -78,6 +86,7 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
 | `FedPMT` | global model | trained groups only | |
 | `MoEFL` | global model | model + sample count (FedAvg rounds, opt-in clients); nothing in the mixture round | |
 | `FedPAQ` | global model | encoded update (`encoded_bytes`) | |
+| `QATFL` | global model | encoded update (`encoded_bytes`) | |
 | `FedTREND` | global model, plus `D_ct` (`client_synthetic_size × (input + output)` floats) once after each construction | model (+ sample count with `reference: "paper"`) | |
 | `FedRidge` | fitted weight, after aggregation (`broadcast`) | Gram triangle + moment | |
 | `SplitNN` | | cut-layer activations and gradients (`encoded_bytes`) | |

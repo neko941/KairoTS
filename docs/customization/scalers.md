@@ -28,6 +28,7 @@ Statistics skip missing entries.
 An unobserved channel keeps mean 0 and scale 1.
 Values stay NaN.
 This does not fill values.
+`MinMax` maps each channel's train range to [0, 1] and handles missing values like Standard.
 Irregular sources require this mode.
 Omitted values are filled by their requirement.
 An explicit conflicting value is rejected.

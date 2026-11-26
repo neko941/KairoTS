@@ -301,11 +301,17 @@ def test_pretrained_copies_checkpoint_and_refuses_held_out_overlap(
     cut["validation" if cut["validation"] is not None else "test"] -= 1
     with pytest.raises(ValueError, match="past this run's first held-out"):
         policy.apply(model=model, manifest={"clients": target})
-    # Validation selected a best_val checkpoint, so it saw up to the test cut.
-    with pytest.raises(ValueError, match="past this run's first held-out"):
-        Pretrained(
-            config=Pretrained.Config(run_dir=str(source_dir), checkpoint="best_val")
-        ).apply(model=model, manifest=manifest)
+    # Validation selected a best_val checkpoint: continuing on the same split is
+    # allowed (its selection stops at this run's test start), an earlier test start not.
+    selected = Pretrained(
+        config=Pretrained.Config(run_dir=str(source_dir), checkpoint="best_val")
+    )
+    selected.apply(model=model, manifest=manifest)
+    shifted = json.loads(json.dumps(manifest))
+    for client in shifted["clients"]:
+        client["cut_timestamps"]["test"] -= 1
+    with pytest.raises(ValueError, match="past this run's test start"):
+        selected.apply(model=model, manifest=shifted)
     # End to end: the orchestrator hands the policy this run's manifest.
     values = ett_experiment(
         raw_path=raw, runs_dir=workspace_tmp_path / "finetune"

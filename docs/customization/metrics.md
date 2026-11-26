@@ -8,6 +8,8 @@ A loss implements `__call__(*, prediction, target) -> Tensor`, returning a batch
 The learner trains with `evaluation.loss`.
 Validation `pooled_<loss>` selects the best checkpoint, so lower must be better.
 Calling a loss does not accumulate metric state.
+`evaluation.metric_options` sets a loss or metric's config by name, e.g. `{"BinaryCrossEntropy": {"positive_weight": 2}}`.
+`CrossEntropy` takes `class_weights`, one per class, as torch's `weight`.
 `Return` is a scoring-only loss because greedy actions have no gradient.
 
 **Loss example:** `src/kairots/metrics/MSE.py`.

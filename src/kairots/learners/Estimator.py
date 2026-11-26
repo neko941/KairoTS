@@ -1,7 +1,8 @@
 """Native fit supports estimators with their own training, such as XGBoost.
 
 It uses no optimizer.
-Each epoch is one `model.fit` call on every training window."""
+Each epoch is one `model.fit` call on every training window.
+`chronological` keeps the windows in time order, for estimators that cross-validate in time."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -17,6 +18,7 @@ class Estimator:
     @dataclass(kw_only=True)
     class Config(Learner.Config):
         name: str = "Estimator"
+        chronological: bool = False
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

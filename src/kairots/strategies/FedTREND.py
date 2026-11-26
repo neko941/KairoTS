@@ -1,7 +1,8 @@
 """Fed-TREND uses trajectory matching to synthesize heterogeneous data.
 
-Yuan et al. (2024) introduced it for federated forecasting.
+Yuan et al. introduced it for federated forecasting (Sci. China Inf. Sci. 69(5), 152102, 2026, doi:10.1007/s11432-025-4553-x).
 Reference: arXiv:2411.15716v1 and hi-weiyuan/FedTREND@54db4c8f, the authors' "draft code."
+The journal version keeps the preprint's method, Algorithm 1 and settings.
 The server builds two synthetic datasets by trajectory matching (MTT):
 
 - `D_ct` comes from clients' uploaded models every `client_interval` rounds.
@@ -14,9 +15,8 @@ Its head is the input, and its tail is the target.
 Fed-TREND runs on univariate clients, with one channel per client (`RowConcat`, `Collection`).
 This matches the paper.
 
-The paper is a preprint.
-The default `reference: "code"` follows the official code when it disagrees with the paper.
-`reference: "paper"` follows the paper.
+The default `reference: "paper"` follows the paper.
+`reference: "code"` follows the official code when it disagrees with the paper.
 Details left open by the paper come from code in both modes.
 Lines whose behavior comes from code are commented `official code:` or `paper vs code:`."""
 
@@ -50,7 +50,7 @@ class FedTREND(Traditional):
     @dataclass(kw_only=True)
     class Config(Traditional.Config):
         name: str = "FedTREND"
-        reference: str = "code"
+        reference: str = "paper"
         # Ablation switches (paper Table 3): consistent updating ("CU"), D_ct, D_gt.
         consistency: bool = True
         client_synthetic: bool = True

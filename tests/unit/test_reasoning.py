@@ -3,7 +3,7 @@ import json
 import numpy as np
 
 from kairots.reasoning import TSQA, TSRBench
-from kairots.reasoning.LLM import Config, config_from
+from kairots.reasoning.LLM import Config, _fits, config_from
 
 
 def test_tsrbench_prompt_follows_the_official_template() -> None:
@@ -69,3 +69,25 @@ def test_reasoning_config_rejects_unknown_settings() -> None:
         pass
     else:
         raise AssertionError("unknown benchmark accepted")
+
+
+def test_prompts_longer_than_the_context_get_no_answer() -> None:
+    class Tokenizer:
+        def apply_chat_template(
+            self, conversation: list[dict[str, str]], **_: object
+        ) -> str:
+            return conversation[0]["content"]
+
+        def encode(self, text: str, **_: object) -> list[str]:
+            return text.split()
+
+    class Engine:
+        def get_tokenizer(self) -> Tokenizer:
+            return Tokenizer()
+
+    conversations = [
+        [{"role": "user", "content": " ".join("x" * n)}] for n in (3, 4, 5)
+    ]
+    assert _fits(
+        engine=Engine(), conversations=conversations, template={}, limit=4
+    ) == [True, False, False]

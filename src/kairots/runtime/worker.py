@@ -284,7 +284,8 @@ class Worker:
                         output_length=output_length,
                         offset_length=offset_length,
                         batch_size=batch_size,
-                        shuffle=batches_per_epoch is None,
+                        shuffle=batches_per_epoch is None
+                        and not getattr(experiment.learner, "chronological", False),
                         generator=generator,
                     )
 
@@ -423,7 +424,10 @@ class Worker:
         # One step per client update, so a client that skips rounds lags
         # the global schedule; step by current_iteration if that matters.
         if scheduler is not None and not per_round and not step_per_batch:
-            scheduler.step()
+            if getattr(scheduler_type, "STEPS_ON_LOSS", False):
+                scheduler.step(train_loss)
+            else:
+                scheduler.step()
         training.commit(state=job.state)
         uplink, kept = self.strategy.split_state(
             parameters={

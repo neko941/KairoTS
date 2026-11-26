@@ -99,12 +99,39 @@ def _json_answers(
     parameters = SamplingParams(
         **options, seed=seed, max_tokens=config.max_tokens or None
     )
-    outputs = engine.chat(
-        [[{"role": "user", "content": prompt}] for prompt in prompts],
-        parameters,
-        chat_template_kwargs={"reasoning_effort": "low"},
+    template = {"reasoning_effort": "low"}
+    conversations = [[{"role": "user", "content": prompt}] for prompt in prompts]
+    fits = _fits(
+        engine=engine,
+        conversations=conversations,
+        template=template,
+        limit=config.max_model_length,
     )
-    return [output.outputs[0].text for output in outputs]
+    outputs = iter(
+        engine.chat(
+            [c for c, ok in zip(conversations, fits, strict=True) if ok],
+            parameters,
+            chat_template_kwargs=template,
+        )
+    )
+    # official code: the server rejects a prompt that leaves no room to answer; that question gets no answer.
+    return [next(outputs).outputs[0].text if ok else "" for ok in fits]
+
+
+def _fits(
+    *, engine: Any, conversations: list[Any], template: dict[str, str], limit: int
+) -> list[bool]:
+    """Whether each chat prompt leaves at least one token of `limit` for the answer."""
+    tokenizer = engine.get_tokenizer()
+    fits = []
+    for conversation in conversations:
+        text = tokenizer.apply_chat_template(
+            conversation, tokenize=False, add_generation_prompt=True, **template
+        )
+        fits.append(len(tokenizer.encode(text, add_special_tokens=False)) < limit)
+    if not all(fits):
+        print(f"{fits.count(False)} prompts exceed {limit} tokens and get no answer")
+    return fits
 
 
 def _sampled_answers(*, engine: Any, prompts: list[str], seed: int) -> list[list[str]]:

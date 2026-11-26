@@ -20,6 +20,7 @@ import torch
 from torch import Tensor, nn
 
 from kairots.config.schema import Experiment
+from kairots.evaluation.base import metric_config
 from kairots.registry import get
 
 
@@ -270,7 +271,13 @@ def landscape(*, run_dir: Path, config: Config) -> dict[str, Any]:
     )
     model.eval()
     loss_type = get(category="metrics", name=experiment.evaluation.loss)
-    loss_function = loss_type(config=loss_type.Config())
+    loss_function = loss_type(
+        config=metric_config(
+            metric_type=loss_type,
+            name=experiment.evaluation.loss,
+            options=experiment.evaluation.metric_options,
+        )
+    )
     generator = torch.Generator().manual_seed(config.seed)
     first = filter_normalized(model=model, generator=generator)
     second = (

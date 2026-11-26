@@ -1,0 +1,420 @@
+"""CHB-MIT Scalp EEG (Shoeb, MIT 2009; PhysioNet chbmit 1.0.0): seizure detection, one client per case.
+
+24 cases from 23 pediatric patients (chb21 is chb01 recorded 1.5 years later), 256 Hz, EDF files.
+Each recording is cut into `window_seconds` windows every `stride_seconds` (default: no overlap) of the 18 bipolar channels every montage shares.
+`band_pass` (low, high) Hz applies a zero-phase fourth-order Butterworth band-pass to each channel; `standardize` z-scores each channel of a recording.
+`per_window` applies both to each window instead of each recording.
+A window fully inside a seizure of the case's summary file is "seizure", one fully outside is "non_seizure", one crossing a boundary is dropped.
+With `target="prediction"` the summary's file start times place every recording on one clock per case.
+A window fully inside `[onset - horizon - preictal, onset - horizon)` of a seizure is "preictal" (label 1), one at least `interictal_minutes` from every seizure is "interictal" (label 0), and the rest are dropped.
+Per case, the last `ceil(0.2 * n)` of its n seizure recordings, in file order, and every recording after the first of them are the test fold.
+With `test_cases`, those cases are wholly test and the others wholly train (subject-wise evaluation); `validation_cases` are wholly validation.
+Each fold keeps all its seizure windows and `background_ratio` times as many non-seizure windows, drawn by a fixed seed from the EDF headers, so only the drawn windows are read.
+`per_channel` makes each channel of a window its own one-channel sample, `eeg`, with the window's label.
+A recording lacking any of the 18 channels is skipped."""
+
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+
+from kairots.data._download import RemoteFile, fetch
+from kairots.data.kinds.Panel import Panel
+
+URL_ROOT = "https://physionet.org/files/chbmit/1.0.0"
+SUMS = RemoteFile(
+    path="SHA256SUMS.txt",
+    urls=(f"{URL_ROOT}/SHA256SUMS.txt",),
+    sha256="f1698efeb9fef887e55cedf6eda13386d9a888db663aec48b2aa194b7b753d2b",
+)
+SAMPLING_HZ = 256
+CLASSES = ["non_seizure", "seizure"]
+CHANNELS = (
+    "FP1-F7",
+    "F7-T7",
+    "T7-P7",
+    "P7-O1",
+    "FP1-F3",
+    "F3-C3",
+    "C3-P3",
+    "P3-O1",
+    "FP2-F4",
+    "F4-C4",
+    "C4-P4",
+    "P4-O2",
+    "FP2-F8",
+    "F8-T8",
+    "T8-P8",
+    "P8-O2",
+    "FZ-CZ",
+    "CZ-PZ",
+)
+CASES = tuple(f"chb{number:02d}" for number in range(1, 25))
+
+
+@dataclass(kw_only=True)
+class CHBMIT(Panel):
+    TASKS = ("Classification",)
+
+    @dataclass(kw_only=True)
+    class Config(Panel.Config):
+        name: str = "CHBMIT"
+        raw_path: str = "datasets/CHBMIT/raw"
+        # EDF channels read; the samples' channels are these, or ("eeg",) per channel.
+        montage: tuple[str, ...] = CHANNELS
+        input_channels: tuple[str, ...] = ()
+        # Empty reads all 24 cases.
+        cases: tuple[str, ...] = ()
+        window_seconds: int = 4
+        # 0 steps by a whole window.
+        stride_seconds: float = 0.0
+        background_ratio: float = 1.0
+        # Empty: no filter.
+        band_pass: tuple[float, ...] = ()
+        standardize: bool = False
+        # Band-pass and z-score each window, not each recording.
+        per_window: bool = False
+        test_cases: tuple[str, ...] = ()
+        validation_cases: tuple[str, ...] = ()
+        # "detection" (seizure vs not) or "prediction" (preictal vs interictal).
+        target: str = "detection"
+        # Prediction only: seizure prediction horizon, preictal span, interictal gap.
+        horizon_minutes: float = 30.0
+        preictal_minutes: float = 30.0
+        interictal_minutes: float = 240.0
+        per_channel: bool = False
+        input_length: int = 0
+        num_classes: int = 2
+
+        def __post_init__(self) -> None:
+            unknown = (
+                set(self.cases) | set(self.test_cases) | set(self.validation_cases)
+            )
+            unknown -= set(self.cases or CASES)
+            if unknown or set(self.cases) - set(CASES):
+                raise ValueError(f"unknown CHB-MIT cases {sorted(unknown)}")
+            if self.window_seconds < 1 or self.background_ratio < 0:
+                raise ValueError(
+                    "CHBMIT needs window_seconds >= 1, background_ratio >= 0"
+                )
+            if self.stride_seconds < 0:
+                raise ValueError("CHBMIT stride_seconds must be >= 0")
+            if self.target not in ("detection", "prediction"):
+                raise ValueError("CHBMIT target is detection or prediction")
+            if set(self.test_cases) & set(self.validation_cases):
+                raise ValueError("CHBMIT test_cases and validation_cases overlap")
+            if self.band_pass and len(self.band_pass) != 2:
+                raise ValueError("CHBMIT band_pass is (low, high) Hz")
+            if not self.input_channels:
+                self.input_channels = ("eeg",) if self.per_channel else self.montage
+            if self.input_channels != (("eeg",) if self.per_channel else self.montage):
+                raise ValueError("CHBMIT input_channels follow montage and per_channel")
+            if not self.input_length:
+                self.input_length = self.window_seconds * SAMPLING_HZ
+
+    @staticmethod
+    def _records(*, config: Config) -> list[str]:
+        """`chbNN/<file>` paths, summaries first per case."""
+        sums = fetch(remote=SUMS, root=Path(config.raw_path))
+        names = [
+            line.split(maxsplit=1)[1]
+            for line in sums.read_text(encoding="utf-8").splitlines()
+        ]
+        paths = []
+        for case in config.cases or tuple(CASES):
+            paths.append(f"{case}/{case}-summary.txt")
+            paths += sorted(
+                name
+                for name in names
+                if name.startswith(f"{case}/") and name.endswith(".edf")
+            )
+        return paths
+
+    @classmethod
+    def raw_files(cls, *, config: Config) -> list[Path]:
+        return [Path(config.raw_path) / path for path in cls._records(config=config)]
+
+    @classmethod
+    def remote_files(cls, *, config: Config) -> tuple[RemoteFile, ...]:
+        # The pinned checksum list holds every file's sha256.
+        sums = fetch(remote=SUMS, root=Path(config.raw_path))
+        digests = {
+            name: digest
+            for digest, name in (
+                line.split(maxsplit=1)
+                for line in sums.read_text(encoding="utf-8").splitlines()
+            )
+        }
+        return tuple(
+            RemoteFile(path=path, urls=(f"{URL_ROOT}/{path}",), sha256=digests[path])
+            for path in cls._records(config=config)
+        )
+
+    @staticmethod
+    def read_summary(*, path: Path) -> dict[str, list[tuple[int, int]]]:
+        """Seizure (start, end) seconds per EDF file name."""
+        seizures: dict[str, list[tuple[int, int]]] = {}
+        name = ""
+        start = 0
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("File Name:"):
+                name = line.split(":", 1)[1].strip()
+                seizures[name] = []
+            elif match := re.match(r"Seizure( \d+)? Start Time:\s*(\d+)", line):
+                start = int(match.group(2))
+            elif match := re.match(r"Seizure( \d+)? End Time:\s*(\d+)", line):
+                seizures[name].append((start, int(match.group(2))))
+        return seizures
+
+    @staticmethod
+    def read_starts(*, path: Path) -> dict[str, int]:
+        """Start second of each EDF file on one clock, from the summary's start times.
+
+        A time earlier than the previous file's is on the next day."""
+        starts: dict[str, int] = {}
+        name = ""
+        day = previous = 0
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("File Name:"):
+                name = line.split(":", 1)[1].strip()
+            elif line.startswith("File Start Time:"):
+                hours, minutes, seconds = (
+                    int(part) for part in line.split(":", 1)[1].strip().split(":")
+                )
+                clock = (hours % 24) * 3600 + minutes * 60 + seconds
+                if clock + day < previous:
+                    day += 86400
+                previous = starts[name] = clock + day
+        return starts
+
+    @staticmethod
+    def read_header(*, path: Path) -> tuple[list[str], int]:
+        """Channel labels and steps of an EDF file, from its header alone."""
+        with path.open("rb") as handle:
+            head = handle.read(256)
+            count = int(head[252:256])
+            labels = handle.read(16 * count)
+        names = [
+            re.sub(r"-0$", "", labels[index * 16 : (index + 1) * 16].decode().strip())
+            for index in range(count)
+        ]
+        return names, int(head[236:244]) * SAMPLING_HZ
+
+    @staticmethod
+    def read_edf(*, path: Path, channels: tuple[str, ...]) -> np.ndarray | None:
+        """(steps, channels) physical values in microvolts, or None when a channel is absent.
+
+        A repeated label (T8-P8) keeps its first signal."""
+        raw = path.read_bytes()
+        records = int(raw[236:244])
+        count = int(raw[252:256])
+
+        def field(*, offset: int, width: int) -> list[str]:
+            start = 256 + offset * count
+            return [
+                raw[start + index * width : start + (index + 1) * width]
+                .decode()
+                .strip()
+                for index in range(count)
+            ]
+
+        labels = [re.sub(r"-0$", "", label) for label in field(offset=0, width=16)]
+        physical_min = np.array(field(offset=104, width=8), dtype=float)
+        physical_max = np.array(field(offset=112, width=8), dtype=float)
+        digital_min = np.array(field(offset=120, width=8), dtype=float)
+        digital_max = np.array(field(offset=128, width=8), dtype=float)
+        samples = [int(value) for value in field(offset=216, width=8)]
+        if len(set(samples)) != 1 or samples[0] != SAMPLING_HZ:
+            raise ValueError(f"{path.name}: expected {SAMPLING_HZ} samples per record")
+        if any(channel not in labels for channel in channels):
+            return None
+        data = np.frombuffer(raw, dtype="<i2", offset=256 * (count + 1))
+        data = data[: records * count * SAMPLING_HZ].reshape(
+            records, count, SAMPLING_HZ
+        )
+        columns = [labels.index(channel) for channel in channels]
+        digital = data[:, columns].transpose(0, 2, 1).reshape(-1, len(columns))
+        gain = (physical_max - physical_min)[columns] / (digital_max - digital_min)[
+            columns
+        ]
+        return ((digital - digital_min[columns]) * gain + physical_min[columns]).astype(
+            np.float32
+        )
+
+    @staticmethod
+    def _clean(
+        *, values: np.ndarray, sections: np.ndarray | None, standardize: bool
+    ) -> np.ndarray:
+        """Band-pass then z-score each channel of `(steps, channels)` values."""
+        if sections is not None:
+            from scipy.signal import sosfiltfilt
+
+            values = sosfiltfilt(sections, values, axis=0).astype(np.float32)
+        if standardize:
+            spread = values.std(axis=0)
+            values = (values - values.mean(axis=0)) / np.where(spread, spread, 1)
+        return values
+
+    @staticmethod
+    def _prediction_labels(
+        *, config: Config, start: int, steps: int, events: list[tuple[int, int]]
+    ) -> np.ndarray:
+        """1 preictal, 0 interictal, -1 neither, per step of a file starting at `start` s."""
+        seconds = start + np.arange(steps) / SAMPLING_HZ
+        labels = np.zeros(steps, dtype=np.int8)
+        gap = config.interictal_minutes * 60
+        lead = config.horizon_minutes * 60
+        span = config.preictal_minutes * 60
+        for onset, end in events:
+            labels[(seconds > onset - gap) & (seconds < end + gap)] = -1
+        for onset, _ in events:
+            labels[(seconds >= onset - lead - span) & (seconds < onset - lead)] = 1
+        for onset, end in events:
+            labels[(seconds >= onset) & (seconds < end)] = -1
+        return labels
+
+    @classmethod
+    def load(cls, *, config: Config) -> CHBMIT:
+        if config.input_length != config.window_seconds * SAMPLING_HZ:
+            raise ValueError("CHBMIT input_length must be window_seconds * 256")
+        length = config.input_length
+        stride = int(config.stride_seconds * SAMPLING_HZ) or length
+        sections = None
+        if config.band_pass:
+            from scipy.signal import butter
+
+            sections = butter(
+                4, config.band_pass, btype="bandpass", fs=SAMPLING_HZ, output="sos"
+            )
+
+        root = Path(config.raw_path)
+        channels = config.input_channels
+        generator = np.random.default_rng(0)
+        clients = []
+        sample_id = 0
+        for case in config.cases or tuple(CASES):
+            summary_path, *edf_paths = (
+                root / path
+                for path in cls._records(
+                    config=cls.Config(cases=(case,), raw_path=config.raw_path)
+                )
+            )
+            seizures = cls.read_summary(path=summary_path)
+            if config.target == "prediction":
+                starts = cls.read_starts(path=summary_path)
+                # Seizure (onset, end) seconds on the case's clock.
+                events = [
+                    (starts[name] + begin, starts[name] + end)
+                    for name, spans in seizures.items()
+                    for begin, end in spans
+                ]
+            seizure_paths = [path for path in edf_paths if seizures.get(path.name)]
+            test_count = math.ceil(0.2 * len(seizure_paths))
+            first_test = (
+                edf_paths.index(seizure_paths[-test_count])
+                if test_count
+                else len(edf_paths)
+            )
+            # (fold, label) -> (file index, first step) of each window, from headers.
+            planned: dict[tuple[str, int], list[tuple[int, int]]] = {}
+            for index, path in enumerate(edf_paths):
+                present, steps = cls.read_header(path=path)
+                if any(channel not in present for channel in config.montage):
+                    continue
+                if case in config.validation_cases:
+                    fold = "validation"
+                elif config.test_cases:
+                    fold = "test" if case in config.test_cases else "train"
+                else:
+                    fold = "test" if index >= first_test else "train"
+                # Label per step; -1 drops any window touching it.
+                inside = np.zeros(steps, dtype=np.int8)
+                if config.target == "prediction":
+                    inside = cls._prediction_labels(
+                        config=config,
+                        start=starts[path.name],
+                        steps=steps,
+                        events=events,
+                    )
+                for start, end in seizures.get(path.name, []):
+                    if config.target == "detection":
+                        inside[start * SAMPLING_HZ : end * SAMPLING_HZ] = 1
+                for begin in range(0, steps - length + 1, stride):
+                    span = inside[begin : begin + length]
+                    if span.min() == span.max() >= 0:
+                        planned.setdefault((fold, int(span[0])), []).append(
+                            (index, begin)
+                        )
+            # (file index, first step, fold, label) of each kept window.
+            chosen: list[tuple[int, int, str, int]] = []
+            for fold in ("train", "validation", "test"):
+                seizure = planned.get((fold, 1), [])
+                background = planned.get((fold, 0), [])
+                keep = min(len(background), int(config.background_ratio * len(seizure)))
+                picked = generator.choice(len(background), size=keep, replace=False)
+                chosen += [(*window, fold, 1) for window in seizure]
+                chosen += [(*background[pick], fold, 0) for pick in sorted(picked)]
+            # Read each needed file once.
+            by_file: dict[int, list[int]] = {}
+            for position, window in enumerate(chosen):
+                by_file.setdefault(window[0], []).append(position)
+            samples: list[np.ndarray] = [np.empty(0)] * len(chosen)
+            for index, positions in sorted(by_file.items()):
+                values = cls.read_edf(path=edf_paths[index], channels=config.montage)
+                assert values is not None
+                if not config.per_window:
+                    values = cls._clean(
+                        values=values, sections=sections, standardize=config.standardize
+                    )
+                for position in positions:
+                    begin = chosen[position][1]
+                    window = values[begin : begin + length].copy()
+                    if config.per_window:
+                        window = cls._clean(
+                            values=window,
+                            sections=sections,
+                            standardize=config.standardize,
+                        )
+                    samples[position] = window
+            labels = [window[3] for window in chosen]
+            folds = [window[2] for window in chosen]
+            if samples and config.per_channel:
+                samples = [window.T[..., None] for window in samples]
+                labels = np.repeat(labels, len(config.montage)).tolist()
+                folds = np.repeat(folds, len(config.montage)).tolist()
+                samples = [np.concatenate(samples)]
+            if samples:
+                values = np.concatenate(samples).reshape(-1, length, len(channels))
+                count = len(values)
+                values = values.reshape(-1, len(channels))
+                frame = pl.DataFrame(
+                    {
+                        "sample": np.repeat(
+                            np.arange(sample_id, sample_id + count, dtype=np.int32),
+                            length,
+                        ),
+                        "step": np.tile(np.arange(length, dtype=np.int32), count),
+                        "fold": np.repeat(folds, length),
+                        "label": np.repeat(np.array(labels, dtype=np.int32), length),
+                        **dict(zip(channels, values.T, strict=True)),
+                    }
+                )
+                sample_id += count
+                clients.append((case, frame))
+        return cls(
+            name="CHBMIT",
+            input_channels=channels,
+            timestamps={},
+            clients=clients,
+            manifest_fields={
+                "raw_files": [str(path) for path in cls.raw_files(config=config)],
+                "classes": (
+                    ["interictal", "preictal"]
+                    if config.target == "prediction"
+                    else CLASSES
+                ),
+            },
+        )

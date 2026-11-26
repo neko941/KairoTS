@@ -6,7 +6,7 @@
   Cite the paper in the class docstring.
 - Add a component by adding its file; see [Customization](customization/index.md).
   Copy the reference file named on its page.
-- A reproduction config goes under `configs/reproduce/<paper>/Table<N>[-<Model>][-<Dataset>].json`.
+- A reproduction config goes under `configs/reproduce/<paper>/Table<N>[-<Model>][-<Dataset>].json` (`Fig<N>` for a figure).
   Use one file per dataset.
   Models that share every setting are swept in one file.
   A `reproduces` block names the paper and code.
@@ -76,3 +76,15 @@ Smoke checks the sampling path, not the configured sample count.
 `python scripts/clean.py` deletes regenerable caches; it never touches `runs/`, `datasets/` or `.conda/`.
 `--prepared` also deletes the prepared datasets.
 Their keys include the data-path code, so each code change leaves old datasets unused.
+
+## Versions
+
+A version is `X.Y.Z`, and the bump follows what it means for existing results.
+
+| Bump | When | Existing runs |
+|---|---|---|
+| `X` | a change that alters results of existing configs, including a fix that does | rerun |
+| `Y` | an added feature: a component, source, config or option | still valid |
+| `Z` | a bug fix that leaves results unchanged | still valid |
+
+Each version is a git tag `vX.Y.Z`, the `version` in `pyproject.toml` and `kairots.__version__`.

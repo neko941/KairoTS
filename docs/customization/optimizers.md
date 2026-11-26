@@ -15,6 +15,7 @@ Each selectable optimizer has a nested `Config`.
 
 `Adam` is the default, with zero weight decay.
 `SGD` defaults to zero momentum and weight decay.
+`AdamW` decouples weight decay from the Adam step.
 `Adapted` has its own `evaluation.optimizer` with the same contract; its learning rate belongs to the evaluation config.
 Plain optimizer-name strings are rejected.
 CLI overrides use `--learner.optimizer.name` and nested option paths.

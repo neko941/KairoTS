@@ -56,6 +56,10 @@ class Predefined:
             generator.shuffle(members)
             # Floor, so a class with one train sample keeps it in train.
             validation += members[: int(len(members) * self.config.validation_ratio)]
+        # A source's own validation fold (e.g. held-out subjects) is kept whole.
+        validation += [
+            index for index, fold in enumerate(folds) if fold == "validation"
+        ]
         held = set(validation)
         return {
             "train": [

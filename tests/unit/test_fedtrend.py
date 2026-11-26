@@ -86,8 +86,8 @@ def test_forecasting_on_univariate_clients_only() -> None:
 
 
 def test_synthetic_learning_rate_follows_the_reference() -> None:
-    assert FedTREND.Config().synthetic_learning_rate == 0.1
-    assert FedTREND.Config(reference="paper").synthetic_learning_rate == 3e-4
+    assert FedTREND.Config().synthetic_learning_rate == 3e-4
+    assert FedTREND.Config(reference="code").synthetic_learning_rate == 0.1
     assert FedTREND.Config(synthetic_learning_rate=0.5).synthetic_learning_rate == 0.5
     with pytest.raises(ValueError, match="global_interval"):
         FedTREND.Config(global_interval=2, global_segment=2)
@@ -113,7 +113,9 @@ def _official_mask(
 
 
 def test_code_aggregation_averages_sign_masked_updates_unweighted() -> None:
-    strategy = _strategy(client_synthetic=False, global_refinement=False)
+    strategy = _strategy(
+        reference="code", client_synthetic=False, global_refinement=False
+    )
     torch.manual_seed(0)
     global_params = _Line().state_dict()
     histories: dict[int, Any] = {0: None, 1: None}
@@ -208,7 +210,10 @@ def _official_step(
 @pytest.mark.parametrize("client", [False, True])
 def test_construction_is_the_official_mtt_step(client: bool) -> None:
     strategy = _strategy(
-        construction_iterations=0, synthetic_batch_size=64, synthetic_steps=3
+        reference="code",
+        construction_iterations=0,
+        synthetic_batch_size=64,
+        synthetic_steps=3,
     )
     torch.manual_seed(1)
     start = torch.randn(INPUT * OUTPUT + OUTPUT)
@@ -235,7 +240,7 @@ def test_construction_is_the_official_mtt_step(client: bool) -> None:
 
 
 def test_client_synthetic_is_built_every_interval_and_billed_once_per_client() -> None:
-    strategy = _strategy(client_interval=2, global_refinement=False)
+    strategy = _strategy(reference="code", client_interval=2, global_refinement=False)
     global_params = _Line().state_dict()
     model_bytes = sum(v.numel() * v.element_size() for v in global_params.values())
     for current in range(4):

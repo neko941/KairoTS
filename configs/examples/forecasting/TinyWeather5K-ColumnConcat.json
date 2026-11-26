@@ -6,7 +6,7 @@
     "source": {
       "name": "ColumnConcat",
       "member": "TinyWeather5K",
-      "raw_path": "datasets/TinyWeather5K/raw",
+      "raw_path": "datasets/Weather5K/raw",
       "batch_size": 32
     },
     "partition": {

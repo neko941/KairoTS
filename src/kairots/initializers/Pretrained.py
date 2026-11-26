@@ -9,7 +9,7 @@ Temporal clients compare first unseen timestamps.
 Panel evaluation compares source training and target query sample ranges.
 For timestamped clients, compare the source's first unseen timestamp with the current run's timestamp.
 Use validation when available, else test.
-Use test for a `best_val` checkpoint, which validation selected.
+Use test for a `best_val` checkpoint, which validation selected; when this run trains, that selection is held to this run's test start and the source's training to its validation start.
 The source timestamp may not be later than that of the same-named client here.
 For a client of another population, it may not be later than this run's earliest timestamp.
 This applies to a transfer source of the same dataset family.
@@ -114,6 +114,19 @@ class Pretrained(Policy):
                     )
                 panel_clients.add(name)
         earliest = min(own.values()) if own else None
+        # A best_val source selected on its validation; when this run trains, that is
+        # held to this run's own selection cut (test), its training to this run's
+        # validation cut, so a continuation on the same split (FITS fine-tuning) passes.
+        selection = self.config.checkpoint == "best_val"
+        own_tests = (
+            {
+                client["name"]: client["cut_timestamps"]["test"]
+                for client in clients
+                if client.get("cut_timestamps") is not None
+            }
+            if own_cut is None and selection
+            else {}
+        )
         check = "sample-disjoint" if panel_clients else "enforced"
         reason = "fit and evaluation sample ranges are disjoint"
         if not panel_clients:
@@ -130,10 +143,20 @@ class Pretrained(Policy):
                 continue
             if client["name"] not in own and not same_family:
                 continue
-            seen = _held_out(
-                client=client, selected=self.config.checkpoint == "best_val"
-            )
+            split_selection = bool(own_tests) and client["name"] in own_tests
+            seen = _held_out(client=client, selected=selection and not split_selection)
             held_out = own.get(client["name"], earliest)
+            if split_selection:
+                selected_seen = _held_out(client=client, selected=True)
+                if (
+                    selected_seen is not None
+                    and selected_seen > own_tests[client["name"]]
+                ):
+                    raise ValueError(
+                        f"pretraining on {client['name']!r} selected on data up to "
+                        f"{selected_seen}, past this run's test start "
+                        f"{own_tests[client['name']]}"
+                    )
             if held_out is None:
                 raise ValueError(
                     f"cannot verify held-out timestamps for {client['name']!r}"

@@ -26,8 +26,12 @@ class Quantized(Traditional):
         """Wire size of `numel` encoded values; None bills raw tensors."""
         raise NotImplementedError
 
+    def client(self, *, job: Job) -> Any:
+        """The client that trains this job; default: plain local training."""
+        return self.Client()
+
     def client_update(self, *, worker: Any, job: Job) -> Result:
-        result: Result = worker.update(job=job, client=self.Client())
+        result: Result = worker.update(job=job, client=self.client(job=job))
         start = job.downlink.tensors
         # Every state entry is treated as a float update; integer buffers
         # (batch-norm counters) need their own rule when such a model arrives.

@@ -5,7 +5,7 @@ Mixup, EMixup and CutMix also pair targets and weight both losses with their sam
 The worker uses the job's seeded generator, so Serial and Ray draw identical transforms.
 Augmentation is off unless `data.augmentation` is set.
 
-**Copy:** `src/kairots/augmentations/Jitter.py` The registry includes Jitter, Hflip, Vflip, Scaling, Rotation, and MagnitudeWarp.
+**Copy:** `src/kairots/augmentations/Jitter.py` The registry includes Jitter, Hflip, Vflip, Scaling, Rotation, MagnitudeWarp, and RandomPerturbations.
 It also includes TimeWarp, WindowSlice, WindowWarp, Permutation, Mixup, EMixup, and CutMix.
 
 ## Contract

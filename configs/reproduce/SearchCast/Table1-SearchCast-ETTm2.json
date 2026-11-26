@@ -1,0 +1,101 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2606.27282v2",
+    "code": "https://github.com/SakanaAI/SearchCast/tree/9a12b22525d787c0e0f919b2bd5b26fec5d64d03"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTm2",
+      "raw_path": "datasets/ETDataset/raw",
+      "input_channels": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL",
+        "OT"
+      ],
+      "batch_size": 1024
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 2048,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        46080,
+        46080,
+        57600
+      ]
+    },
+    "scaler": {
+      "name": "Standard",
+      "fit_rows": 34560
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": false
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "SearchCast",
+    "reference": "code",
+    "scaler_scope": "local",
+    "scaler_method": "mean",
+    "pool_series": true,
+    "trials": 20,
+    "folds": 3,
+    "refit_rows": 34560
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 1
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  },
+  "sweep": [
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ]
+    },
+    {
+      "model.series_group_size": [
+        1,
+        3,
+        7
+      ]
+    }
+  ]
+}

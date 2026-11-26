@@ -41,7 +41,7 @@
   },
   "model": {
     "name": "TimeKAN",
-    "reference": "code",
+    "reference": "paper",
     "down_sampling_window": 2,
     "dropout": 0.1
   },
@@ -66,8 +66,7 @@
         "MSE"
       ],
       "test": [
-        "MSE",
-        "MAE"
+        "MSE"
       ]
     }
   },

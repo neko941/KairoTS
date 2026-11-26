@@ -255,7 +255,7 @@ def test_paper_configs_name_their_table_and_examples_claim_none() -> None:
             assert "reproduces" not in values and "sweep" not in values, relative
             continue
         assert relative.parts[0] == "reproduce" and len(relative.parts) == 3, relative
-        assert relative.stem.startswith("Table"), relative
+        assert relative.stem.startswith(("Table", "Fig")), relative
         Reproduces(**values["reproduces"])
 
 
@@ -355,3 +355,19 @@ def test_every_shipped_config_expands() -> None:
     for path in sorted(root.rglob("*.json")):
         if "reasoning" not in json.loads(path.read_text(encoding="utf-8")):
             assert list(experiments(path=str(path), arguments=[])), path
+
+
+def test_then_column_gives_a_second_stage() -> None:
+    from kairots.__main__ import _expand
+
+    path = Path(__file__).parents[2] / "configs/reproduce/FITS/Table2-FITS-Weather.json"
+    stages = {
+        label: then
+        for label, _, _, then in _expand(path=str(path), arguments=[], run=None, seed=0)
+    }
+    assert stages == {
+        "96/seed0": ["--model.backcast", "false"],
+        "192/seed0": [],
+        "336/seed0": ["--model.backcast", "false"],
+        "720/seed0": [],
+    }

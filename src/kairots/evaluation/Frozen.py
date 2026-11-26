@@ -6,7 +6,7 @@ from typing import Any
 import torch
 from torch import Tensor, nn
 
-from kairots.evaluation.base import Scoring
+from kairots.evaluation.base import Scoring, metric_config
 from kairots.metrics._mean import add
 from kairots.metrics.MASE import seasonal_scales
 from kairots.metrics.Return import Return
@@ -114,7 +114,13 @@ class Frozen:
                     prepare_context(experiment=experiment),
                 )
         pooled = {
-            name: metric_type(config=metric_type.Config())
+            name: metric_type(
+                config=metric_config(
+                    metric_type=metric_type,
+                    name=name,
+                    options=self.config.metric_options,
+                )
+            )
             for name, metric_type in metric_types.items()
         }
         loss_name = self.config.loss.lower()
@@ -159,7 +165,13 @@ class Frozen:
                     else (torch.zeros(()), torch.ones(()))
                 )
                 client_metrics = {
-                    name: metric_type(config=metric_type.Config())
+                    name: metric_type(
+                        config=metric_config(
+                            metric_type=metric_type,
+                            name=name,
+                            options=self.config.metric_options,
+                        )
+                    )
                     for name, metric_type in metric_types.items()
                 }
                 # A metric that NEEDS the seasonal scale (MASE) gets each window's,

@@ -15,6 +15,9 @@ class Offline:
         # Shuffled (training) batches drop the final short batch, as the benchmark
         # data loaders do; evaluation batches never drop windows.
         drop_last: bool = False
+        # Panel training draws windows with replacement, each class equally likely
+        # (torch `WeightedRandomSampler` with inverse class-frequency weights).
+        class_balanced: bool = False
 
     def __init__(self, *, config: Config) -> None:
         self.config = config
@@ -31,14 +34,21 @@ class Offline:
         shuffle: bool,
         generator: torch.Generator,
     ) -> Iterator[tuple[Tensor, Tensor]]:
-        order = (
-            torch.randperm(len(windows), generator=generator)
-            if shuffle
-            else torch.arange(len(windows))
-        )
         # Panel data: values is [samples, steps, channels] and a window is
         # (sample, label). Series: a window is (start, target) row offsets.
         first, second = torch.tensor(windows, dtype=torch.long).reshape(-1, 2).T
+        if shuffle and self.config.class_balanced and values.dim() == 3:
+            counts = torch.bincount(second)
+            order = torch.multinomial(
+                1.0 / counts[second].double(),
+                len(windows),
+                replacement=True,
+                generator=generator,
+            )
+        elif shuffle:
+            order = torch.randperm(len(windows), generator=generator)
+        else:
+            order = torch.arange(len(windows))
         steps = (torch.arange(input_length), torch.arange(output_length))
         count = len(windows)
         if shuffle and self.config.drop_last:

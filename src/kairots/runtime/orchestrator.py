@@ -21,6 +21,7 @@ from kairots.data.contracts import ClientRecord
 from kairots.data.kinds.Composite import Composite
 from kairots.data.stores.Parquet import family
 from kairots.evaluation._populations import select as select_populations
+from kairots.evaluation.base import metric_config
 from kairots.metrics._continual import forecasting_summary
 from kairots.registry import get, info
 from kairots.runtime.contracts import ClientState, Job, Message
@@ -449,7 +450,13 @@ def _execute(
             strategy=strategy,
             task=task_type(config=experiment.task),
             learner_type=learner_type,
-            loss_function=loss_type(config=loss_type.Config()),
+            loss_function=loss_type(
+                config=metric_config(
+                    metric_type=loss_type,
+                    name=experiment.evaluation.loss,
+                    options=experiment.evaluation.metric_options,
+                )
+            ),
             view=view_type(config=experiment.data.view),
         )
         executor_type = get(category="runtime/executors", name=experiment.runtime.name)
@@ -588,7 +595,13 @@ def _execute(
             )
         evaluator = evaluation_type(
             config=experiment.evaluation,
-            loss_function=loss_type(config=loss_type.Config()),
+            loss_function=loss_type(
+                config=metric_config(
+                    metric_type=loss_type,
+                    name=experiment.evaluation.loss,
+                    options=experiment.evaluation.metric_options,
+                )
+            ),
         )
         # Validation runs when the split has it (it then picks the best checkpoint);
         # train only on request. Without validation the final round is reported.

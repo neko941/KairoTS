@@ -432,7 +432,7 @@ def check_public_text(*, path: Path, text: str) -> list[str]:
     """P1/P2: original citations and no private environment details in public files."""
     filename = path.as_posix()
     private = re.compile(
-        r"\b(?:server\d+|profkang\d+)\b|(?<!\w)[A-Za-z]:[/\\]|/home/"
+        r"\b(?:server\d+|profkang\d+)\b|(?<![\w:/])[A-Za-z]:[/\\]|/home/"
         r"|\bneko-(?:brain|code|research|library)(?:-[\w-]+)?\b",
         re.IGNORECASE,
     )

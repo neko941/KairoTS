@@ -1,0 +1,23 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "CHBMIT",
+      "raw_path": "datasets/CHBMIT/raw",
+      "batch_size": 32,
+      "window_seconds": 4,
+      "background_ratio": 1.0,
+      "num_classes": 2
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "Predefined", "seed": 0, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen"},
+  "runtime": {"name": "Serial"}
+}

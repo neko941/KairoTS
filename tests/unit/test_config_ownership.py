@@ -48,6 +48,15 @@ _SHARED_HOMES = {
 
 # Only derived model fields have a category-wide exception. Other owners are exact.
 _REVIEWED_HOMES = {
+    "factor": {
+        "kairots.schedulers.Exponential.Exponential.Config": "rate multiplier after every update",
+        "kairots.schedulers.MultiStep.MultiStep.Config": "rate multiplier at each milestone",
+        "kairots.schedulers.Plateau.Plateau.Config": "rate multiplier on a plateau",
+    },
+    "patience": {
+        "kairots.evaluation.base.Scoring.Config": "rounds without a better validation score before stopping",
+        "kairots.schedulers.Plateau.Plateau.Config": "updates without a lower training loss before cutting the rate",
+    },
     "variant": {
         "kairots.data.sources.ETDataset.ETDataset.Config": (
             "ETT frequency or hourly composite"
@@ -77,6 +86,7 @@ _REVIEWED_HOMES = {
     },
     "reference": {
         "kairots.models.TimeKAN.TimeKAN.Config": ("paper or official-code behavior"),
+        "kairots.models.SearchCast.SearchCast.Config": "paper or official-code behavior",
         "kairots.strategies.MoEFL.MoEFL.Config": ("paper or official-code behavior"),
         "kairots.strategies.FedTREND.FedTREND.Config": (
             "paper or official-code behavior"
@@ -86,10 +96,15 @@ _REVIEWED_HOMES = {
         "kairots.scalers.Identity.Identity.Config": "accepted; values pass through",
         "kairots.scalers.Standard.Standard.Config": "masked statistics",
     },
+    "folds": {
+        "kairots.data.splits.KFold.KFold.Config": "cross-validation fold count",
+        "kairots.models.SearchCast.SearchCast.Config": "expanding-window search folds",
+    },
     "seed": {
         "kairots.data.partitions._labeled.Labeled.Config": "partition assignment RNG",
         "kairots.data.splits.Predefined.Predefined.Config": "stratified fold RNG",
         "kairots.models.CSDI.CSDI.Config": "imputation target-pattern RNG",
+        "kairots.models.SearchCast.SearchCast.Config": "TPE sampler and augmentation RNG",
         "kairots.models.TimeGrad.TimeGrad.Config": "forecast sampling RNG",
         "kairots.models.XGBoost.XGBoost.Config": "native booster RNG",
         "kairots.replay.Reservoir.Reservoir.Config": "buffer admission/draw RNG",
@@ -105,6 +120,7 @@ _REVIEWED_HOMES = {
         "kairots.strategies.APFL.APFL.Config": "personal model mixing coefficient",
         "kairots.strategies.FLwF2.FLwF2.Config": "supervised loss coefficient",
         "kairots.strategies.FML.FML.Config": "private mutual-learning weight",
+        "kairots.models.STASNN.STASNN.Config": "spike surrogate gradient slope",
     },
     "beta": {
         "kairots.strategies.FLwF2.FLwF2.Config": "previous-client teacher weight",
@@ -191,6 +207,7 @@ _REVIEWED_HOMES = {
         "kairots.models.DLinear.DLinear.Config": "public channel-sharing choice",
         "kairots.models.Linear.Linear.Config": "public channel-sharing choice",
         "kairots.models.NLinear.NLinear.Config": "public channel-sharing choice",
+        "kairots.models.FITS.FITS.Config": "public channel-sharing choice",
     },
     "d_model": {
         "kairots.models.base.EmbeddingDimensions.Config": "public embedding dimension",
@@ -211,6 +228,29 @@ _REVIEWED_HOMES = {
     },
     "num_inception_kernels": {
         "kairots.models.TimesNet.TimesNet.Config": "public inception branch count",
+    },
+    "heads": {
+        "kairots.models.CSDI.CSDI.Config": "attention heads",
+        "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "attention heads",
+        "kairots.models.STASNN.STASNN.Config": "spiking attention heads",
+    },
+    "kernel": {
+        "kairots.models.LightweightTCN.LightweightTCN.Config": "convolution width",
+        "kairots.models.STASNN.STASNN.Config": "backbone convolution width",
+    },
+    "filters": {
+        "kairots.models.LightweightTCN.LightweightTCN.Config": "channels per block",
+        "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": (
+            "channels per 3-D convolution"
+        ),
+    },
+    "se_reduction": {
+        "kairots.models.ConvNeXtBiLSTM.ConvNeXtBiLSTM.Config": "SE squeeze ratio",
+        "kairots.models.LightweightTCN.LightweightTCN.Config": "SE squeeze ratio",
+    },
+    "threshold": {
+        "kairots.schedulers.Plateau.Plateau.Config": "minimum improvement",
+        "kairots.models.STASNN.STASNN.Config": "spike firing potential",
     },
     "dropout": {
         "kairots.models.base.Dropout.Config": "public dropout probability",
