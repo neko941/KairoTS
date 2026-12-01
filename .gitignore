@@ -12,6 +12,7 @@ runs/
 datasets/
 docs/_build/
 docs/reference/catalog.md
+docs/_categories.md
 docs/reference/reproductions.md
 tmp/
 docs/reference/components/

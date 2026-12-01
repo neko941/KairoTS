@@ -2,6 +2,13 @@
 
 A modular federated time-series learning framework.
 
+Start with [Getting started](getting-started.md).
+Each category below lists its components by group and links to one page per component.
+[Paper settings covered](reference/reproductions.md) lists the configs that reproduce published results.
+
+```{include} _categories.md
+```
+
 ```{toctree}
 :caption: Start
 :maxdepth: 1

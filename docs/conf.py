@@ -18,7 +18,7 @@ extensions = [
     "sphinx.ext.viewcode",
 ]
 source_suffix = {".md": "markdown"}
-exclude_patterns = ["_build"]
+exclude_patterns = ["_build", "_categories.md"]
 html_theme = "pydata_sphinx_theme"
 html_title = "KairoTS"
 autodoc_typehints = "description"
@@ -82,6 +82,7 @@ def _write_catalog() -> None:
         "|---|---|",
     ]
     indexes: list[str] = []
+    front = ["| Category | Components | Groups |", "|---|---|---|"]
     for category, components in catalog().items():
         rows = [f"# `{category}`", ""]
         pages: list[str] = []
@@ -121,8 +122,17 @@ def _write_catalog() -> None:
         (REFERENCE / index).write_text("\n".join(rows), encoding="utf-8")
         indexes.append(index)
         lines.append(f"| [`{category}`]({index}) | {len(components)} |")
-    lines += ["", "```{toctree}", ":hidden:", "", *indexes, "```", ""]
-    (REFERENCE / "catalog.md").write_text("\n".join(lines), encoding="utf-8")
+        named = ", ".join(group for group in groups(components=components) if group)
+        front.append(
+            f"| [`{category}`](reference/{index}) | {len(components)} | {named or '-'} |"
+        )
+    (REFERENCE / "catalog.md").write_text("\n".join([*lines, ""]), encoding="utf-8")
+    # The front page includes this table and puts every category in the navigation bar.
+    toctree = ["```{toctree}", ":caption: Components", ":hidden:", ""]
+    toctree += [f"reference/{index}" for index in indexes]
+    (REFERENCE.parent / "_categories.md").write_text(
+        "\n".join([*front, "", *toctree, "```", ""]), encoding="utf-8"
+    )
 
 
 def _write_reproductions() -> None:
