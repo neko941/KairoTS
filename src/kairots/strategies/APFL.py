@@ -24,6 +24,8 @@ from kairots.strategies.Personalized import Personalized
 
 
 class APFL(Personalized):
+    GROUP = "Personalized"
+
     @dataclass(kw_only=True)
     class Config(Personalized.Config):
         name: str = "APFL"

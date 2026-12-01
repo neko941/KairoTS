@@ -32,6 +32,7 @@ from kairots.models.base import Model
 
 
 class XGBoost(Model):
+    GROUP = "Tree"
     TASKS = ("Forecasting",)
     STRATEGIES = ("LocalOnly", "Centralized")
     REQUIRES = {"learner.name": ("Estimator",)}

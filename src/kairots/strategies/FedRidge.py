@@ -18,6 +18,7 @@ from kairots.strategies.Traditional import Traditional
 
 
 class FedRidge(Traditional):
+    GROUP = "Federated"
     TASKS = ("Forecasting",)
     MODELS = ("Linear",)
     REQUIRES = {

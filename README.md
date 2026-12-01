@@ -73,74 +73,37 @@ Known differences from each paper are recorded in the [design notes](docs/explan
 
 ## Coverage
 
-`python -m kairots list` prints the full selectable catalog.
+Each category links to its page in the [documentation](https://neko941.github.io/KairoTS/), which lists every component by group.
+`python -m kairots list` prints the same catalog.
 
-### Tasks
+<!-- catalog:start -->
 
-| Category | Task | Description |
+| Category | Count | Covers |
 |---|---|---|
-| Forecasting | [Forecasting](docs/reference/components/tasks/Forecasting.md) | Point forecasts at target positions. |
-| Forecasting | [LikelihoodForecasting](docs/reference/components/tasks/LikelihoodForecasting.md) | Gaussian likelihood forecasts at each target position. |
-| Forecasting | [ProbabilisticForecasting](docs/reference/components/tasks/ProbabilisticForecasting.md) | Quantile forecasts at each target position. |
-| Forecasting | [SampleForecasting](docs/reference/components/tasks/SampleForecasting.md) | Joint forecast trajectories that retain the sample axis. |
-| Imputation | [Imputation](docs/reference/components/tasks/Imputation.md) | Reconstruct values hidden from the input window. |
-| Imputation | [MaskedImputation](docs/reference/components/tasks/MaskedImputation.md) | Reconstruct values from masked windows and calendar marks. |
-| Imputation | [ProbabilisticImputation](docs/reference/components/tasks/ProbabilisticImputation.md) | Conditional imputation with an explicit observation mask. |
-| Classification | [Classification](docs/reference/components/tasks/Classification.md) | Assign one label to each input sequence. |
-| Detection | [AnomalyDetection](docs/reference/components/tasks/AnomalyDetection.md) | Detect anomalies from reconstruction scores. |
-| Generation | [Generation](docs/reference/components/tasks/Generation.md) | Learn and sample unconditional target windows. |
-| Control | [Control](docs/reference/components/tasks/Control.md) | Select actions from sequential series windows. |
+| [`adaptation`](https://neko941.github.io/KairoTS/reference/components/adaptation/index.html) | 1 | TENT |
+| [`augmentations`](https://neko941.github.io/KairoTS/reference/components/augmentations/index.html) | 14 | CutMix, EMixup, Hflip, Jitter, MagnitudeWarp, Mixup, Permutation, RandomPerturbations, Rotation, Scaling, TimeWarp, Vflip, WindowSlice, WindowWarp |
+| [`data/partitions`](https://neko941.github.io/KairoTS/reference/components/data/partitions/index.html) | 7 | ClassPerClient, Dirichlet, ExtendedDirichlet, IID, Pathological, PerFile, PerNode |
+| [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 28 | Anomaly benchmarks, Competitions, Energy, Weather and air, Composition, Health, Finance, Traffic, Classification archives |
+| [`data/splits`](https://neko941.github.io/KairoTS/reference/components/data/splits/index.html) | 8 | CSDIFiveFold, CompleteWindowRatio, Grouped, HistoricalValidation, KFold, Predefined, TaskWindowRatio, TestFold |
+| [`data/stores`](https://neko941.github.io/KairoTS/reference/components/data/stores/index.html) | 1 | Parquet |
+| [`data/views`](https://neko941.github.io/KairoTS/reference/components/data/views/index.html) | 3 | InstanceNormalized, Offline, Ordered |
+| [`environments`](https://neko941.github.io/KairoTS/reference/components/environments/index.html) | 1 | Battery |
+| [`evaluation`](https://neko941.github.io/KairoTS/reference/components/evaluation/index.html) | 9 | ACI, Adapted, AgACI, BottomUp, Calibrated, Frozen, Generative, Prequential, TAFAS |
+| [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 | Average, Pretrained, Random, Rules |
+| [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 | Denoising, Estimator, Gradient, Reinforce, Stateless |
+| [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 38 | - |
+| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 27 | Linear, Transformer, Generative, Convolutional, Hybrid, Recurrent, Control, KAN, MLP, Spiking, Split, Tree |
+| [`optimizers`](https://neko941.github.io/KairoTS/reference/components/optimizers/index.html) | 3 | Adam, AdamW, SGD |
+| [`replay`](https://neko941.github.io/KairoTS/reference/components/replay/index.html) | 1 | Reservoir |
+| [`runtime/executors`](https://neko941.github.io/KairoTS/reference/components/runtime/executors/index.html) | 2 | Ray, Serial |
+| [`scalers`](https://neko941.github.io/KairoTS/reference/components/scalers/index.html) | 3 | Identity, MinMax, Standard |
+| [`schedulers`](https://neko941.github.io/KairoTS/reference/components/schedulers/index.html) | 7 | Constant, Cosine, Exponential, Halving, MultiStep, OneCycle, Plateau |
+| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 22 | Federated, Personalized, Decentralized, Centralized, Transfer, Split |
+| [`tasks`](https://neko941.github.io/KairoTS/reference/components/tasks/index.html) | 11 | Forecasting, Imputation, Classification, Control, Detection, Generation |
+| [`topologies`](https://neko941.github.io/KairoTS/reference/components/topologies/index.html) | 2 | FullyConnected, Ring |
+| [`training`](https://neko941.github.io/KairoTS/reference/components/training/index.html) | 4 | ClassIncremental, Offline, Online, TimeSegments |
 
-### Models
-
-| Category | Model | Description |
-|---|---|---|
-| Linear | [Linear](docs/reference/components/models/Linear.md) | Linear forecasting baseline. |
-| Linear | [DLinear](docs/reference/components/models/DLinear.md) | Linear decomposition forecasting. |
-| Linear | [NLinear](docs/reference/components/models/NLinear.md) | Normalized linear forecasting. |
-| Linear | [Naive](docs/reference/components/models/Naive.md) | Last-value persistence forecast. |
-| Recurrent | [GRUD](docs/reference/components/models/GRUD.md) | Missing-aware GRU classifier. |
-| Transformer | [Informer](docs/reference/components/models/Informer.md) | ProbSparse attention forecasting. |
-| Transformer | [iTransformer](docs/reference/components/models/iTransformer.md) | Inverted attention for multivariate forecasting. |
-| Transformer | [iFlashformer](docs/reference/components/models/iFlashformer.md) | FlashAttention iTransformer variant. |
-| Transformer | [iFlowformer](docs/reference/components/models/iFlowformer.md) | FlowAttention iTransformer variant. |
-| Transformer | [iInformer](docs/reference/components/models/iInformer.md) | ProbSparse iTransformer variant. |
-| Transformer | [iReformer](docs/reference/components/models/iReformer.md) | LSH Reformer iTransformer variant. |
-| Transformer | [TimesNet](docs/reference/components/models/TimesNet.md) | Period-aware convolutional time-series model. |
-| MLP | [TiDE](docs/reference/components/models/TiDE.md) | Dense encoder-decoder for long-term forecasting. |
-| KAN | [TimeKAN](docs/reference/components/models/TimeKAN.md) | KAN frequency-decomposition model. |
-| Generative | [CSDI](docs/reference/components/models/CSDI.md) | Conditional score-based imputation. |
-| Generative | [Denoiser](docs/reference/components/models/Denoiser.md) | DDPM noise predictor for unconditional synthesis. |
-| Generative | [TimeGrad](docs/reference/components/models/TimeGrad.md) | Autoregressive diffusion forecasting. |
-| Tree | [XGBoost](docs/reference/components/models/XGBoost.md) | Histogram gradient-boosted tree forecasts. |
-| Control | [Policy](docs/reference/components/models/Policy.md) | Map each window to action logits. |
-| Split | [SplitNN](docs/reference/components/models/SplitNN.md) | Model for vertically partitioned forecasting. |
-
-### Strategies
-
-| Category | Strategy | Description |
-|---|---|---|
-| Centralized | [Centralized](docs/reference/components/strategies/Centralized.md) | Train one model on pooled client data. |
-| Centralized | [LocalOnly](docs/reference/components/strategies/LocalOnly.md) | Train each client alone without aggregation. |
-| Federated | [FedAvg](docs/reference/components/strategies/FedAvg.md) | Average participating clients' model updates. |
-| Federated | [FedProx](docs/reference/components/strategies/FedProx.md) | FedAvg with a proximal local objective. |
-| Federated | [FedPAQ](docs/reference/components/strategies/FedPAQ.md) | Quantize client updates and periodically aggregate. |
-| Federated | [FedBABU](docs/reference/components/strategies/FedBABU.md) | Federate the representation while keeping heads local. |
-| Federated | [FedPMT](docs/reference/components/strategies/FedPMT.md) | Train selected model layers per client. |
-| Federated | [SCAFFOLD](docs/reference/components/strategies/SCAFFOLD.md) | Correct client drift with control variates. |
-| Federated | [FedTREND](docs/reference/components/strategies/FedTREND.md) | Use trajectory matching to synthesize training data. |
-| Federated | [FedRidge](docs/reference/components/strategies/FedRidge.md) | Fuse client forecasts with one-shot ridge regression. |
-| Personalized | [APFL](docs/reference/components/strategies/APFL.md) | Adapt a mixture of local and global models. |
-| Personalized | [Ditto](docs/reference/components/strategies/Ditto.md) | Train a personalized model beside the global model. |
-| Personalized | [FML](docs/reference/components/strategies/FML.md) | Exchange predictions between global and local models. |
-| Personalized | [FLwF2](docs/reference/components/strategies/FLwF2.md) | Use two teachers for federated classification. |
-| Personalized | [MoEFL](docs/reference/components/strategies/MoEFL.md) | Specialize federated learning with a mixture of experts. |
-| Decentralized | [DFedAvg](docs/reference/components/strategies/DFedAvg.md) | Average peer models over a communication topology. |
-| Decentralized | [DFedProx](docs/reference/components/strategies/DFedProx.md) | Combine peer averaging with a proximal objective. |
-| Decentralized | [FedA2L](docs/reference/components/strategies/FedA2L.md) | Adapt layer-wise learning rates during decentralized training. |
-| Split | [SplitNN](docs/reference/components/strategies/SplitNN.md) | Train vertically partitioned networks across clients. |
-| Transfer | [Transfer](docs/reference/components/strategies/Transfer.md) | Fine-tune a source model on target clients. |
-| Transfer | [ZeroShot](docs/reference/components/strategies/ZeroShot.md) | Score a pretrained model without local updates. |
+<!-- catalog:end -->
 
 `python -m kairots landscape RUN_DIR --dimensions 2` plots a saved run's loss surface (needs the `analysis` extra).
 
@@ -155,7 +118,8 @@ python -m pytest
 
 ## Documentation
 
-Build it with `python scripts/docs.py` and open `docs/_build/html/index.html`.
+The documentation is hosted at <https://neko941.github.io/KairoTS/>.
+Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.html`.
 
 - [Getting started](docs/getting-started.md)
 - [Customization](docs/customization/index.md): add a model, metric, dataset, ...
@@ -176,6 +140,18 @@ Third-party code retains its original licensing terms.
 <a href='https://ko-fi.com/Y1N12B5KZL' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi6.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
 ## Citation
+
+### KairoTS
+
+```bibtex
+@software{Nguyen_KairoTS_2026,
+    title = {KairoTS: A modular federated time-series learning framework},
+    author = {Khoa Nguyen},
+    year = {2026},
+    version = {0.2.0},
+    url = {https://github.com/neko941/KairoTS},
+}
+```
 
 ### FedProC
 
@@ -222,9 +198,10 @@ Third-party code retains its original licensing terms.
 
 ### TS-EMixup
 
-Enhanced mixup for improved time series analysis.
-*International Journal of Advances in Intelligent Informatics*, 11(2), 227 (2025).
-[doi:10.26555/ijain.v11i2.1592](https://doi.org/10.26555/ijain.v11i2.1592).
+[![IJAIN 2025](https://img.shields.io/badge/IJAIN_2025-purple)](https://doi.org/10.26555/ijain.v11i2.1592)
+
+<details>
+<summary>TS-EMixup BibTeX</summary>
 
 ```bibtex
 @article{Nguyen_2025,
@@ -242,3 +219,4 @@ Enhanced mixup for improved time series analysis.
     pages = {227}
 }
 ```
+</details>

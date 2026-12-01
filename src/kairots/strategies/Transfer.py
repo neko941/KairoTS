@@ -20,6 +20,8 @@ from kairots.strategies.LocalOnly import LocalOnly
 
 
 class Transfer(LocalOnly):
+    GROUP = "Transfer"
+
     @dataclass(kw_only=True)
     class Config(LocalOnly.Config):
         name: str = "Transfer"

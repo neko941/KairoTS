@@ -65,3 +65,68 @@ def test_gradient_learner_trains_on_the_backcast_target() -> None:
         regularizer=lambda: 0.0,
     )
     assert loss > 0
+
+
+@pytest.mark.parametrize("form", ["complex", "real"])
+def test_form_matches_official_layers(form: str) -> None:
+    torch.manual_seed(0)
+    model = FITS(config=FITS.Config(input_length=48, output_length=12, form=form))
+    if form == "complex":
+        assert not model.weight_imag.any() and not model.bias_imag.any()
+        # Give the imaginary parts values so the check covers them.
+        torch.nn.init.uniform_(model.weight_imag.data, -0.1, 0.1)
+        torch.nn.init.uniform_(model.bias_imag.data, -0.1, 0.1)
+    width, kept = model.weight_real.shape[1:]
+    real, imag = torch.nn.Linear(kept, width), torch.nn.Linear(kept, width)
+    real.weight.data, real.bias.data = model.weight_real[0], model.bias_real[0]
+    imag.weight.data, imag.bias.data = model.weight_imag[0], model.bias_imag[0]
+    batch_x = torch.randn(3, 48, 7)
+    # The official forward (models/FITS.py and models/Real_FITS.py).
+    mean = batch_x.mean(1, keepdim=True)
+    variance = (batch_x - mean).var(1, keepdim=True) + 1e-5
+    spectrum = torch.fft.rfft((batch_x - mean) / variance.sqrt(), dim=1)[:, :kept]
+    spectrum = spectrum.transpose(1, 2)
+    if form == "real":
+        out = torch.complex(
+            real(spectrum.real) - imag(spectrum.imag),
+            real(spectrum.imag) + imag(spectrum.real),
+        )
+    else:
+        layer = torch.nn.Linear(kept, width).to(torch.cfloat)
+        layer.weight.data = torch.complex(model.weight_real[0], model.weight_imag[0])
+        layer.bias.data = torch.complex(model.bias_real[0], model.bias_imag[0])
+        out = layer(spectrum)
+    padded = torch.zeros(3, 31, 7, dtype=torch.cfloat)
+    padded[:, :width] = out.transpose(1, 2)
+    expected = torch.fft.irfft(padded, dim=1) * 60 / 48 * variance.sqrt() + mean
+    model.eval()
+    with torch.no_grad():
+        torch.testing.assert_close(model(batch_x=batch_x), expected[:, -12:])
+
+
+def test_unknown_form_is_refused() -> None:
+    with pytest.raises(ValueError, match="form"):
+        FITS.Config(form="quaternion")
+
+
+def test_anomaly_detection_reconstructs_from_a_downsampled_window() -> None:
+    # The code's AD: window 200, DSR 4, so 50 steps interpolated back to 200.
+    config = FITS.Config(
+        input_length=200,
+        output_length=200,
+        input_channels=3,
+        cutoff_frequency=10,
+        reconstruct=True,
+    )
+    model = FITS(config=config)
+    assert model.weight_real.shape == (1, 40, 10)
+    window = torch.randn(2, 200, 3)
+    changed = window.clone()
+    changed[:, 1::4] += 5.0  # steps the downsampled copy never sees
+    assert model(batch_x=window).shape == (2, 200, 3)
+    torch.testing.assert_close(model(batch_x=window), model(batch_x=changed))
+
+
+def test_anomaly_detection_needs_a_dividing_rate() -> None:
+    with pytest.raises(ValueError, match="divide"):
+        FITS.Config(input_length=202, output_length=202, reconstruct=True)

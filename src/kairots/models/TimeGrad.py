@@ -1,6 +1,32 @@
 """TimeGrad: autoregressive multivariate diffusion forecasting with lagged LSTM context.
 
-Rasul et al., ICML 2021, arXiv:2101.12072v2."""
+Rasul et al., ICML 2021, arXiv:2101.12072v2.
+Official code: zalandoresearch/pytorch-ts@7860c9693d55b5c086867477cc33c89485ed0167.
+
+An LSTM reads lagged target values, entity embeddings and known calendar features (`recurrent_features`, causal and channel-major lags).
+Its state conditions a diffusion network (`_Residual`) that predicts the noise of the current multivariate target.
+Training samples a diffusion step and Gaussian noise and minimizes the summed squared noise error over the prediction window (`training_loss`).
+Inference reverses the diffusion one step at a time and feeds samples back to the LSTM.
+It returns joint trajectories `[batch, horizon, target_channel, sample]` for CRPS and CRPS-sum.
+The default `Random` initializer keeps the native PyTorch initialization.
+
+The paper uses context length equal to the horizon, batch size 64, Adam at 0.001 and 100 diffusion steps.
+Its beta schedule is linear from 0.0001 to 0.1, with a two-layer LSTM of 40 units and 100 trajectories.
+A validation period as long as the test period selects the training duration.
+
+Paper vs code:
+
+- The author Trainer defaults to 100 epochs of 50 batches, Adam weight decay `1e-6` and OneCycleLR up to `1e-2`.
+  The paper's batch size 64 and learning rate `1e-3` take precedence; the 100 epochs serve as the search cap, with no patience.
+- The Trainer keeps the final weights and watches the denoising loss.
+  The paper selects the duration on validation; the KairoTS preset selects on validation CRPS-sum and reports final-epoch results separately.
+- Lags and calendar features follow the author frequency helpers: Electricity uses hour and weekday Fourier features with lags 1, 24 and 168.
+  Exchange uses weekday and day-of-year Fourier features with lags 1 and 2.
+  `data.calendar.features` supports the author's dynamic Fourier period (`max(field) + 1`).
+
+Section 4.1 defines CRPS-sum as the CRPS of the series summed across channels, averaged over the horizon, with no normalization.
+The official notebook reports GluonTS's `m_sum_mean_wQuantileLoss`: quantile losses at 0.05 to 0.95 divided by the summed absolute target.
+`metrics/CRPSSum.py` computes that normalized quantity."""
 
 import math
 from dataclasses import dataclass
@@ -13,6 +39,7 @@ from kairots.models.base import ConditionalDiffusion, Dropout, Model, ResidualSt
 
 
 class TimeGrad(Model):
+    GROUP = "Generative"
     TASKS = ("SampleForecasting",)
     REQUIRES = {
         "learner.name": ("Denoising",),

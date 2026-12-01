@@ -11,6 +11,7 @@ from kairots.models.base import Model
 
 
 class Naive(Model):
+    GROUP = "Linear"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

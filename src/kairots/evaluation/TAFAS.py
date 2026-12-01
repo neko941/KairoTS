@@ -2,8 +2,8 @@
 
 Kim et al. wrote "Battling the Non-stationarity in Time Series Forecasting via Test-time Adaptation".
 The paper appeared at AAAI 2025.
-Its identifier is arXiv:2501.04970.
-Original source: kimanki/TAFAS, `tta/tafas.py`.
+Its identifier is arXiv:2501.04970 (Eqs. 1-7 and Appendix Algorithm 1).
+Original source: kimanki/TAFAS@139bf980671da4daad728a0fc21d8df508b9203d, `tta/tafas.py`.
 
 The test windows of each client form a stride-1 stream.
 Train and validation phases are scored frozen.
@@ -22,7 +22,25 @@ A target row is read only after the stream has observed its time step.
 No update or prediction depends on an unavailable value.
 Only the calibration modules adapt.
 The backbone and its state are untouched.
-Each client streams from a fresh identity calibration."""
+Each client streams from a fresh identity calibration.
+
+Paper to code:
+
+- `period` (PAAS, Eqs. 1-2) removes each channel's mean, picks the highest-power channel and its dominant non-DC frequency, and sets `p = ceil(L / f)`.
+- `Calibration` (GCM, Eq. 3) is a gated per-channel temporal affine residual `x + tanh(g) * (W x + b)`, the identity at initialization.
+- `stream` sums the partial and the eligible full-target MSE (Eqs. 4-6) into one optimizer step.
+- `stream` replaces every still-unobserved prediction of the group, including the last window (Eq. 7).
+- `revealed` rejects reads of targets that have not arrived yet.
+
+`steps` 0 skips adaptation and matches the frozen scores.
+Forecast channels must equal input channels, target windows must have stride one, and calendar marks and separate target channels are unsupported.
+Defaults: Adam, learning rate `1e-3`, weight decay 0 and gate value 0.01.
+
+The main text governs the period ceiling, the combined partial and full loss, and adjusting every still-unobserved prediction.
+The Appendix prints floor division, skips the last prediction in its adjustment loop and places `zero_grad` after `backward`.
+The author code also applies the two losses as separate updates.
+A final shortened group is skipped if its partial targets have not arrived.
+The conflicts are in docs/explanation/notes.md (TAFAS adapts through the prequential path)."""
 
 from dataclasses import dataclass
 from typing import Any

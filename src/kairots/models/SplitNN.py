@@ -22,6 +22,7 @@ from kairots.models.base import HiddenWidth, Model
 
 
 class SplitNN(Model):
+    GROUP = "Split"
     TASKS = ("Forecasting",)
     COVARIATES = ("past",)
     STRATEGIES = ("SplitNN",)

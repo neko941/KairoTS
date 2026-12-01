@@ -14,6 +14,8 @@ from kairots.models.base import Model, PassThrough
 
 
 class Linear(Model):
+    GROUP = "Linear"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Linear"

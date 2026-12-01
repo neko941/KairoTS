@@ -25,6 +25,7 @@ STATIONS = ("01300099999", "02490099999", "02498099999")
 
 @dataclass(kw_only=True)
 class ColumnConcat(Composite):
+    GROUP = "Composition"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

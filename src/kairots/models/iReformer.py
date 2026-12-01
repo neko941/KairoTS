@@ -1,6 +1,14 @@
 """iReformer: the LSH Reformer iTransformer variant in Liu et al. (2024).
 
-It inverts Reformer LSH attention over variate tokens for forecasting."""
+It inverts Reformer LSH attention over variate tokens for forecasting.
+Liu et al., iTransformer (arXiv:2310.06625), Section 5, framework generality.
+Pinned author code: thuml/iTransformer@c2426e68ca13f74aaec08045c5c724d8ad328124, `model/iReformer.py`.
+
+`_LSHAttention` is vendored from reformer-pytorch 1.4.4 under its MIT license, so no optional dependency is needed.
+It uses the author settings: bucket size four and four hashes.
+The token count is zero-padded to a multiple of twice the bucket size and cropped afterwards.
+The paper's core iTransformer algorithm omits a final encoder LayerNorm.
+The pinned variant applies one (`_encoder_norm`), and KairoTS keeps it."""
 
 from dataclasses import dataclass
 from functools import partial, reduce, wraps
@@ -16,6 +24,7 @@ TOKEN_SELF_ATTN_VALUE = -5e4
 
 
 class iReformer(InvertedTransformer):  # noqa: N801
+    GROUP = "Transformer"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")
 

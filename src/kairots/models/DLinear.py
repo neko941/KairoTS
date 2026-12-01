@@ -3,7 +3,23 @@
 The heads share the decomposed body.
 The forecasting head keeps the final horizon steps.
 Classification flattens the input window.
-Quantile heads project each channel across quantile levels."""
+Quantile heads project each channel across quantile levels.
+The Gaussian and quantile heads are KairoTS extensions, not part of the paper.
+
+Sources: Zeng et al., "Are Transformers Effective for Time Series Forecasting?", arXiv:2205.13504v3, Section 3.1 and the Appendix.
+Official code: cure-lab/LTSF-Linear@0c113668a3b88c4c4ee586b8c5ec3e539c4de5a6.
+
+Paper to code:
+
+- The moving-average trend and its seasonal remainder (Section 3.1) are `_SeriesDecomposition`.
+  Edge replication padding keeps the length, and the seasonal part is the input minus the trend.
+- The trend and seasonal temporal linear maps, summed (Section 3.1), are `_Body`.
+  It maps `[batch, channels, input_length]` and returns `[batch, output_length, channels]`.
+- `individual` false (the default) shares one seasonal and one trend map across channels, as in the paper.
+  `individual` true gives each channel its own maps, a KairoTS extension.
+
+The Appendix's uniform 1/L weights are only for its weight visualization.
+The official model and KairoTS keep the native `nn.Linear` initialization."""
 
 from dataclasses import dataclass
 
@@ -15,6 +31,8 @@ from kairots.models.base import Model, PassThrough
 
 
 class DLinear(Model):
+    GROUP = "Linear"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "DLinear"

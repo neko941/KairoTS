@@ -1,6 +1,6 @@
 """Fed-TREND uses trajectory matching to synthesize heterogeneous data.
 
-Yuan et al. introduced it for federated forecasting (Sci. China Inf. Sci. 69(5), 152102, 2026, doi:10.1007/s11432-025-4553-x).
+Yuan et al. introduced it for federated forecasting (Science China Information Sciences 69(5), 152102, 2026, doi:10.1007/s11432-025-4553-x).
 Reference: arXiv:2411.15716v1 and hi-weiyuan/FedTREND@54db4c8f, the authors' "draft code."
 The journal version keeps the preprint's method, Algorithm 1 and settings.
 The server builds two synthetic datasets by trajectory matching (MTT):
@@ -42,6 +42,7 @@ SYNTHETIC = "fedtrend.synthetic"
 
 
 class FedTREND(Traditional):
+    GROUP = "Federated"
     TASKS = ("Forecasting",)
     SOURCES = ("RowConcat", "Collection")
     # MTT unrolls gradient steps of the model, so clients train by gradient.

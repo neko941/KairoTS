@@ -21,6 +21,7 @@ INFO_SHA256 = "26a75cc9b9f65e351b39b0bdbb7e3464ac837df0baf541ab55abdd2ba1a14c88"
 
 @dataclass(kw_only=True)
 class M4(Collection):
+    GROUP = "Competitions"
     VARIANTS: ClassVar[dict[str, tuple[str, dict[str, str], int, int, int]]] = {
         "Yearly": (
             "Yearly",

@@ -27,6 +27,7 @@ PLANTS = 137
 
 @dataclass(kw_only=True)
 class SolarEnergy(Multivariate):
+    GROUP = "Energy"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

@@ -8,6 +8,8 @@ from kairots.strategies.Traditional import Traditional
 
 
 class FedAvg(Traditional):
+    GROUP = "Federated"
+
     @dataclass(kw_only=True)
     class Config(Traditional.Config):
         name: str = "FedAvg"

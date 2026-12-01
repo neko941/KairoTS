@@ -25,6 +25,7 @@ PARTS = ("train", "test", "test_label")
 
 @dataclass(kw_only=True)
 class SMD(Multivariate):
+    GROUP = "Anomaly benchmarks"
     TASKS = ("AnomalyDetection",)
     VARIANTS: ClassVar[dict[str, dict[str, tuple[str, str, str]]]] = {
         "group1": {

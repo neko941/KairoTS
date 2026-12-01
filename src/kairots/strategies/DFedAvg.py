@@ -8,6 +8,8 @@ from kairots.strategies.Decentralized import Decentralized
 
 
 class DFedAvg(Decentralized):
+    GROUP = "Decentralized"
+
     @dataclass(kw_only=True)
     class Config(Decentralized.Config):
         name: str = "DFedAvg"

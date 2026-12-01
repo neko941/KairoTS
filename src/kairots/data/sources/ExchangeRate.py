@@ -11,6 +11,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 
 @dataclass(kw_only=True)
 class ExchangeRate(Multivariate):
+    GROUP = "Finance"
     TASKS = ("Forecasting", "SampleForecasting")
     URL = (
         "https://huggingface.co/datasets/thuml/Time-Series-Library/resolve/main/"

@@ -15,6 +15,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 
 @dataclass(kw_only=True)
 class Traffic(Multivariate):
+    GROUP = "Traffic"
     TASKS = ("Forecasting",)
     URL = (
         "https://huggingface.co/datasets/thuml/Time-Series-Library/resolve/main/"

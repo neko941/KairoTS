@@ -16,6 +16,7 @@ from kairots.strategies.Traditional import Traditional
 
 
 class FLwF2(Traditional):
+    GROUP = "Personalized"
     config: "FLwF2.Config"
     TASKS = ("Classification",)
     REQUIRES = {

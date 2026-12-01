@@ -27,6 +27,7 @@ ZENODO_RECORDS = {
 
 @dataclass(kw_only=True)
 class UEA(Panel):
+    GROUP = "Classification archives"
     TASKS = ("Classification",)
     VARIANTS: ClassVar[
         dict[str, tuple[str, dict[str, str], tuple[str, ...], int, int]]

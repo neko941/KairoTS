@@ -7,6 +7,8 @@ from kairots.strategies.Traditional import Traditional
 
 
 class FedProx(Proximal, Traditional):
+    GROUP = "Federated"
+
     @dataclass(kw_only=True)
     class Config(Proximal.Config, Traditional.Config):
         name: str = "FedProx"

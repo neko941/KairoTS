@@ -1,6 +1,30 @@
 """CSDI: conditional score-based imputation with temporal and feature attention.
 
-Tashiro et al., NeurIPS 2021, arXiv:2107.03502v2."""
+Tashiro et al., NeurIPS 2021, arXiv:2107.03502v2.
+Official code: ermongroup/CSDI@7f24a436f08d98853a6b43d4f7f04e5a65ecdf27.
+The model follows the paper's diffusion equations; dataset details the paper omits follow the official code.
+
+Paper to code:
+
+- `training_loss` noises `x_t = sqrt(alpha_bar_t) x_0 + sqrt(1 - alpha_bar_t) epsilon` and trains an epsilon-prediction MSE.
+  CSDI's printed diffusion expressions conflict with the cited DDPM (Eqs. 4-6), so the DDPM forms are used.
+- `predict_noise` conditions on the noisy targets, the observed values and mask, and time features; observed values are clamped.
+- `forward` runs the reverse DDPM posterior update (DDPM Eq. 11) and returns `[batch, time, feature, sample]`.
+  It evaluates trajectories in chunks of at most 128 batch-sample pairs, which changes random-number order, not the reverse rule.
+
+The default `Random` initializer keeps each layer's PyTorch constructor initialization.
+For an even sample count, `MedianMAE` takes PyTorch's lower median, as the official `median` does.
+
+PhysioNet 2012 imputation reads `PhysioNet2012` with `protocol` "csdi".
+It keeps the released Set-A cohort and the official parser's 35 ordered time-varying attributes.
+Measurements fall into integer hours, the last value per attribute and hour is kept, and windows span 48 hours.
+Empty patients stay in the 4,000-record cohort.
+Each fold shuffles patients with seed 1, holds out its 20% as test and reshuffles the rest with seed 1.
+The first 70% of all records train and the rest validate (2,800 / 400 / 800).
+The historical config normalizes with every observed Set-A value before the split, as the official parser does.
+The clean config fits the scaler on training patients only; report the two tracks separately.
+The task hides `floor(0.1 * observed positions)` per sample, and inference draws 100 samples.
+The official trainer keeps the final fixed-budget weights, so this reproduction reports `final_metrics`."""
 
 import math
 from dataclasses import dataclass
@@ -15,6 +39,7 @@ MAX_PARALLEL_SAMPLES = 128
 
 
 class CSDI(Model):
+    GROUP = "Generative"
     TASKS = ("ProbabilisticImputation",)
     REQUIRES = {
         "task.calendar": ((), ("ElapsedHours",)),

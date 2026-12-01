@@ -22,6 +22,7 @@ from kairots.registry import get
 
 @dataclass(kw_only=True)
 class RowConcat(Composite):
+    GROUP = "Composition"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

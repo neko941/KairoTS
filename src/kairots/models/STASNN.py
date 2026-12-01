@@ -1,16 +1,24 @@
-"""STASNN: spatio-temporal attention with spiking neural networks for seizure detection (Liu & Xiao, Int. J. Neural Syst. 36(12), 2650044, 2026; doi:10.1142/S0129065726500449).
+"""STASNN: spatio-temporal attention with spiking neural networks for seizure detection.
+
+Liu and Xiao, International Journal of Neural Systems 36(12), 2650044, 2026; doi:10.1142/S0129065726500449.
 
 Input is a window `[B, 256, 22]`: 1 s of the paper's 22 CHB-MIT bipolar channels, band-passed to 1-40 Hz and z-scored per channel (Sec. 2.1).
 Two backbones (Fig. 1), each a convolution, batch norm, max pooling and a LIF spiking layer, feed the spatial (SASNN) and temporal (TASNN) attention modules.
-LIF neurons (Eqs. 2-5) integrate over the pooled time steps, fire at `threshold`, reset by subtraction and train through a sigmoid surrogate gradient of steepness `alpha`.
+LIF neurons (Eqs. 2-5) integrate over the pooled time steps, fire at `threshold` and reset by subtraction.
+They train through a sigmoid surrogate gradient of steepness `alpha`.
 SASNN (Eqs. 10-12) averages its input over time, broadcasts it back, and gates the input with the spikes of two Linear-BN-LIF layers (reduction `reduction`).
-TASNN (Eqs. 13-17) forms spiking Q, K and V per time step (Linear-BN-LIF); each head scales its V by the product of its Q and K, with no softmax or scale (Eq. 14).
+TASNN (Eqs. 13-17) forms spiking Q, K and V per time step (Linear-BN-LIF).
+Each head scales its V by the product of its Q and K, with no softmax or scale (Eq. 14).
 The heads pass a LIF, a Linear-BN-LIF projection and the MLP of Fig. 2(b) (`mlp_layers` Linear-BN-LIF layers).
 The two module outputs are added (Eq. 18); the classifier (Fig. 1) averages over time, then Linear, BN, LIF and Linear give the class scores.
 `spatial` and `temporal` off give Table 5's variants; with both off one backbone feeds the classifier (the "SNN" row).
 
-The paper's `V_t = tau V_{t-1} + H_t` (Eq. 2) diverges for its `tau = 2.0`; its Table 2 reading of `tau` (1.0 has no memory, larger keeps more) is the usual LIF `V_t = V_{t-1} + (H_t - V_{t-1}) / tau`, used here.
-Unstated, set here so the model has the paper's 10.6 K parameters: the convolutions keep the 22 channels (kernel 5, "same" padding), the max pool halves time, SASNN reduction 2, a 64-unit classifier layer (the 64-dimensional t-SNE features), biases on every linear and convolution layer, and the two-layer MLP of Fig. 2(b) (Eq. 17 shows one layer).
+The paper's `V_t = tau V_{t-1} + H_t` (Eq. 2) diverges for its `tau = 2.0`.
+Its Table 2 reading of `tau` (1.0 has no memory, larger keeps more) is the usual LIF `V_t = V_{t-1} + (H_t - V_{t-1}) / tau`, used here.
+Unstated, set here so the model has the paper's 10.6 K parameters: the convolutions keep the 22 channels (kernel 5, "same" padding).
+The max pool halves time.
+SASNN reduction is 2, with a 64-unit classifier layer (the 64-dimensional t-SNE features) and biases on every linear and convolution layer.
+The MLP has the two layers of Fig. 2(b) (Eq. 17 shows one layer).
 Also unstated: two attention heads, the classifier LIF as one step from rest, and PyTorch default initialization."""
 
 from dataclasses import dataclass
@@ -23,6 +31,7 @@ from kairots.models.base import Model
 
 
 class STASNN(Model):
+    GROUP = "Spiking"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

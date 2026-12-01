@@ -44,6 +44,7 @@ ROWS = 35064
 
 @dataclass(kw_only=True)
 class BeijingAirQuality(Multivariate):
+    GROUP = "Weather and air"
     TASKS = ("Forecasting",)
     REQUIRES = {"data.scaler.imputation": ("masked",)}
 

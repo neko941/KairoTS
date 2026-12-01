@@ -38,6 +38,7 @@ class GPCopula(Multivariate):
 
 @dataclass(kw_only=True)
 class ElectricityNIPS(GPCopula):
+    GROUP = "Energy"
     TASKS = ("SampleForecasting",)
 
     @dataclass(kw_only=True)

@@ -20,6 +20,7 @@ FLOAT_BYTES = 4
 
 
 class SplitNN(Centralized):
+    GROUP = "Split"
     MODELS = ("SplitNN",)
 
     @dataclass(kw_only=True)

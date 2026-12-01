@@ -71,6 +71,7 @@ CHANNELS = tuple(
 
 @dataclass(kw_only=True)
 class TourismLarge(Hierarchical):
+    GROUP = "Competitions"
     TASKS = ("Forecasting",)
     URL = "https://nixtla-public.s3.amazonaws.com/hierarchical-data/datasets.zip"
     SHA256 = "6512d9aa80f111ee26480bc6f3f4eb3b5655d4ceecc384933100edc85adf704b"

@@ -18,6 +18,7 @@ from kairots.tasks.base import Timed
 
 @dataclass(kw_only=True)
 class Forecasting:
+    GROUP = "Forecasting"
     HEAD = "Forecasting"
     RECONSTRUCTS = False
     LOSS = "MSE"

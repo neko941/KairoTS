@@ -20,6 +20,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class Imputation:
+    GROUP = "Imputation"
     HEAD = "Forecasting"
     RECONSTRUCTS = True
     LOSS = "MSE"

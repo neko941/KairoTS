@@ -15,6 +15,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 
 @dataclass(kw_only=True)
 class ILI(Multivariate):
+    GROUP = "Health"
     TASKS = ("Forecasting",)
     URL = (
         "https://huggingface.co/datasets/thuml/Time-Series-Library/resolve/main/"

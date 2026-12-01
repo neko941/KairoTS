@@ -2,14 +2,19 @@
 
 Input is a raw window `[B, 2048, 18]`: 8 s of the 18 bipolar CHB-MIT channels at 256 Hz, unfiltered and unscaled.
 A stem Conv1D (64 filters, kernel 11), batch norm, Swish and spatial dropout 0.1 feed five depthwise-separable residual (DS-Res) blocks.
-Block `i` has `filters[i]` channels and dilation `dilations[i]`: two separable convolutions (kernel 7), each with batch norm and Swish, then spatial dropout and a squeeze-and-excitation (SE) module, plus the block input.
+Block `i` has `filters[i]` channels and dilation `dilations[i]`: two separable convolutions (kernel 7), each with batch norm and Swish.
+Then come spatial dropout and a squeeze-and-excitation (SE) module, plus the block input.
 After each of the first four blocks a Conv1D (kernel 3, stride 2) halves the length and widens to the next block's filters.
 Global average pooling, dropout 0.4, a 128-unit dense layer with batch norm and Swish, dropout 0.2 and one unit give the seizure logit.
 It is returned as the class scores `[0, logit]`, so softmax gives the paper's sigmoid probability.
 
 Fig. 1 and Sec. 2.2 give the layers and the 709,697 parameters (Keras count, batch-norm statistics included).
-That count fixes what the text leaves open: biases on every convolution and dense layer, SE reduction 4, batch norm after the stem, after each separable convolution and on the 128-unit layer, and no residual projection.
-Unstated, set here: the block's spatial dropout (0.1, as the stem), the second separable convolution's dilation (the block's), the order inside the block (Fig. 1), and the Keras defaults the TensorFlow model used (Glorot-uniform weights, zero biases, batch norm momentum 0.01 and epsilon 1e-3 in torch terms, "same" padding).
+That count fixes what the text leaves open: biases on every convolution and dense layer, SE reduction 4 and no residual projection.
+It also fixes batch norm after the stem, after each separable convolution and on the 128-unit layer.
+Unstated, set here: the block's spatial dropout (0.1, as the stem) and the order inside the block (Fig. 1).
+The second separable convolution takes the block's dilation.
+The Keras defaults of the TensorFlow model apply: Glorot-uniform weights, zero biases and "same" padding.
+Batch norm uses momentum 0.01 and epsilon 1e-3 in torch terms.
 `squeeze_excitation` and `dilated` off give the paper's Table 3 ablations."""
 
 from dataclasses import dataclass
@@ -21,6 +26,7 @@ from kairots.models.base import Model
 
 
 class LightweightTCN(Model):
+    GROUP = "Convolutional"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

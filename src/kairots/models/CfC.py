@@ -30,6 +30,7 @@ from kairots.models.base import Dropout, HiddenWidth, Model
 
 
 class CfC(Model):
+    GROUP = "Recurrent"
     TASKS = ("Classification",)
     # Reads NaN as unobserved (mask and carried-forward values).
     MASKS = True

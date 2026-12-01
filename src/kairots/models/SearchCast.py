@@ -7,19 +7,27 @@ The paper is a preprint with official code, so the default `reference: "code"` f
 `fit` rebuilds the training series from its time-ordered windows (`learner.chronological`).
 The `output_length` steps are cut into blocks of `horizon_group_size` steps, and the channels into groups of `series_group_size`.
 Each (block, group) cell runs its own Optuna TPE search of `trials` trials, seeded with `seed`.
-A trial draws the lookback (log scale), normalization scope and method, local ratio (log scale) and augmentation; the Ridge strength is the best of a fixed grid.
+A trial draws the lookback (log scale), normalization scope and method, local ratio (log scale) and augmentation.
+The Ridge strength is the best of a fixed grid.
 It scores the mean validation MSE over `folds` expanding-window folds of the training series (one fold: the first half trains, the second validates).
 The best setting is refit on the first `refit_rows` rows of the training series (all when 0) and forecasts every step of its block.
 With `pool_series` one model serves a channel group (windows pooled); otherwise each channel gets its own model with the group's setting.
 
 Paper vs code:
-- Local normalization: both take the center of the last `ratio * lookback` steps (mean or median) and append a per-window scale as a feature in place of the intercept.
-  The paper also divides the window and target by the scale (standard deviation or interquartile range); the code only subtracts the center, and its appended scale is always the standard deviation of the centered steps.
+
+- Local normalization: both take the center of the last `ratio * lookback` steps (mean or median).
+  Both append a per-window scale as a feature in place of the intercept.
+  The paper also divides the window and target by the scale (standard deviation or interquartile range).
+  The code only subtracts the center, and its appended scale is always the standard deviation of the centered steps.
 - Ridge grid: the code tries 21 strengths in [1e-6, 1e4], the paper 21 in [1e-6, 1e3].
 - Trials and folds: the code defaults to 30 trials and 1 fold, the paper uses 20 and 3; 0 picks the value of `reference`.
-- The official scripts search on the training and validation rows and refit on the training rows (`refit_rows`, with `data.scaler.fit_rows`); the paper cross-validates on the training set.
+- The official scripts search on the training and validation rows and refit on the training rows (`refit_rows`, with `data.scaler.fit_rows`).
+  The paper cross-validates on the training set.
 - The paper adopts `horizon_group_size` 48, the official scripts 24; set it in the config.
-Both modes take the code's fold layout, its frequency noise (Fourier coefficients scaled by 1 + N(0, sigma)) and its global normalization (one center and scale over a group's training rows; the paper says per variate, and its Table 1 uses local normalization only)."""
+
+Both modes take the code's fold layout and its frequency noise (Fourier coefficients scaled by 1 + N(0, sigma)).
+They also take its global normalization: one center and scale over a group's training rows.
+The paper says per variate, and its Table 1 uses local normalization only."""
 
 import io
 import math
@@ -38,6 +46,7 @@ SEARCHED = "search"
 
 
 class SearchCast(Model):
+    GROUP = "Linear"
     TASKS = ("Forecasting",)
     STRATEGIES = ("LocalOnly", "Centralized")
     REQUIRES = {"learner.name": ("Estimator",), "learner.chronological": (True,)}

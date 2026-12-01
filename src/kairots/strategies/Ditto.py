@@ -22,6 +22,8 @@ from kairots.strategies.Proximal import Proximal
 
 
 class Ditto(Personalized):
+    GROUP = "Personalized"
+
     @dataclass(kw_only=True)
     class Config(Personalized.Config, Proximal.Config):
         name: str = "Ditto"

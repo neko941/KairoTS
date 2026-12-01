@@ -24,6 +24,7 @@ from kairots.registry import get
 
 @dataclass(kw_only=True)
 class FeatureJoin(Composite):
+    GROUP = "Composition"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

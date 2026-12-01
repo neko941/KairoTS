@@ -82,6 +82,7 @@ RAW_FILES = (
 
 @dataclass(kw_only=True)
 class M5(Multivariate):
+    GROUP = "Competitions"
     TRAIN_DAYS: ClassVar[dict[str, int]] = {
         "validation": 1_913,
         "evaluation": 1_941,

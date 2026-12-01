@@ -15,6 +15,7 @@ from kairots.models.base import HiddenWidth, Model
 
 
 class Policy(Model):
+    GROUP = "Control"
     TASKS = ("Control",)
 
     @dataclass(kw_only=True)

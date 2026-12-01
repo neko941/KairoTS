@@ -14,6 +14,7 @@ from kairots.strategies.Traditional import Traditional
 
 
 class ZeroShot(Traditional):
+    GROUP = "Transfer"
     SOURCE_RUN = True
     REQUIRES = {
         "groups": ((),),

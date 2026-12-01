@@ -34,6 +34,7 @@ from kairots.strategies.Decentralized import Decentralized
 
 
 class FedA2L(Decentralized):
+    GROUP = "Decentralized"
     TASKS = ("Forecasting", "Classification")
     REQUIRES = {"learner.name": ("Gradient",)}
 

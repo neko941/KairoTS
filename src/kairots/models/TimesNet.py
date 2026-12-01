@@ -1,7 +1,22 @@
 """TimesNet (Wu et al., ICLR 2023): a frequency-aware body for forecasting, classification and imputation.
 
-Wu et al., "TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis," ICLR 2023.
-It follows the official implementation in TSLib."""
+Wu et al., "TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis," ICLR 2023, arXiv:2210.02186v3, Sections 3.1-3.2 and Appendix A.
+It follows the official implementation in TSLib (thuml/Time-Series-Library@4e938a1767106324dd753b2a44832bf870a0252e).
+
+Paper to code:
+
+- `_TimesBlock` picks the top `k` non-DC Fourier frequencies; amplitudes average over batch and hidden channels.
+- The period is `p = ceil(T / f)` (Eq. 1), and the series is padded to a multiple of `p` before the 2D reshape.
+  TSLib floors `T / f` and keeps the DC bin; KairoTS follows the paper (docs/explanation/notes.md).
+- Shared multi-scale Inception convolutions (`_InceptionBlock`) process each view.
+  Views are weighted by their normalized amplitudes and added to the residual (Eq. 2).
+- `_DataEmbedding` embeds values and positions; optional `calendar_channels` embed the history marks (TSLib `x_mark_enc`, `timeF`).
+- Forecasting extends the time axis and keeps the last `output_length` steps; reconstruction keeps the input length.
+- Classification applies GELU, dropout, a flatten over time and hidden channels, and a class projection.
+- Imputation reads `[values | observed mask | calendar]` and normalizes with the mean and spread of observed values only.
+
+Parameters use the native PyTorch initialization unless an initialization policy is selected.
+A fixed-weight comparison with TSLib is no oracle when a selected `T / f` is not an integer, since the periods differ."""
 
 from dataclasses import dataclass
 
@@ -14,6 +29,7 @@ from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Mode
 
 
 class TimesNet(Model):
+    GROUP = "Convolutional"
     COVARIATES = ("calendar",)
 
     @dataclass(kw_only=True)

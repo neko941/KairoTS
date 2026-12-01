@@ -25,6 +25,7 @@ HEAD = "head."
 
 
 class FedBABU(Traditional):
+    GROUP = "Federated"
     FINETUNE = True
 
     @dataclass(kw_only=True)

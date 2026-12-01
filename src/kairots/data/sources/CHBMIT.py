@@ -6,10 +6,12 @@ Each recording is cut into `window_seconds` windows every `stride_seconds` (defa
 `per_window` applies both to each window instead of each recording.
 A window fully inside a seizure of the case's summary file is "seizure", one fully outside is "non_seizure", one crossing a boundary is dropped.
 With `target="prediction"` the summary's file start times place every recording on one clock per case.
-A window fully inside `[onset - horizon - preictal, onset - horizon)` of a seizure is "preictal" (label 1), one at least `interictal_minutes` from every seizure is "interictal" (label 0), and the rest are dropped.
+A window fully inside `[onset - horizon - preictal, onset - horizon)` of a seizure is "preictal" (label 1).
+One at least `interictal_minutes` from every seizure is "interictal" (label 0); the rest are dropped.
 Per case, the last `ceil(0.2 * n)` of its n seizure recordings, in file order, and every recording after the first of them are the test fold.
 With `test_cases`, those cases are wholly test and the others wholly train (subject-wise evaluation); `validation_cases` are wholly validation.
-Each fold keeps all its seizure windows and `background_ratio` times as many non-seizure windows, drawn by a fixed seed from the EDF headers, so only the drawn windows are read.
+Each fold keeps all its seizure windows and `background_ratio` times as many non-seizure windows.
+These are drawn by a fixed seed from the EDF headers, so only the drawn windows are read.
 `per_channel` makes each channel of a window its own one-channel sample, `eeg`, with the window's label.
 A recording lacking any of the 18 channels is skipped."""
 
@@ -57,6 +59,7 @@ CASES = tuple(f"chb{number:02d}" for number in range(1, 25))
 
 @dataclass(kw_only=True)
 class CHBMIT(Panel):
+    GROUP = "Health"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

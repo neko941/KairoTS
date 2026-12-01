@@ -1,6 +1,8 @@
 """Four per-sample perturbations of training inputs, each applied with its own probability; targets are untouched.
 
-In order: Gaussian noise of standard deviation `noise_sigma`, a circular time shift of up to `shift_fraction` of the window, amplitude scaling by a factor drawn uniformly from `scale_range`, and frequency-domain perturbation that multiplies each real-FFT bin by `1 + N(0, frequency_sigma)`.
+In order: Gaussian noise of standard deviation `noise_sigma`, then a circular time shift of up to `shift_fraction` of the window.
+Next, amplitude scaling by a factor drawn uniformly from `scale_range`.
+Last, a frequency-domain perturbation multiplies each real-FFT bin by `1 + N(0, frequency_sigma)`.
 The probabilities are `noise_probability`, `shift_probability`, `scale_probability` and `frequency_probability`.
 The defaults are arXiv:2609.22141's probabilities (0.30, 0.25, 0.20, 0.15); it does not state the magnitudes."""
 

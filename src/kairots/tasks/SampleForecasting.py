@@ -6,6 +6,7 @@ from kairots.tasks.Forecasting import Forecasting
 
 
 class SampleForecasting(Forecasting):
+    GROUP = "Forecasting"
     HEAD = "Samples"
     LOSS = "SampleCRPS"
     METRICS = ("SampleCRPS", "CRPSSum")

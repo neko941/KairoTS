@@ -12,6 +12,8 @@ from kairots.strategies.Traditional import Traditional
 
 
 class Centralized(Traditional):
+    GROUP = "Centralized"
+
     @dataclass(kw_only=True)
     class Config(Traditional.Config):
         name: str = "Centralized"

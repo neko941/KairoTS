@@ -16,6 +16,7 @@ from kairots.tasks.Imputation import Imputation
 
 
 class MaskedImputation(Imputation):
+    GROUP = "Imputation"
     HEAD = "Imputation"
 
     @dataclass(kw_only=True)

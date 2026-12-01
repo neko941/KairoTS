@@ -10,6 +10,7 @@ from kairots.tasks.Imputation import Imputation
 
 
 class ProbabilisticImputation(Imputation):
+    GROUP = "Imputation"
     HEAD = "Samples"
     LOSS = "SampleCRPS"
     METRICS = ("NormalizedCRPS", "MedianMAE")

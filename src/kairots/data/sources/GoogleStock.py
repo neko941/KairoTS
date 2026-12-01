@@ -18,6 +18,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 
 @dataclass(kw_only=True)
 class GoogleStock(Multivariate):
+    GROUP = "Finance"
     TASKS = ("Forecasting", "Generation")
     URL = (
         "https://raw.githubusercontent.com/jsyoon0823/TimeGAN/"

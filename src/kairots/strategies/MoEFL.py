@@ -35,6 +35,7 @@ REFERENCES = ("code", "paper")
 
 
 class MoEFL(Traditional):
+    GROUP = "Personalized"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

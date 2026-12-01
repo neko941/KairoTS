@@ -12,6 +12,8 @@ from kairots.strategies.Proximal import Proximal
 
 
 class DFedProx(Proximal, Decentralized):
+    GROUP = "Decentralized"
+
     @dataclass(kw_only=True)
     class Config(Proximal.Config, Decentralized.Config):
         name: str = "DFedProx"

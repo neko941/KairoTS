@@ -16,6 +16,7 @@ from kairots.models.base import Dropout, HiddenWidth, Model
 
 
 class GRUD(Model):
+    GROUP = "Recurrent"
     TASKS = ("Classification",)
     # Reads NaN as unobserved (masks and time since last observation).
     MASKS = True

@@ -29,6 +29,7 @@ CONTROL = "control."
 
 
 class SCAFFOLD(Traditional):
+    GROUP = "Federated"
     REQUIRES = {
         "learner.optimizer.name": ("SGD",),
         "learner.optimizer.momentum": (0.0,),

@@ -1,8 +1,23 @@
 """iTransformer (Liu et al., ICLR 2024): an inverted Transformer for forecasting and sequence classification.
 
+Liu et al., "iTransformer: Inverted Transformers Are Effective for Time Series Forecasting", arXiv:2310.06625v4.
 Reference: thuml/iTransformer@c2426e68ca13f74aaec08045c5c724d8ad328124.
 It uses inverted variates, noncausal attention, RevIN, and shared horizon projection.
-Blocks use the paper's two LayerNorms; no final encoder normalization is added."""
+Blocks use the paper's two LayerNorms; no final encoder normalization is added.
+
+Paper to code:
+
+- Each complete variate history becomes one token through a shared linear projection, with no positional embedding (`layers/InvertedEmbedding.py`).
+- Optional history calendar marks become extra tokens through the same projection, as in the official forecasting path.
+- Full noncausal scaled dot-product attention runs over variate tokens; the head width is `d_model / attention_heads`.
+- Each block adds the attention residual and LayerNorm, then the feed-forward residual and LayerNorm (post-normalization).
+- Each token is projected to the horizon with shared weights: `[batch, variates, d_model]` to `[batch, output_length, target_channels]`.
+- Classification flattens the encoded tokens and projects them to class logits; those parameters exist only in classification runs.
+- Parameter shapes do not depend on the variate count.
+
+The classification head serves the EMixup paper's three-model comparison.
+The paper's optional variate subsampling during training belongs to the training loop, not this model.
+The discrepancies with the official code are in docs/explanation/notes.md (iTransformer source notes)."""
 
 from dataclasses import dataclass
 
@@ -12,6 +27,7 @@ from kairots.layers.InvertedTransformer import InvertedTransformer, _Forecasting
 
 
 class iTransformer(InvertedTransformer):  # noqa: N801
+    GROUP = "Transformer"
     TASKS = ("Forecasting", "Classification")
     COVARIATES = ("past", "calendar")
 

@@ -9,7 +9,8 @@ Temporal clients compare first unseen timestamps.
 Panel evaluation compares source training and target query sample ranges.
 For timestamped clients, compare the source's first unseen timestamp with the current run's timestamp.
 Use validation when available, else test.
-Use test for a `best_val` checkpoint, which validation selected; when this run trains, that selection is held to this run's test start and the source's training to its validation start.
+Use test for a `best_val` checkpoint, which validation selected.
+When this run trains, that selection is held to this run's test start and the source's training to its validation start.
 The source timestamp may not be later than that of the same-named client here.
 For a client of another population, it may not be later than this run's earliest timestamp.
 This applies to a transfer source of the same dataset family.

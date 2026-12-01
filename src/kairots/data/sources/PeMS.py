@@ -34,6 +34,7 @@ class Variant:
 
 @dataclass(kw_only=True)
 class PeMS(SpatioTemporal):
+    GROUP = "Traffic"
     TASKS = ("Forecasting",)
     VARIANTS: ClassVar[dict[str, Variant]] = {
         "PEMS03": Variant(

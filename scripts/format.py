@@ -3,7 +3,8 @@
 Fix mode: ruff autofix (unused imports, import order), then the ruff formatter.
 Both modes then check ruff lint: type hints ANN, names N, and unused variables F841.
 They also check scripts/check_style.py for keyword-only defs, annotations, and glossary names.
-Finally, they check repository docs sentence rules.
+They then rewrite (or, in check mode, compare) the README coverage table.
+Finally, check mode checks repository docs sentence rules.
 """
 
 import argparse
@@ -34,6 +35,9 @@ def main() -> int:
         codes.append(run(args=["-m", "ruff", "format", *TARGETS]))
     codes.append(run(args=["-m", "ruff", "check", *TARGETS]))
     codes.append(run(args=["scripts/check_style.py"]))
+    codes.append(
+        run(args=["-m", "kairots", "catalog", *(["--check"] if check else [])])
+    )
     if check:
         codes.append(run(args=["-m", "kairots", "check", "docs"]))
     return max(codes)

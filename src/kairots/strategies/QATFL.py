@@ -29,6 +29,7 @@ BITS_KEY = "QATFL.bits"
 
 
 class QATFL(Quantized):
+    GROUP = "Federated"
     REQUIRES = {"learner.name": ("Gradient",)}
 
     @dataclass(kw_only=True)

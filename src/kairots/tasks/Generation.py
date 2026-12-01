@@ -28,6 +28,7 @@ from kairots.models.base import Diffusion
 
 @dataclass(kw_only=True)
 class Generation:
+    GROUP = "Generation"
     HEAD = "Generation"
     RECONSTRUCTS = True
     LOSS = "MSE"

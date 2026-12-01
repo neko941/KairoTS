@@ -21,6 +21,7 @@ REFERENCES = ("paper", "code")
 
 
 class TimeKAN(Model):
+    GROUP = "KAN"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

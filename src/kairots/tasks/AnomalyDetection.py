@@ -13,6 +13,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class AnomalyDetection:
+    GROUP = "Detection"
     HEAD = "Forecasting"
     RECONSTRUCTS = True
     LOSS = "MSE"

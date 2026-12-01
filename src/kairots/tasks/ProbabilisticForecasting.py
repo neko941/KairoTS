@@ -13,6 +13,7 @@ from kairots.tasks.Forecasting import Forecasting
 
 @dataclass(kw_only=True)
 class ProbabilisticForecasting(Forecasting):
+    GROUP = "Forecasting"
     HEAD = "Quantile"
     RECONSTRUCTS = False
     LOSS = "Pinball"

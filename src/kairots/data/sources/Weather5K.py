@@ -20,6 +20,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 
 @dataclass(kw_only=True)
 class Weather5K(Multivariate):
+    GROUP = "Weather and air"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

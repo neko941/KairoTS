@@ -213,6 +213,8 @@ STATIONS = (
 
 @dataclass(kw_only=True)
 class TinyWeather5K(Weather5K):
+    GROUP = "Weather and air"
+
     @dataclass(kw_only=True)
     class Config(Weather5K.Config):
         name: str = "TinyWeather5K"

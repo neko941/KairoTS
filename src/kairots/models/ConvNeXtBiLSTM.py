@@ -1,14 +1,18 @@
 """Attention-enhanced dual-branch ConvNeXt-BiLSTM seizure detector (arXiv:2609.22141v1, Section III).
 
 The temporal branch runs a one-layer BiLSTM (`hidden` units each way) over the raw window, then four-head self-attention (MHSA) over its states.
-The spectral branch turns the window into a Morlet CWT scalogram: log magnitude, clipped to its 5th-95th percentiles, scaled to [0, 1], resized to 224 x 224, Viridis-coloured and ImageNet-normalized.
+The spectral branch turns the window into a Morlet CWT scalogram: log magnitude, clipped to its 5th-95th percentiles and scaled to [0, 1].
+It is then resized to 224 x 224, Viridis-coloured and ImageNet-normalized.
 An ImageNet-pretrained ConvNeXt-Tiny maps it to a 768-channel map; a squeeze-and-excitation (SE) block with reduction `se_reduction` reweights its channels.
 The 768 + 128 features pass an MLP 896 -> 256 -> 128 -> 1 with ReLU and dropout; the output is the seizure logit.
 It is returned as the class scores `[0, logit]`, so softmax gives the paper's sigmoid probability.
-`parameter_groups` spreads learning rates geometrically from `lowest_learning_rate` at the ConvNeXt stem to the run's rate at its last stage; everything else trains at the run's rate.
+`parameter_groups` spreads learning rates geometrically from `lowest_learning_rate` at the ConvNeXt stem to the run's rate at its last stage.
+Everything else trains at the run's rate.
 
-The paper leaves these unstated; each is a setting here:
-the CWT frequencies (`cwt_frequencies` log-spaced from `minimum_frequency` to `maximum_frequency` Hz, Morlet `morlet_omega`), the time-pooling of the attended states (mean), the dropout rate, how layer-wise rates are assigned, and where SE sits (on the final feature map, before ConvNeXt's own pooling and norm).
+The paper leaves these unstated, and each is a setting here.
+The CWT frequencies are `cwt_frequencies` log-spaced from `minimum_frequency` to `maximum_frequency` Hz, Morlet `morlet_omega`.
+The others are the time-pooling of the attended states (mean), the dropout rate and how layer-wise rates are assigned.
+SE sits on the final feature map, before ConvNeXt's own pooling and norm.
 `attention` "se", "mhsa" or "none" keeps only that attention, the paper's Table IV ablations.
 Needs torchvision (ConvNeXt-Tiny) and matplotlib (Viridis); `pretrained` downloads the torchvision ImageNet weights."""
 
@@ -28,6 +32,7 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
 class ConvNeXtBiLSTM(Model):
+    GROUP = "Hybrid"
     TASKS = ("Classification",)
     frequencies: Tensor
     viridis: Tensor

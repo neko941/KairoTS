@@ -10,6 +10,7 @@ from typing import Any
 
 @dataclass(kw_only=True)
 class Control:
+    GROUP = "Control"
     HEAD = "Control"
     RECONSTRUCTS = False
     LOSS = "Return"

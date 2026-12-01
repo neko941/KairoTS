@@ -20,6 +20,7 @@ from kairots.strategies.Heterogeneous import Heterogeneous
 
 
 class FML(Heterogeneous):
+    GROUP = "Personalized"
     TASKS = ("Classification",)
     CLIENT_MODEL = True
 

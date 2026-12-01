@@ -6,6 +6,8 @@ from kairots.strategies.NonFederated import NonFederated
 
 
 class LocalOnly(NonFederated):
+    GROUP = "Centralized"
+
     @dataclass(kw_only=True)
     class Config(NonFederated.Config):
         name: str = "LocalOnly"

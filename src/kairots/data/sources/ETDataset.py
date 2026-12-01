@@ -13,6 +13,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 
 @dataclass(kw_only=True)
 class ETDataset(Multivariate):
+    GROUP = "Energy"
     VARIANTS: ClassVar[dict[str, tuple[str, str]]] = {
         "ETTh1": (
             "hourly",

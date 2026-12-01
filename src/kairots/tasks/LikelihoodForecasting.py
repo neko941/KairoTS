@@ -6,6 +6,7 @@ from kairots.tasks.Forecasting import Forecasting
 
 
 class LikelihoodForecasting(Forecasting):
+    GROUP = "Forecasting"
     HEAD = "Gaussian"
     RECONSTRUCTS = False
     LOSS = "GaussianNLL"

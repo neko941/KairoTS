@@ -8,6 +8,7 @@ from typing import Any
 
 @dataclass(kw_only=True)
 class Classification:
+    GROUP = "Classification"
     HEAD = "Classification"
     RECONSTRUCTS = False
     LOSS = "CrossEntropy"

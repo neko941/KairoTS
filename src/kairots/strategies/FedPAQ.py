@@ -17,6 +17,7 @@ from kairots.strategies.Quantized import Quantized
 
 
 class FedPAQ(Quantized):
+    GROUP = "Federated"
     REQUIRES = {
         "learner.name": ("Gradient",),
         "learner.optimizer.name": ("SGD",),

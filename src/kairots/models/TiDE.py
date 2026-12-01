@@ -29,6 +29,7 @@ from kairots.models.base import Dropout, EncoderDepth, HiddenWidth, Model
 
 
 class TiDE(Model):
+    GROUP = "MLP"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")
 

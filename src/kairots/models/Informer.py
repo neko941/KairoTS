@@ -9,7 +9,26 @@ Calendar order is MonthOfYear, DayOfMonth, DayOfWeek, HourOfDay, optionally Minu
 The native normalized calendar is inverted to categories.
 Only history values reach the encoder/decoder.
 Future values are zero placeholders.
-Future calendar marks remain available."""
+Future calendar marks remain available.
+
+Paper to code:
+
+- Value, positional and calendar embeddings are `_DataEmbedding`: a circular scalar convolution and window-local zero-based sinusoidal positions.
+  Month, day and hour (and optionally quarter-hour) get categorical embeddings.
+- ProbSparse attention (Eqs. 3-4, Algorithm 1) is in `layers/Attention.py`.
+  It samples `factor * ceil(log L)` keys per query and keeps the top sparse queries; unsampled score entries are zero.
+  Decoder self-attention uses a causal cumulative-sum context.
+- The distilled encoder is `_Encoder`: two length-halving convolution and max-pool stages on the main path.
+  The replica reads the last quarter of the embedded history, and both encoded paths are concatenated.
+- The decoder layer is `_DecoderLayer`: masked self-attention, dense cross-attention and a positionwise feed-forward, with eight heads by default.
+- The decoder input is the last `label_length` history values plus zero future values; future calendar marks stay visible.
+
+Defaults: `d_model` 512, `d_ff` 2048, 16 encoder heads, 8 decoder heads and sampling factor 5.
+Projection, initialization, normalization and calendar-vocabulary details the paper omits follow the pinned author code.
+Sparse query sampling stays stochastic at evaluation.
+Positions restart at zero in each window, use base 10,000 and alternate sine and cosine channels, as in the cited Transformer and the author code.
+TSLib's Informer differs: another encoder/decoder depth, ProbSparse cross-attention and a continuous calendar projection.
+The source choices are in docs/explanation/notes.md (Informer source choices)."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -23,6 +42,7 @@ from kairots.models.base import Dropout, EmbeddingDimensions, Model
 
 
 class Informer(Model):
+    GROUP = "Transformer"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")
 

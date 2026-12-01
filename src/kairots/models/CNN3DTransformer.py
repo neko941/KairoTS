@@ -1,8 +1,10 @@
-"""3D-CNN-Transformer seizure predictor (Jamaoui et al., Circuits Syst. Signal Process., 2026; doi:10.1007/s00034-026-03651-x).
+"""3D-CNN-Transformer seizure predictor (Jamaoui et al., Circuits, Systems, and Signal Processing, 2026; doi:10.1007/s00034-026-03651-x).
 
 Input is a raw 1 s window `[B, 256, 18]` of the 18 CHB-MIT bipolar channels.
-Each channel's STFT (Hamming window of 64 samples, 50% overlap, 33 frequency bins, 7 frames) is squared, log-scaled and z-scored per channel (Sec. 3.2, Eqs. 1-2).
-The serial model (Table 5) reads the `[channels, frequencies, frames]` volume with three 3x3x3 convolutions (16, 32, 64 filters, padding 1), each with batch norm and ReLU.
+Each channel's STFT (Hamming window of 64 samples, 50% overlap, 33 frequency bins, 7 frames) is squared, log-scaled and z-scored.
+This is per channel (Sec. 3.2, Eqs. 1-2).
+The serial model (Table 5) reads the `[channels, frequencies, frames]` volume with three 3x3x3 convolutions.
+They have 16, 32 and 64 filters and padding 1, each with batch norm and ReLU.
 A 2x2x2 max pool follows the first and the third, then dropout 0.3.
 Each remaining frame's features are flattened and projected to 64; a learnable positional encoding is added.
 A post-norm Transformer encoder follows (Fig. 3; 3 layers, 8 heads, ReLU feed-forward of 128, dropout 0.3).
@@ -14,7 +16,8 @@ The last frame's embedding (Eq. 13) passes dropout 0.3 and a dense layer of 2 un
 
 The paper says GELU for the convolutions and the feed-forward network (Sec. 3.1, Eq. 11) but ReLU in Table 5 and Fig. 2; Table 5 is used.
 Table 5's pooling leaves one frame, so the encoder sees a sequence of length 1.
-Unstated, set here: the STFT has no edge padding (7 frames), the log adds 1e-10, the gate is one linear layer on the concatenated branch outputs, the positional encoding starts at zero, and layers use PyTorch default initialization."""
+Unstated, set here: the STFT has no edge padding (7 frames), the log adds 1e-10, and the gate is one linear layer on the concatenated branch outputs.
+The positional encoding starts at zero, and layers use PyTorch default initialization."""
 
 from dataclasses import dataclass
 
@@ -25,6 +28,7 @@ from kairots.models.base import Dropout, Model
 
 
 class CNN3DTransformer(Model):
+    GROUP = "Hybrid"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

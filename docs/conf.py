@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from kairots import __version__
+from kairots._catalog import groups
 from kairots.registry import catalog, get, module
 
 project = "KairoTS"
@@ -17,7 +18,7 @@ extensions = [
     "sphinx.ext.viewcode",
 ]
 source_suffix = {".md": "markdown"}
-exclude_patterns = ["_build", "reference/models"]
+exclude_patterns = ["_build"]
 html_theme = "pydata_sphinx_theme"
 html_title = "KairoTS"
 autodoc_typehints = "description"
@@ -56,18 +57,6 @@ def _write_component(*, category: str, name: str, constants: dict[str, object]) 
         "```",
         "",
     ]
-    detail = REFERENCE / "models" / f"{name}.md"
-    if detail.is_file():
-        content = detail.read_text(encoding="utf-8").splitlines()
-        if content and content[0].startswith("# "):
-            content = content[1:]
-        content = [
-            line.replace("../../explanation/", "../../../explanation/").replace(
-                "../../../configs/", "../../../../configs/"
-            )
-            for line in content
-        ]
-        lines.extend(["", *content, ""])
     target = REFERENCE / page
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines), encoding="utf-8")
@@ -94,28 +83,39 @@ def _write_catalog() -> None:
     ]
     indexes: list[str] = []
     for category, components in catalog().items():
-        rows = [f"# `{category}`", "", "| Name | Summary | Uses |", "|---|---|---|"]
+        rows = [f"# `{category}`", ""]
         pages: list[str] = []
-        for name, constants in components.items():
-            page = _write_component(category=category, name=name, constants=constants)
-            pages.append(Path(page).name)
-            doc = inspect.getdoc(
-                importlib.import_module(module(category=category, name=name))
-            )
-            summary = (doc or "").split("\n\n")[0].replace("\n", " ")
-            tasks = constants.get("TASKS")
-            details = ", ".join(f"`{task}`" for task in tasks) if tasks else "any task"
-            if category == "strategies":
-                # A method's families are its abstract parents.
-                details = "families: " + ", ".join(
-                    f"`{family.__name__}`"
-                    for family in get(category=category, name=name).__mro__[1:-2]
-                    if family.__dict__.get("ABSTRACT")
+        for group in groups(components=components):
+            if group:
+                rows += [f"## {group}", ""]
+            rows += ["| Name | Summary | Uses |", "|---|---|---|"]
+            for name, constants in components.items():
+                if constants.get("GROUP", "") != group:
+                    continue
+                page = _write_component(
+                    category=category, name=name, constants=constants
                 )
-            rows.append(
-                f"| [{name}]({Path(page).name}) | {summary.replace('|', '/') or '-'} "
-                f"| {details} |"
-            )
+                pages.append(Path(page).name)
+                doc = inspect.getdoc(
+                    importlib.import_module(module(category=category, name=name))
+                )
+                summary = (doc or "").split("\n\n")[0].replace("\n", " ")
+                tasks = constants.get("TASKS")
+                details = (
+                    ", ".join(f"`{task}`" for task in tasks) if tasks else "any task"
+                )
+                if category == "strategies":
+                    # A method's families are its abstract parents.
+                    details = "families: " + ", ".join(
+                        f"`{family.__name__}`"
+                        for family in get(category=category, name=name).__mro__[1:-2]
+                        if family.__dict__.get("ABSTRACT")
+                    )
+                rows.append(
+                    f"| [{name}]({Path(page).name}) | "
+                    f"{summary.replace('|', '/') or '-'} | {details} |"
+                )
+            rows.append("")
         rows += ["", "```{toctree}", ":hidden:", "", *pages, "```", ""]
         index = f"components/{category}/index.md"
         (REFERENCE / index).write_text("\n".join(rows), encoding="utf-8")

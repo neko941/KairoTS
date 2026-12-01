@@ -11,6 +11,8 @@ from kairots.strategies.PartialTraining import PartialTraining
 
 
 class FedPMT(PartialTraining):
+    GROUP = "Federated"
+
     @dataclass(kw_only=True)
     class Config(PartialTraining.Config):
         name: str = "FedPMT"

@@ -84,6 +84,7 @@ CSDI_VARIABLES = (
 
 @dataclass(kw_only=True)
 class PhysioNet2012(Irregular):
+    GROUP = "Health"
     TASKS = ("Classification", "ProbabilisticImputation")
     REQUIRES = {"data.scaler.imputation": ("masked",)}
     SHA256 = {
