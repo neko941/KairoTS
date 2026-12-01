@@ -105,9 +105,7 @@ class _Spike(torch.autograd.Function):
         return (gap >= 0).to(gap.dtype)
 
     @staticmethod
-    def backward(
-        ctx: Any, *grads: Tensor
-    ) -> tuple[Tensor, None]:  # positional: autograd
+    def backward(ctx: Any, *grads: Tensor) -> tuple[Tensor, None]:  # positional: torch
         (grad,) = grads
         (gap,) = ctx.saved_tensors
         sigmoid = torch.sigmoid(ctx.alpha * gap)
