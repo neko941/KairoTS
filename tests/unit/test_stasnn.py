@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 import torch
 
@@ -19,7 +21,8 @@ def test_variants_give_class_scores(*, spatial: bool, temporal: bool) -> None:
     scores = model(batch_x=torch.randn(3, 256, 22))
     assert scores.shape == (3, 2)
     scores.sum().backward()
-    assert model.backbones[0].body[0].weight.grad is not None
+    backbone: Any = model.backbones[0]
+    assert backbone.body[0].weight.grad is not None
 
 
 def test_lif_integrates_fires_and_resets_by_subtraction() -> None:
@@ -36,6 +39,7 @@ def test_surrogate_gradient_is_sigmoid_derivative() -> None:
     values = torch.tensor([[[2.0]]], requires_grad=True)
     lif(values).sum().backward()
     # Potential 1.0 at threshold: alpha * 0.25, through the 1 / tau input scale.
+    assert values.grad is not None
     assert values.grad.item() == pytest.approx(2.0 * 0.25 / 2.0)
 
 

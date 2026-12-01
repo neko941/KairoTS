@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 
@@ -277,7 +278,7 @@ def test_stasnn_cross_patient_config_runs_with_22_channels(
     assert train["step"].max() == 255 and train["sample"].n_unique() == 58
     window = train.filter(train["sample"] == train["sample"].min())
     # Each window is z-scored on its own.
-    assert abs(window["FT9-FT10"].mean()) < 1e-4
+    assert abs(cast(float, window["FT9-FT10"].mean())) < 1e-4
     result = run(experiment=experiment)
     assert math.isfinite(result.rounds[-1]["generalization_test_pooled_crossentropy"])
 

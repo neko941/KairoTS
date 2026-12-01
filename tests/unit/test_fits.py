@@ -40,6 +40,7 @@ def test_learns_a_periodic_series(individual: bool) -> None:
     )
     model = FITS(config=config)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
+    loss = torch.tensor(float("inf"))
     for _ in range(200):
         optimizer.zero_grad()
         loss = (model(batch_x=batch_x) - batch_y).square().mean()

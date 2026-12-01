@@ -23,6 +23,7 @@ def test_spectrogram_has_33_bins_7_frames_and_unit_channels() -> None:
 
 def test_serial_encoder_sees_one_frame_after_pooling() -> None:
     model = CNN3DTransformer(config=CNN3DTransformer.Config())
+    assert model.cnn_encoder is not None
     assert model.cnn_encoder.position.shape == (1, 1, 64)
     assert len(model.cnn_encoder.encoder.layers) == 3
 

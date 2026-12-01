@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 import torch
 
@@ -19,7 +21,7 @@ def test_parameter_count_matches_the_paper() -> None:
 @pytest.mark.parametrize(
     "options", [{}, {"squeeze_excitation": False}, {"dilated": False}]
 )
-def test_scores_are_zero_and_a_logit(options: dict[str, bool]) -> None:
+def test_scores_are_zero_and_a_logit(options: dict[str, Any]) -> None:
     torch.manual_seed(0)
     model = LightweightTCN(config=LightweightTCN.Config(**options)).eval()
     scores = model(batch_x=torch.randn(3, 2048, 18))

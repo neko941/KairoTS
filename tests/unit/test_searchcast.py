@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 import torch
 
@@ -23,8 +25,8 @@ def _series(*, steps: int, seed: int) -> torch.Tensor:
     )
 
 
-def _config(**values: object) -> SearchCast.Config:
-    base = {
+def _config(**values: Any) -> SearchCast.Config:
+    base: dict[str, Any] = {
         "input_length": 48,
         "output_length": 8,
         "input_channels": 2,

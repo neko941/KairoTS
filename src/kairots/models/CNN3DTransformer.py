@@ -29,6 +29,7 @@ from kairots.models.base import Dropout, Model
 
 class CNN3DTransformer(Model):
     GROUP = "Hybrid"
+    hamming: Tensor
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

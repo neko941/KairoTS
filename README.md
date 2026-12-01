@@ -1,8 +1,8 @@
 # KairoTS
 
-[![Latest tag](https://img.shields.io/github/v/tag/neko941/KairoTS?sort=semver&label=version)](https://github.com/neko941/KairoTS/tags) [![Tests](https://img.shields.io/github/actions/workflow/status/neko941/KairoTS/tests.yml?branch=main&label=tests)](https://github.com/neko941/KairoTS/actions/workflows/tests.yml) [![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml) [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-green)](LICENSE) [![Stars](https://img.shields.io/github/stars/neko941/KairoTS?style=flat)](https://github.com/neko941/KairoTS/stargazers)
+[![Latest tag](https://img.shields.io/github/v/tag/neko941/KairoTS?sort=semver&label=version&color=blue)](https://github.com/neko941/KairoTS/tags) [![Tests](https://img.shields.io/github/actions/workflow/status/neko941/KairoTS/tests.yml?branch=main&label=tests)](https://github.com/neko941/KairoTS/actions/workflows/tests.yml) [![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml) [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-green)](LICENSE) [![Stars](https://img.shields.io/github/stars/neko941/KairoTS?style=flat)](https://github.com/neko941/KairoTS/stargazers)
 
-A modular framework for federated time-series learning.
+KairoTS (pronounced /ˈkaɪrɒs/ or /ˈkaɪrəs/) is a modular framework for federated time-series learning.
 Pick a task, dataset, partition, split, model and strategy by name, and run it on one process or across Ray workers.
 Every method follows its paper exactly; where the paper is silent, the official code decides.
 

@@ -285,12 +285,14 @@ class CHBMIT(Panel):
             raise ValueError("CHBMIT input_length must be window_seconds * 256")
         length = config.input_length
         stride = int(config.stride_seconds * SAMPLING_HZ) or length
-        sections = None
+        sections: np.ndarray | None = None
         if config.band_pass:
             from scipy.signal import butter
 
-            sections = butter(
-                4, config.band_pass, btype="bandpass", fs=SAMPLING_HZ, output="sos"
+            sections = np.asarray(
+                butter(
+                    4, config.band_pass, btype="bandpass", fs=SAMPLING_HZ, output="sos"
+                )
             )
 
         root = Path(config.raw_path)
@@ -306,6 +308,8 @@ class CHBMIT(Panel):
                 )
             )
             seizures = cls.read_summary(path=summary_path)
+            starts: dict[str, int] = {}
+            events: list[tuple[int, int]] = []
             if config.target == "prediction":
                 starts = cls.read_starts(path=summary_path)
                 # Seizure (onset, end) seconds on the case's clock.
