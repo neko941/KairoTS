@@ -88,7 +88,7 @@ Each category links to its page in the [documentation](https://neko941.github.io
 | [`data/stores`](https://neko941.github.io/KairoTS/reference/components/data/stores/index.html) | 1 | Parquet |
 | [`data/views`](https://neko941.github.io/KairoTS/reference/components/data/views/index.html) | 3 | InstanceNormalized, Offline, Ordered |
 | [`environments`](https://neko941.github.io/KairoTS/reference/components/environments/index.html) | 1 | Battery |
-| [`evaluation`](https://neko941.github.io/KairoTS/reference/components/evaluation/index.html) | 9 | ACI, Adapted, AgACI, BottomUp, Calibrated, Frozen, Generative, Prequential, TAFAS |
+| [`evaluation`](https://neko941.github.io/KairoTS/reference/components/evaluation/index.html) | 10 | ACI, Adapted, AgACI, BottomUp, Calibrated, Frozen, Generative, Prequential, TAFAS, WindowCalibrated |
 | [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 | Average, Pretrained, Random, Rules |
 | [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 | Denoising, Estimator, Gradient, Reinforce, Stateless |
 | [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 38 | - |

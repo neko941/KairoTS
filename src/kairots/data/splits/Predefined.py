@@ -9,8 +9,8 @@ Every class in a client's train fold keeps the same share in validation.
 
 Series data (`series`): the last `validation_ratio` of the train fold is validation.
 Train windows step by `train_stride` (0: the window size).
-Validation and test windows tile their fold without overlap.
-Every evaluated step is scored exactly once.
+Validation windows tile their fold without overlap.
+Test windows step by `test_stride` (0: they tile too, so every test step is scored exactly once).
 Unlike TSLib, whose validation is the last 20% of train and is also trained on, validation here is held out."""
 
 import random
@@ -34,6 +34,8 @@ class Predefined:
         # train windows; 0 tiles them like evaluation
         # windows (TSLib anomaly loaders use step = window size).
         train_stride: int = 0
+        # Series only: step between test windows; 0 tiles them.
+        test_stride: int = 0
 
     def __init__(self, *, config: Config | None = None) -> None:
         self.config = config or self.Config()
@@ -98,5 +100,7 @@ class Predefined:
         return {
             "train": windows(first=0, end=cut, stride=self.config.train_stride or size),
             "validation": windows(first=cut, end=train_rows, stride=size),
-            "test": windows(first=train_rows, end=len(folds), stride=size),
+            "test": windows(
+                first=train_rows, end=len(folds), stride=self.config.test_stride or size
+            ),
         }

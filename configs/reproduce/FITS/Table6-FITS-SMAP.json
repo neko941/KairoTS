@@ -1,0 +1,110 @@
+{
+  "reproduces": {
+    "paper": "openreview:bWcnvZ3qMb",
+    "code": "https://github.com/VEWOXIC/FITS/tree/d040bb015b6299da26d879b90dd19c80fb72c160"
+  },
+  "task": {
+    "name": "AnomalyDetection"
+  },
+  "data": {
+    "source": {
+      "name": "SMAP",
+      "batch_size": 32,
+      "input_channels": [
+        "channel_00"
+      ]
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "Predefined",
+      "window_length": 200,
+      "validation_ratio": 0.2,
+      "train_stride": 1,
+      "test_stride": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "FITS",
+    "downsample": 4,
+    "cutoff_frequency": 25,
+    "individual": false
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 10
+  },
+  "evaluation": {
+    "name": "WindowCalibrated",
+    "loss": "MSE",
+    "calibration": "train_test",
+    "patience": 3
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  },
+  "scheduler": {
+    "name": "Exponential",
+    "factor": 0.95
+  },
+  "sweep": [
+    {
+      "evaluation.anomaly_ratio": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "data.source.batch_size": [
+        32,
+        64,
+        128,
+        256
+      ]
+    },
+    {
+      "learner.learning_rate": [
+        0.0001,
+        0.0005
+      ]
+    }
+  ]
+}
