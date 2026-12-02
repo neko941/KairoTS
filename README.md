@@ -143,7 +143,7 @@ Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.
     title = {KairoTS: A modular federated time-series learning framework},
     author = {Khoa Nguyen},
     year = {2026},
-    version = {0.3.0},
+    version = {0.3.1},
     url = {https://github.com/neko941/KairoTS},
 }
 ```

@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from kairots.runtime.orchestrator import RunResult, evaluate, fit, run
 
 __all__ = ["Experiment", "RunResult", "evaluate", "fit", "run"]
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 
 def __getattr__(name: str) -> Any:  # positional: Python module attribute hook.
