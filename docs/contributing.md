@@ -65,6 +65,8 @@ python scripts/smoke.py         # every config for one iteration (downloads data
 python scripts/leakage.py       # training is identical with a poisoned test set
 ```
 
+`git config core.hooksPath .githooks` makes every push run the style and type steps first (`.githooks/pre-push`).
+
 Smoke includes pretrained examples.
 It runs their source configurations first and reuses each source once.
 It passes the resulting temporary checkpoint to the target.

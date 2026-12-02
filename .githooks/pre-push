@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the CI Style and Types steps before a push; enable with: git config core.hooksPath .githooks
+# Skip once with: git push --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PYTHON=python
+[ -x .conda/python.exe ] && PYTHON=.conda/python.exe
+[ -x .venv/bin/python ] && PYTHON=.venv/bin/python
+"$PYTHON" scripts/format.py --check && "$PYTHON" -m pyright

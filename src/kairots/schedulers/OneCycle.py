@@ -66,7 +66,7 @@ class OneCycle:
     def __init__(self, *, config: Config) -> None:
         self.config = config
 
-    def build(self, *, optimizer: Optimizer, iterations: int) -> LRScheduler:
+    def build(self, *, optimizer: Optimizer, iterations: int) -> "_Cycles":
         if iterations < len(self.config.cycle_lengths):
             raise ValueError("OneCycle needs at least one optimizer step per cycle")
         return _Cycles(optimizer=optimizer, iterations=iterations, config=self.config)

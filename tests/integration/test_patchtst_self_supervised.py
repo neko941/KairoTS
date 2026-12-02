@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import torch
 from fixtures.synthetic import ett_experiment, write_ett_sources
@@ -42,7 +43,7 @@ def _values(*, raw: Path, runs: Path, iterations: int) -> dict:
     return values
 
 
-def _checkpoint(result) -> dict[str, torch.Tensor]:
+def _checkpoint(result: Any) -> dict[str, torch.Tensor]:
     return torch.load(Path(result.run_dir) / "checkpoints" / "final.pt")
 
 

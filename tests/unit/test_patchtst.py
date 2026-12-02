@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 import torch
 
@@ -6,7 +8,7 @@ from kairots.models.PatchTST import POSITIONAL, PatchTST
 from kairots.schedulers.Exponential import Exponential
 
 
-def _model(**fields) -> PatchTST:
+def _model(**fields: Any) -> PatchTST:
     base = dict(
         input_length=32,
         output_length=8,
@@ -37,7 +39,7 @@ def _model(**fields) -> PatchTST:
         *({"positional": kind, "learn_positional": False} for kind in POSITIONAL),
     ],
 )
-def test_every_option_forecasts_each_channel(fields) -> None:
+def test_every_option_forecasts_each_channel(fields: dict[str, Any]) -> None:
     torch.manual_seed(0)
     output = _model(**fields)(batch_x=torch.randn(4, 32, 3))
     assert output.shape == (4, 8, 3) and torch.isfinite(output).all()
@@ -93,7 +95,7 @@ def test_exponential_hold_is_the_type3_schedule() -> None:
 def test_table3_configs_follow_the_official_scripts() -> None:
     from kairots.__main__ import experiments
 
-    def first(name):
+    def first(name: str) -> list:
         path = f"configs/reproduce/PatchTST/Table3-PatchTST-{name}.json"
         return experiments(path=path, arguments=[])
 
@@ -210,7 +212,7 @@ def test_rate_finder_restores_the_model_and_keeps_its_rate() -> None:
     scheduler = OneCycle(config=config).build(optimizer=optimizer, iterations=10)
     batches = [(torch.randn(8, 3), torch.randn(8, 1)) for _ in range(4)]
 
-    def step(batch) -> float:
+    def step(batch: tuple[torch.Tensor, torch.Tensor]) -> float:
         optimizer.zero_grad()
         loss = torch.nn.functional.mse_loss(model(batch[0]), batch[1])
         loss.backward()

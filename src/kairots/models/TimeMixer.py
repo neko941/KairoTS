@@ -27,8 +27,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 import torch
-import torch.nn.functional as F
 from torch import Tensor, nn
+from torch.nn import functional
 
 from kairots.layers.DataEmbedding import DataEmbedding, validate_calendar
 from kairots.layers.RevIN import RevIN
@@ -153,8 +153,8 @@ class TimeMixer(Model):
         if self.down_sampler is not None:
             return self.down_sampler(history)
         if self.config.down_sampling_method == "max":
-            return F.max_pool1d(history, window)
-        return F.avg_pool1d(history, window)
+            return functional.max_pool1d(history, window)
+        return functional.avg_pool1d(history, window)
 
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         config = self.config

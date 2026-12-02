@@ -10,7 +10,7 @@ from kairots.models.OLSIN import OLSIN
 
 def _windows(
     *, steps: int = 300, channels: int = 3, length: int = 24, horizon: int = 6
-):
+) -> tuple[torch.Tensor, torch.Tensor]:
     torch.manual_seed(0)
     series = torch.randn(steps, channels, dtype=torch.float64).cumsum(dim=0)
     windows = series.unfold(0, length + horizon, 1)  # [N, C, L + T]
@@ -26,7 +26,9 @@ def _model(
     return OLSIN(config=OLSIN.Config(normalization=normalization, **shape, **fields))
 
 
-def _design(batch_x, normalization):
+def _design(
+    batch_x: torch.Tensor, normalization: str
+) -> tuple[torch.Tensor, torch.Tensor]:
     rows = batch_x.transpose(1, 2).reshape(-1, batch_x.shape[1])
     mean = rows.mean(dim=1, keepdim=True)
     if normalization == "none":
@@ -39,7 +41,9 @@ def _design(batch_x, normalization):
 
 
 @pytest.mark.parametrize("normalization", ["none", "instance", "mean"])
-def test_each_variant_is_the_least_squares_fit(normalization) -> None:
+def test_each_variant_is_the_least_squares_fit(
+    normalization: Literal["none", "instance", "mean"],
+) -> None:
     batch_x, batch_y = _windows()
     model = _model(normalization=normalization)
     model.fit(batch_x=batch_x, batch_y=batch_y)

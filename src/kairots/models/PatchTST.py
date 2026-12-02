@@ -30,8 +30,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 import torch
-import torch.nn.functional as F
 from torch import Tensor, nn
+from torch.nn import functional
 
 from kairots.layers.RevIN import RevIN
 from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
@@ -157,7 +157,7 @@ class PatchTST(Model):
             ],
             dim=1,
         )
-        trend = F.avg_pool1d(
+        trend = functional.avg_pool1d(
             padded.transpose(1, 2), kernel_size=self.config.kernel_size, stride=1
         ).transpose(1, 2)
         return self.residual(batch_x - trend) + self.trend(trend)

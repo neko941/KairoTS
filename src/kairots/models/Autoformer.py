@@ -23,8 +23,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 import torch
-import torch.nn.functional as F
 from torch import Tensor, nn
+from torch.nn import functional
 
 from kairots.layers.DataEmbedding import DataEmbedding, split_input, validate_calendar
 from kairots.layers.SeriesDecomposition import decompose
@@ -211,7 +211,9 @@ class _FeedForward(nn.Module):
         self.conv1 = nn.Conv1d(config.d_model, config.d_ff, kernel_size=1, bias=False)
         self.conv2 = nn.Conv1d(config.d_ff, config.d_model, kernel_size=1, bias=False)
         self.dropout = nn.Dropout(config.dropout)
-        self.activation = F.relu if config.activation == "relu" else F.gelu
+        self.activation = (
+            functional.relu if config.activation == "relu" else functional.gelu
+        )
 
     def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
         hidden = self.dropout(self.activation(self.conv1(features.transpose(1, 2))))

@@ -1,8 +1,8 @@
 """Series decomposition of Autoformer (`series_decomp`): an edge-replicated moving average splits [B, L, D] into seasonal and trend parts."""
 
 import torch
-import torch.nn.functional as F
 from torch import Tensor
+from torch.nn import functional
 
 
 def decompose(*, features: Tensor, kernel: int) -> tuple[Tensor, Tensor]:
@@ -16,6 +16,6 @@ def decompose(*, features: Tensor, kernel: int) -> tuple[Tensor, Tensor]:
         ],
         dim=1,
     )
-    trend = F.avg_pool1d(padded.transpose(1, 2), kernel_size=kernel, stride=1)
+    trend = functional.avg_pool1d(padded.transpose(1, 2), kernel_size=kernel, stride=1)
     trend = trend.transpose(1, 2)
     return features - trend, trend
