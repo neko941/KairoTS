@@ -7,15 +7,34 @@ Strategies inherit from a **family** that fixes the round shape; a method overri
 
 ## Families
 
-| Family | Round shape |
-|---|---|
-| `Traditional` | server selects clients, broadcasts the global model, aggregates |
-| `NonFederated` | every client trains and keeps its own model; nothing is aggregated or billed |
-| `Decentralized` | every client keeps its own model and averages with its topology neighbours; no server (`DFedAvg`, `FedA2L`: adaptive layer-wise learning rates) |
-| `PartialTraining` | full forward, but each client trains and uploads only the parameter groups `trainable(*, client_id, groups)` returns; the server averages each parameter over the clients that trained it (`FedPMT`) |
-| `Quantized` | each client uploads its whole update through a lossy codec (`quantize`, `encoded_bytes`); the server adds the mean decoded update (`FedPAQ`, `QATFL`) |
-| `Personalized` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model |
-| `Proximal` | local objective only: adds `mu / 2 * ||w - w_start||^2`; combine it with a family above |
+Arrows are inheritance; the dashed arrow marks `Proximal`, a mixin that combines with any family.
+
+```mermaid
+flowchart TD
+    Strategy --> Traditional
+    Strategy --> NonFederated
+    Strategy --> Decentralized
+    Strategy -.-> Proximal
+    Traditional --> Heterogeneous
+    Traditional --> Quantized
+    Traditional --> Personalized
+    Heterogeneous --> PartialTraining
+    PartialTraining --> Submodel
+    PartialTraining --> MaskedUpdate
+```
+
+| Family | Inherits | Round shape |
+|---|---|---|
+| `Traditional` | `Strategy` | server selects clients, broadcasts the global model, aggregates |
+| `NonFederated` | `Strategy` | every client trains and keeps its own model; nothing is aggregated or billed |
+| `Decentralized` | `Strategy` | every client keeps its own model and averages with its topology neighbours; no server (`DFedAvg`, `FedA2L`: adaptive layer-wise learning rates) |
+| `Heterogeneous` | `Traditional` | clients train different models, unweighted; the server shares another model or parts of one (`FML`) |
+| `PartialTraining` | `Heterogeneous` | the server splits one model into parts; each client trains and uploads its part, and the server averages each element over the clients holding it, unweighted |
+| `Submodel` | `PartialTraining` | each client trains a physically smaller model cut from the global one; downlink and uplink carry only it (`HeteroFL`: first positions; `FederatedDropout`: random positions each round) |
+| `MaskedUpdate` | `PartialTraining` | full forward, but each client trains and uploads only the parameter groups `trainable(*, client_id, groups)` returns (`FedPMT`) |
+| `Quantized` | `Traditional` | each client uploads its whole update through a lossy codec (`quantize`, `encoded_bytes`); the server adds the mean decoded update (`FedPAQ`, `QATFL`) |
+| `Personalized` | `Traditional` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model |
+| `Proximal` | `Strategy` | local objective only: adds `mu / 2 * ||w - w_start||^2`; combine it with a family above |
 
 ## Combining families
 
@@ -86,6 +105,8 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
 | `APFL` | global model | global model | |
 | `FML` | meme model | meme model | |
 | `FedPMT` | global model | trained groups only | |
+| `HeteroFL` | the client's submodel + its rate | the client's submodel | |
+| `FederatedDropout` | the client's random submodel + its rate | the client's submodel | |
 | `MoEFL` | global model | model + sample count (FedAvg rounds, opt-in clients); nothing in the mixture round | |
 | `FedPAQ` | global model | encoded update (`encoded_bytes`) | |
 | `QATFL` | global model | encoded update (`encoded_bytes`) | |

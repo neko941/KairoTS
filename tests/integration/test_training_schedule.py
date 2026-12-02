@@ -9,7 +9,7 @@ import pytest
 import torch
 from fixtures.synthetic import ett_experiment, write_ett_sources
 
-from integration.test_classification import _config, _raw
+from integration.tasks.test_Classification import _config, _raw
 from integration.test_continual import configuration
 from kairots.config.schema import Experiment
 from kairots.registry import get

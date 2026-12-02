@@ -22,7 +22,7 @@ def test_labeled_partition_serial_matches_ray(
 ) -> None:
     import json
 
-    from integration.test_classification import _config, _raw
+    from integration.tasks.test_Classification import _config, _raw
 
     from kairots.config.schema import Experiment
 

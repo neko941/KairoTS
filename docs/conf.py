@@ -16,7 +16,9 @@ extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
+    "sphinxcontrib.mermaid",
 ]
+myst_fence_as_directive = ["mermaid"]
 source_suffix = {".md": "markdown"}
 exclude_patterns = ["_build", "_categories.md"]
 html_theme = "pydata_sphinx_theme"

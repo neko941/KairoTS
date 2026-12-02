@@ -11,6 +11,16 @@ import pytest
 pytest_plugins = ["pytester"]
 
 
+# Files whose reference-implementation checks may skip only outside the strict gate.
+REFERENCE_FILES = {
+    "test_DLinear.py",
+    "test_TimesNet.py",
+    "test_iTransformer.py",
+    "test_partitions.py",
+    "test_runtime.py",
+}
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(
     item: pytest.Item, call: pytest.CallInfo
@@ -21,8 +31,7 @@ def pytest_runtest_makereport(
     report = outcome.get_result()
     if (
         os.environ.get("KAIROTS_REQUIRE_REFERENCES") == "1"
-        and item.path.name
-        in {"test_models.py", "test_partitions.py", "test_runtime.py"}
+        and item.path.name in REFERENCE_FILES
         and report.skipped
     ):
         report.outcome = "failed"

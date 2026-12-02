@@ -23,6 +23,7 @@ from kairots.data.stores.Parquet import family
 from kairots.evaluation._populations import select as select_populations
 from kairots.evaluation.base import metric_config
 from kairots.metrics._continual import forecasting_summary
+from kairots.models.base import renamed
 from kairots.registry import get, info
 from kairots.runtime.contracts import ClientState, Job, Message
 from kairots.runtime.device import execution_device
@@ -681,7 +682,12 @@ def _execute(
                     "resume used a different validation direction; restart run"
                 )
             first_iteration = saved["current_iter"] + 1
-            global_params, kept = saved["global_params"], saved["kept"]
+            # Checkpoints of earlier versions carry the model's old parameter names.
+            global_params = renamed(
+                model_type=get(category="models", name=experiment.model.name),
+                state=saved["global_params"],
+            )
+            kept = saved["kept"]
             state_store.clients = saved["clients"]
             state_store.accepted_operations = saved["accepted_ops"]
             rounds, total_bytes = saved["rounds"], saved["total_bytes"]

@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import numpy as np
+import polars as pl
+import pytest
+
+from kairots.data.splits.CompleteWindowRatio import CompleteWindowRatio
+
+
+def _frame(*, count: int, gap: int | None = None) -> pl.DataFrame:
+    dates = [
+        index for index in range(count + (1 if gap is not None else 0)) if index != gap
+    ]
+    return pl.DataFrame({"date": dates, "v": np.arange(len(dates), dtype=np.float32)})
+
+
+@pytest.mark.parametrize("gap", [None, 15])
+def test_complete_window_ratio_target_ranges_are_disjoint_and_cover(
+    *, gap: int | None
+) -> None:
+    frame = _frame(count=80, gap=gap).with_columns(pl.col("date").cast(pl.Int64))
+    splits = CompleteWindowRatio().split(
+        frame=frame,
+        input_length=5,
+        output_length=3,
+        offset_length=0,
+        ratios=(0.6, 0.2, 0.2),
+        channels=("v",),
+        lookback_crosses_boundary=True,
+        min_windows=2,
+    )
+    target_sets = [
+        {
+            int(frame["date"][position])
+            for _, target in splits[name]
+            for position in range(target, target + 3)
+        }
+        for name in ("train", "validation", "test")
+    ]
+    assert all(
+        not target_sets[left] & target_sets[right]
+        for left, right in ((0, 1), (0, 2), (1, 2))
+    )
+
+
+def test_complete_window_ratio_cuts_rows_independent_of_window_lengths() -> None:
+    frame = _frame(count=200).with_columns(pl.col("date").cast(pl.Int64))
+    for input_length, output_length in ((5, 3), (20, 10)):
+        splits = CompleteWindowRatio().split(
+            frame=frame,
+            input_length=input_length,
+            output_length=output_length,
+            offset_length=0,
+            ratios=(0.8, 0.0, 0.2),
+            channels=("v",),
+            lookback_crosses_boundary=False,
+            min_windows=1,
+        )
+        # Row 160 is the border for every window length.
+        assert max(target for _, target in splits["train"]) + output_length == 160
+        assert min(start for start, _ in splits["test"]) == 160
+
+
+def test_complete_window_ratio_skips_gaps_and_nans_without_a_three_split_floor() -> (
+    None
+):
+    frame = _frame(count=26).with_columns(pl.col("date").cast(pl.Int64))
+    frame = frame.with_columns(
+        pl.when(pl.col("date") == 3).then(None).otherwise(pl.col("v")).alias("v")
+    )
+    splits = CompleteWindowRatio().split(
+        frame=frame,
+        input_length=1,
+        output_length=1,
+        offset_length=0,
+        ratios=(0.5, 0.0, 0.5),
+        channels=("v",),
+        lookback_crosses_boundary=True,
+        min_windows=10,
+    )
+    # 25 windows of two rows, minus the two that touch the missing row 3.
+    assert len(splits["train"]) + len(splits["test"]) == 23
+    assert not splits["validation"]
+    assert all(start not in (2, 3) for start, _ in splits["train"] + splits["test"])
+    gapped = _frame(count=20, gap=10).with_columns(pl.col("date").cast(pl.Int64))
+    assert CompleteWindowRatio._starts(
+        frame=gapped, channels=("v",), length=3
+    ).tolist() == [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17]
+
+
+def test_complete_window_ratio_counts_month_starts_in_months() -> None:
+    from datetime import datetime
+
+    months = [datetime(1998 + index // 12, index % 12 + 1, 1) for index in range(24)]
+    frame = pl.DataFrame({"date": months[:10] + months[11:], "v": np.ones(23)})
+    splits = CompleteWindowRatio().split(
+        frame=frame,
+        input_length=3,
+        output_length=2,
+        offset_length=0,
+        ratios=(0.6, 0.0, 0.4),
+        channels=("v",),
+        lookback_crosses_boundary=True,
+        min_windows=1,
+    )
+    starts = [start for name in ("train", "test") for start, _ in splits[name]]
+    # 23 months with November 1998 missing: windows of 5 months avoid the gap.
+    assert starts and all(start + 5 <= 10 or start >= 10 for start in starts)
+    assert len(starts) <= 6 + 9
+    assert any(start >= 10 for start in starts)

@@ -10,13 +10,13 @@ Channel 0 is time.
 Remaining channels are measurements, with NaN for missing values.
 Each variable carries its last observed value forward (0 before the first).
 The cell reads those values, the observation mask and its hidden state.
-A shared backbone feeds the heads `ff1`, `ff2`, `time_a` and `time_b`.
+A shared backbone feeds the paper's networks h (`network_h`, the official `ff1`) and g (`network_g`, `ff2`) and the time gate `time_a`, `time_b`.
 `t` is the time elapsed since the previous row.
-CfC is `x = tanh(ff1)·(1 - σ(time_a·t + time_b)) + tanh(ff2)·σ(time_a·t + time_b)`.
+CfC is `x = tanh(network_h)·(1 - σ(time_a·t + time_b)) + tanh(network_g)·σ(time_a·t + time_b)`.
 `cell` selects the paper's variants:
 - "CfC" is the equation above.
-- "noGate" drops the `1 - σ` gate: `x = tanh(ff1) + tanh(ff2)·σ(time_a·t + time_b)`.
-- "CfS" is the closed-form solution: `x = -A·exp(-t·(|w_τ| + |ff1|))·ff1 + A`.
+- "noGate" drops the `1 - σ` gate: `x = tanh(network_h) + tanh(network_g)·σ(time_a·t + time_b)`.
+- "CfS" is the closed-form solution: `x = -A·exp(-t·(|w_τ| + |network_h|))·network_h + A`.
 - "mmRNN" runs an LSTM cell first; its output state is the CfC cell's hidden input.
 Trailing rows with NaN in every channel are padding and do not update the state.
 The last hidden state is mapped to class scores."""
@@ -83,12 +83,12 @@ class CfC(Model):
                 nn.Dropout(config.dropout),
             ]
         self.backbone = nn.Sequential(*layers)
-        self.ff1 = nn.Linear(units, hidden)
+        self.network_h = nn.Linear(units, hidden)
         if config.cell == "CfS":
             self.w_tau = nn.Parameter(torch.zeros(1, hidden))
             self.A = nn.Parameter(torch.ones(1, hidden))
         else:
-            self.ff2 = nn.Linear(units, hidden)
+            self.network_g = nn.Linear(units, hidden)
             self.time_a = nn.Linear(units, hidden)
             self.time_b = nn.Linear(units, hidden)
         for weight in self.parameters():
@@ -105,15 +105,15 @@ class CfC(Model):
     def step(self, *, row: Tensor, hidden: Tensor, elapsed: Tensor) -> Tensor:
         shared = self.backbone(torch.cat((row, hidden), dim=1))
         if self.config.cell == "CfS":
-            ff1 = self.ff1(shared)
-            decay = torch.exp(-elapsed * (self.w_tau.abs() + ff1.abs()))
-            return -self.A * decay * ff1 + self.A
-        ff1 = torch.tanh(self.ff1(shared))
-        ff2 = torch.tanh(self.ff2(shared))
+            network_h = self.network_h(shared)
+            decay = torch.exp(-elapsed * (self.w_tau.abs() + network_h.abs()))
+            return -self.A * decay * network_h + self.A
+        network_h = torch.tanh(self.network_h(shared))
+        network_g = torch.tanh(self.network_g(shared))
         gate = torch.sigmoid(self.time_a(shared) * elapsed + self.time_b(shared))
         if self.config.cell == "noGate":
-            return ff1 + gate * ff2
-        return ff1 * (1.0 - gate) + gate * ff2
+            return network_h + gate * network_g
+        return network_h * (1.0 - gate) + gate * network_g
 
     def lstm(
         self, *, row: Tensor, hidden: Tensor, memory: Tensor

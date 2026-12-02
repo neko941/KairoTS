@@ -132,7 +132,7 @@ def test_evaluation_protocols_share_a_result_contract(
         values["data"]["view"] = {"name": "Ordered"}
         metric = "mse"
     else:
-        from integration.test_classification import _config, _raw
+        from integration.tasks.test_Classification import _config, _raw
 
         raw = _raw(root=workspace_tmp_path / "raw")
         values = _config(root=workspace_tmp_path, raw=raw, iterations=1)

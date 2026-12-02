@@ -8,10 +8,10 @@ class FlowAttention(nn.Module):
     def __init__(self, *, d_model: int, heads: int) -> None:
         super().__init__()
         self.heads = heads
-        self.query_projection = nn.Linear(d_model, d_model)
-        self.key_projection = nn.Linear(d_model, d_model)
-        self.value_projection = nn.Linear(d_model, d_model)
-        self.output_projection = nn.Linear(d_model, d_model)
+        self.query = nn.Linear(d_model, d_model)
+        self.key = nn.Linear(d_model, d_model)
+        self.value = nn.Linear(d_model, d_model)
+        self.output = nn.Linear(d_model, d_model)
 
     def forward(self, *, queries: Tensor, keys: Tensor, values: Tensor) -> Tensor:
         batch_size, query_length, width = queries.shape
@@ -23,9 +23,9 @@ class FlowAttention(nn.Module):
                 1, 2
             )
 
-        query = torch.sigmoid(split_heads(projected=self.query_projection(queries)))
-        key = torch.sigmoid(split_heads(projected=self.key_projection(keys)))
-        value = split_heads(projected=self.value_projection(values))
+        query = torch.sigmoid(split_heads(projected=self.query(queries)))
+        key = torch.sigmoid(split_heads(projected=self.key(keys)))
+        value = split_heads(projected=self.value(values))
         row_normalizer = 1 / torch.einsum(
             "bhld,bhd->bhl", query + 1e-6, key.sum(dim=2) + 1e-6
         )
@@ -50,6 +50,6 @@ class FlowAttention(nn.Module):
             * row_normalizer.unsqueeze(-1)
             * row_refinement.unsqueeze(-1)
         )
-        return self.output_projection(
+        return self.output(
             context.transpose(1, 2).reshape(batch_size, query_length, width)
         )

@@ -21,6 +21,7 @@ from torch import Tensor, nn
 
 from kairots.config.schema import Experiment
 from kairots.evaluation.base import metric_config
+from kairots.models.base import renamed
 from kairots.registry import get
 
 
@@ -263,10 +264,13 @@ def landscape(*, run_dir: Path, config: Config) -> dict[str, Any]:
     if not any(parameter.requires_grad for parameter in model.parameters()):
         raise ValueError("landscape requires a model with trainable parameters")
     model.load_state_dict(
-        torch.load(
-            run_dir / "checkpoints" / f"{config.checkpoint}.pt",
-            map_location="cpu",
-            weights_only=True,
+        renamed(
+            model_type=model_type,
+            state=torch.load(
+                run_dir / "checkpoints" / f"{config.checkpoint}.pt",
+                map_location="cpu",
+                weights_only=True,
+            ),
         )
     )
     model.eval()
@@ -347,6 +351,10 @@ def landscape(*, run_dir: Path, config: Config) -> dict[str, Any]:
         if personal_path.is_file()
         else {}
     )
+    personal = {
+        client_id: renamed(model_type=model_type, state=state)
+        for client_id, state in personal.items()
+    }
     interpolations = {
         f"interpolation_client_{client_id}": one_d.interpolation(
             model=model,

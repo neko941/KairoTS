@@ -10,7 +10,7 @@ import pytest
 import torch
 from torch import Tensor
 
-from integration.test_classification import _config, _raw
+from integration.tasks.test_Classification import _config, _raw
 from kairots.config.schema import Experiment
 from kairots.data.stores.Parquet import Parquet
 from kairots.runtime.contracts import Job, Result

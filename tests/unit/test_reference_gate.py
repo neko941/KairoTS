@@ -15,7 +15,7 @@ def test_reference_skips_fail_only_in_strict_gate(
         (Path(__file__).parents[1] / "conftest.py").read_text(encoding="utf-8")
     )
     pytester.makepyfile(
-        test_models=(
+        test_TimesNet=(
             "import pytest\ndef test_reference(): pytest.skip('reference absent')"
         )
     )

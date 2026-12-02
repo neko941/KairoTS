@@ -138,7 +138,7 @@ Divide by the summed step sizes, never by the final lr.
 
 **When:** adding a registered component (a model, metric, task) under src/kairots.
 
-**Trap:** tests/unit/test_registry.py and tests/unit/test_metrics.py pin sorted name tuples per category and task.
+**Trap:** tests/unit/test_registry.py and tests/unit/metrics/test_metrics.py pin sorted name tuples per category and task.
 A new component therefore fails them on the server gate.
 
 **Do:** Add the new name to those tuples in the same change.

@@ -97,6 +97,27 @@ PAPER_SYMBOLS = {
     "k": "Wu et al., TimesNet: selected frequency count k",
 }
 SHORT_BINDINGS = {"x", "y", "i", "j", "ids", "cap", "var"}
+# Layer names of shared concepts (conventions.md, Layer names): synonym -> name.
+LAYER_SYNONYMS = {
+    "query_projection": "attention.query",
+    "key_projection": "attention.key",
+    "value_projection": "attention.value",
+    "out_projection": "attention.output",
+    "enc_embedding": "encoder_embedding",
+    "value_embedding": "encoder_embedding.value",
+    "position_embedding": "encoder_embedding.position",
+    "linear1": "feedforward.expand",
+    "linear2": "feedforward.contract",
+    "conv1": "feedforward.expand",
+    "conv2": "feedforward.contract",
+    "norm1": "attention_norm or self_attention_norm",
+    "norm2": "feedforward_norm or cross_attention_norm",
+    "norm3": "feedforward_norm",
+    "norm_attention": "attention_norm",
+    "norm_feedforward": "feedforward_norm",
+    "self_norm": "self_attention_norm",
+    "cross_norm": "cross_attention_norm",
+}
 
 
 def check_source(*, source: str, filename: str = "<source>") -> list[str]:
@@ -117,10 +138,25 @@ def check_source(*, source: str, filename: str = "<source>") -> list[str]:
             if isinstance(node, ast.arg)
             else node.id
             if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)
+            else node.attr
+            if isinstance(node, ast.Attribute)
+            and isinstance(node.ctx, ast.Store)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+            and path.parent.name in ("models", "layers")
             else None
         )
         if (
-            isinstance(node, (ast.arg, ast.Name))
+            isinstance(node, ast.Attribute)
+            and binding in LAYER_SYNONYMS
+            and path.parent.name in ("models", "layers")
+        ):
+            errors.append(
+                f"{filename}:{node.lineno}: D4 name layer {binding!r} "
+                f"{LAYER_SYNONYMS[binding]!r}"
+            )
+        if (
+            isinstance(node, (ast.arg, ast.Name, ast.Attribute))
             and binding is not None
             and binding not in PAPER_SYMBOLS
             and (

@@ -182,17 +182,9 @@ class _Backbone(nn.Module):
         patches = (config.input_length - config.patch_length) // config.stride + 1
         patches += config.padding_patch == "end"
         self.patches = patches
-        self.projection = (
-            nn.Linear(config.patch_length, config.d_model)
-            if config.shared_projection
-            else nn.ModuleList(
-                nn.Linear(config.patch_length, config.d_model)
-                for _ in range(config.input_channels)
-            )
-        )
-        self.positional = _positional(config=config, patches=patches)
+        self.encoder_embedding = _PatchEmbedding(config=config, patches=patches)
         self.dropout = nn.Dropout(config.dropout)
-        self.layers = nn.ModuleList(
+        self.encoder = nn.ModuleList(
             _EncoderLayer(config=config) for _ in range(config.encoder_layers)
         )
         self.head_dropout = nn.Dropout(config.head_dropout)
@@ -201,9 +193,12 @@ class _Backbone(nn.Module):
             return
         width = config.d_model * patches
         heads = config.input_channels if config.individual else 1
-        self.heads = nn.ModuleList(
+        self.head = nn.ModuleList(
             nn.Linear(width, config.output_length) for _ in range(heads)
         )
+        for linear in self.head:
+            # Reads [d_model, patches] flattened, d_model-major (see the naming rule).
+            setattr(linear, "width_major", True)
 
     def forward(self, batch_x: Tensor) -> Tensor:  # positional: nn.Module call.
         config = self.config
@@ -220,16 +215,16 @@ class _Backbone(nn.Module):
         patches = series.unfold(-1, config.patch_length, config.stride)
         # Flatten [d_model, patches] per channel, as the official head does.
         flat = self.encode(patches).transpose(2, 3).flatten(2)
-        if len(self.heads) == 1 and config.dropout_before_head:
-            output = self.heads[0](self.head_dropout(flat))
-        elif len(self.heads) == 1:
-            output = self.head_dropout(self.heads[0](flat))
+        if len(self.head) == 1 and config.dropout_before_head:
+            output = self.head[0](self.head_dropout(flat))
+        elif len(self.head) == 1:
+            output = self.head_dropout(self.head[0](flat))
         else:
             # One dropout call per channel, in the official order.
             output = torch.stack(
                 [
                     self.head_dropout(head(flat[:, index]))
-                    for index, head in enumerate(self.heads)
+                    for index, head in enumerate(self.head)
                 ],
                 dim=1,
             )
@@ -241,21 +236,22 @@ class _Backbone(nn.Module):
     def encode(self, patches: Tensor) -> Tensor:  # positional: one tensor in, one out.
         """Patch projection, positions and encoder layers: [batch, C, N, P] to [batch, C, N, D]."""
         batch, channels = patches.shape[:2]
-        if isinstance(self.projection, nn.ModuleList):
+        embedding = self.encoder_embedding
+        if isinstance(embedding.value, nn.ModuleList):
             tokens = torch.stack(
                 [
                     projection(patches[:, index])
-                    for index, projection in enumerate(self.projection)
+                    for index, projection in enumerate(embedding.value)
                 ],
                 dim=1,
             )
         else:
-            tokens = self.projection(patches)
+            tokens = embedding.value(patches)
         tokens = self.dropout(
-            tokens.reshape(batch * channels, self.patches, -1) + self.positional
+            tokens.reshape(batch * channels, self.patches, -1) + embedding.position
         )
         scores = None
-        for layer in self.layers:
+        for layer in self.encoder:
             tokens, scores = layer(tokens, scores)
         return tokens.reshape(batch, channels, self.patches, -1)
 
@@ -268,48 +264,84 @@ class _EncoderLayer(nn.Module):
         self.config = config
         width = config.d_model
         self.heads = config.attention_heads
-        self.query = nn.Linear(width, width)
-        self.key = nn.Linear(width, width)
-        self.value = nn.Linear(width, width)
-        self.output = nn.Sequential(nn.Linear(width, width), nn.Dropout(config.dropout))
+        self.attention = _Attention(width=width)
+        self.output_dropout = nn.Dropout(config.dropout)
         self.attention_dropout = nn.Dropout(config.attention_dropout)
         self.scale = (width // self.heads) ** -0.5
         self.dropout_attention = nn.Dropout(config.dropout)
-        self.norm_attention = _norm(config=config)
-        self.feedforward = nn.Sequential(
-            nn.Linear(width, config.d_ff),
-            nn.GELU() if config.activation == "gelu" else nn.ReLU(),
-            nn.Dropout(config.dropout),
-            nn.Linear(config.d_ff, width),
-        )
+        self.attention_norm = _norm(config=config)
+        self.feedforward = _FeedForward(config=config)
         self.dropout_feedforward = nn.Dropout(config.dropout)
-        self.norm_feedforward = _norm(config=config)
+        self.feedforward_norm = _norm(config=config)
 
     def forward(  # positional: nn.Module call.
         self, tokens: Tensor, previous: Tensor | None
     ) -> tuple[Tensor, Tensor | None]:
         config = self.config
         if config.pre_norm:
-            tokens = self.norm_attention(tokens)
+            tokens = self.attention_norm(tokens)
         rows, length, width = tokens.shape
         split = (rows, length, self.heads, width // self.heads)
-        query = self.query(tokens).view(split).transpose(1, 2)
-        key = self.key(tokens).view(split).transpose(1, 2)
-        value = self.value(tokens).view(split).transpose(1, 2)
+        query = self.attention.query(tokens).view(split).transpose(1, 2)
+        key = self.attention.key(tokens).view(split).transpose(1, 2)
+        value = self.attention.value(tokens).view(split).transpose(1, 2)
         scores = query @ key.transpose(-1, -2) * self.scale
         if config.residual_attention and previous is not None:
             scores = scores + previous
         weights = self.attention_dropout(torch.softmax(scores, dim=-1))
         attended = (weights @ value).transpose(1, 2).reshape(rows, length, width)
-        tokens = tokens + self.dropout_attention(self.output(attended))
+        tokens = tokens + self.dropout_attention(
+            self.output_dropout(self.attention.output(attended))
+        )
         if not config.pre_norm:
-            tokens = self.norm_attention(tokens)
+            tokens = self.attention_norm(tokens)
         if config.pre_norm:
-            tokens = self.norm_feedforward(tokens)
+            tokens = self.feedforward_norm(tokens)
         tokens = tokens + self.dropout_feedforward(self.feedforward(tokens))
         if not config.pre_norm:
-            tokens = self.norm_feedforward(tokens)
+            tokens = self.feedforward_norm(tokens)
         return tokens, scores if config.residual_attention else None
+
+
+class _PatchEmbedding(nn.Module):
+    """Patch projection (`value`, shared or one per channel) and the positional encoding (`position`)."""
+
+    def __init__(self, *, config: PatchTST.Config, patches: int) -> None:
+        super().__init__()
+        self.value = (
+            nn.Linear(config.patch_length, config.d_model)
+            if config.shared_projection
+            else nn.ModuleList(
+                nn.Linear(config.patch_length, config.d_model)
+                for _ in range(config.input_channels)
+            )
+        )
+        self.position = _positional(config=config, patches=patches)
+
+
+class _Attention(nn.Module):
+    """Query, key, value and output projections; the encoder layer computes the residual-score attention."""
+
+    def __init__(self, *, width: int) -> None:
+        super().__init__()
+        self.query = nn.Linear(width, width)
+        self.key = nn.Linear(width, width)
+        self.value = nn.Linear(width, width)
+        self.output = nn.Linear(width, width)
+
+
+class _FeedForward(nn.Module):
+    """d_model -> d_ff (`expand`), activation, dropout, d_ff -> d_model (`contract`)."""
+
+    def __init__(self, *, config: PatchTST.Config) -> None:
+        super().__init__()
+        self.expand = nn.Linear(config.d_model, config.d_ff)
+        self.activation = nn.GELU() if config.activation == "gelu" else nn.ReLU()
+        self.dropout = nn.Dropout(config.dropout)
+        self.contract = nn.Linear(config.d_ff, config.d_model)
+
+    def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
+        return self.contract(self.dropout(self.activation(self.expand(features))))
 
 
 class _BatchNorm(nn.Module):

@@ -167,6 +167,8 @@ class PiXTime(Model):
         self.shared = _Shared(config=config)
         tokens = self.patches + (config.head_tokens == "all")
         self.head = nn.Linear(config.d_model * tokens, config.output_length)
+        # Reads [d_model, tokens] flattened, d_model-major (see the naming rule).
+        setattr(self.head, "width_major", True)
         self.head_dropout = nn.Dropout(config.dropout)
         self.revin = RevIN(input_channels=config.input_channels)
 
@@ -265,9 +267,8 @@ class _DecoderLayer(nn.Module):
             )
             for _ in range(2)
         )
-        self.linear1 = nn.Linear(config.d_model, config.decoder_feedforward)
-        self.linear2 = nn.Linear(config.decoder_feedforward, config.d_model)
-        self.norm1, self.norm2, self.norm3 = (
+        self.feedforward = _FeedForward(config=config)
+        self.self_attention_norm, self.cross_attention_norm, self.feedforward_norm = (
             nn.LayerNorm(config.d_model) for _ in range(3)
         )
         self.dropout = nn.Dropout(config.dropout)
@@ -286,12 +287,12 @@ class _DecoderLayer(nn.Module):
                     queries=query, keys=auxiliaries, values=auxiliaries
                 )
             ).reshape(sequences, 1, width)
-            abstract = self.norm2(tokens[:, -1:] + attended)
+            abstract = self.cross_attention_norm(tokens[:, -1:] + attended)
             tokens = torch.cat((tokens[:, :-1], abstract), dim=1)
         else:
             # Abs: every patch token of every target queries, then attends jointly.
             tokens = tokens.reshape(batch, -1, width)
-            tokens = self.norm2(
+            tokens = self.cross_attention_norm(
                 tokens
                 + self.dropout(
                     self.cross_attention(
@@ -299,12 +300,23 @@ class _DecoderLayer(nn.Module):
                     )
                 )
             )
-        tokens = self.norm1(
+        tokens = self.self_attention_norm(
             tokens
             + self.dropout(
                 self.self_attention(queries=tokens, keys=tokens, values=tokens)
             )
         )
-        hidden = self.dropout(self.activation(self.linear1(tokens)))
-        tokens = self.norm3(tokens + self.dropout(self.linear2(hidden)))
+        hidden = self.dropout(self.activation(self.feedforward.expand(tokens)))
+        tokens = self.feedforward_norm(
+            tokens + self.dropout(self.feedforward.contract(hidden))
+        )
         return tokens.reshape(sequences, length, width)
+
+
+class _FeedForward(nn.Module):
+    """d_model -> decoder_feedforward (`expand`) -> d_model (`contract`); the layer applies activation and dropout."""
+
+    def __init__(self, *, config: PiXTime.Config) -> None:
+        super().__init__()
+        self.expand = nn.Linear(config.d_model, config.decoder_feedforward)
+        self.contract = nn.Linear(config.decoder_feedforward, config.d_model)

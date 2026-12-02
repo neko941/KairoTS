@@ -1,8 +1,10 @@
-"""README coverage table: each category's component count and groups, linked to the hosted docs.
+"""README coverage table: each category's component count and families, linked to the hosted docs.
 
 `python -m kairots catalog` rewrites it from the registry; `--check` fails when it is stale.
-A component's `GROUP` constant names its group; the docs build uses the same grouping."""
+Families are a category's abstract base classes when it has them (strategies), else its `GROUP` values.
+A category with neither leaves the cell empty."""
 
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -20,17 +22,26 @@ def groups(*, components: dict[str, dict]) -> list[str]:
     return sorted(counts, key=lambda group: (-counts[group], group))
 
 
+def families(*, category: str) -> list[str]:
+    """Abstract family classes of a category with a family tree: `ABSTRACT = True` modules beside `base.py`."""
+    if category != "strategies":
+        return []
+    directory = Path(__file__).parent / category
+    return sorted(
+        path.stem
+        for path in directory.glob("*.py")
+        if path.stem != "base"
+        and re.search(r"^    ABSTRACT = True$", path.read_text(encoding="utf-8"), re.M)
+    )
+
+
 def _coverage() -> str:
-    lines = [START, "", "| Category | Count | Covers |", "|---|---|---|"]
+    lines = [START, "", "| Category | Count | Families |", "|---|---|---|"]
     for category, components in catalog().items():
-        named = [group for group in groups(components=components) if group]
-        covers = (
-            ", ".join(named)
-            if named
-            else ", ".join(components)
-            if len(components) <= 16
-            else "-"
-        )
+        named = families(category=category) or [
+            group for group in groups(components=components) if group
+        ]
+        covers = ", ".join(named)
         page = f"{DOCS}/{category}/index.html"
         lines.append(f"| [`{category}`]({page}) | {len(components)} | {covers} |")
     return "\n".join([*lines, "", END])

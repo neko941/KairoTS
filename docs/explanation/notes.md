@@ -683,6 +683,21 @@ The schema rejects other strategies.
 Federated tree methods (histogram sharing, SecureBoost) are later strategy work.
 The training loss is squared error, not the configured torch loss.
 
+## Submodels slice widths from shapes and layer names
+
+HeteroFL's source is Diao, Ding and Tarokh, ICLR 2021, [arXiv:2010.01264v3](https://arxiv.org/abs/2010.01264v3).
+The official code is diaoenmao/HeteroFL at commit cc40f3e.
+HeteroFL is the first leaf of `Submodel`, the physical-submodel branch of `PartialTraining`.
+A client at rate r builds the model with `EmbeddingDimensions` (d_model and d_ff) at ceil(r * width).
+The server compares global and submodel shapes and slices every axis that differs.
+No model declares a layout: the unified layer names say it (see conventions.md, Layer names).
+Attention `query`, `key` and `value` outputs and the `output` input are [heads, head width].
+A linear layer reading k * d_model flattened inputs reads [k, d_model]; PatchTST's and PiXTime's heads read [d_model, k] and set `width_major`.
+The paper does not say how attention is shrunk; the official code keeps the heads and the first positions of each head, and so does KairoTS.
+The Scaler is a forward hook on every layer whose output width shrank, so the output layer is never scaled; it divides by r in training only.
+The optimizer starts fresh every round (the paper's rounds are independent), so a client whose width changes never loads mismatched optimizer state.
+Static batch normalization's statistics query and Masked CrossEntropy are not implemented yet.
+
 ## Partial training starts with masked updates on whole groups
 
 FedPMT's source is Wu et al.'s paper, arXiv:2311.10002v1.

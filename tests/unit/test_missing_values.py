@@ -7,7 +7,7 @@ import polars as pl
 import pytest
 import torch
 from fixtures.synthetic import ett_experiment, write_ett_sources
-from integration.test_classification import _config, _raw
+from integration.tasks.test_Classification import _config, _raw
 
 from kairots.config.schema import Experiment
 from kairots.data.stores.Parquet import Parquet

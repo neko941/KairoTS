@@ -94,7 +94,7 @@ A port renames its source's variables (`seq_len` to `input_length`, `enc_in` to 
 ## Test it
 
 Compare a forward pass against the reference implementation's math on a fixed input.
-See the DLinear tests in `tests/unit/test_models.py`.
+See the DLinear tests in `tests/unit/models/test_DLinear.py`.
 
 ## Initialization policies
 

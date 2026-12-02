@@ -124,6 +124,31 @@ The checker fails on a deny-listed synonym [D1].
 
 Library names we only read (such as `ast.Assign.targets`) are allowed; only names we define are checked.
 
+## Layer names
+
+Modules of shared concepts take one name in every model and layer [D4].
+Parameter paths then say what a tensor is, so strategies read structure from names alone.
+`Submodel` slices attention per head from them, `FedBABU` finds the head, and depth strategies find the stacks.
+
+| Concept | Name | Rename on port |
+|---|---|---|
+| Input embedding | `encoder_embedding` (second input: `decoder_embedding`), holding `value`, `position`, `calendar` | `enc_embedding`, `value_embedding`, `position_embedding`, `token_conv` |
+| Layer stack | `encoder.N`, `decoder.N`, sized by `encoder_layers` / `decoder_layers` | `layers.N`, `model.N` |
+| Attention block | `attention` (encoder), `self_attention`, `cross_attention` | inline projections |
+| Attention projections | `query`, `key`, `value`, `output` inside the attention block | `query_projection`, `out_projection`, `output.0` |
+| Feed-forward | `feedforward`, holding `expand` (d_model to d_ff) and `contract` (d_ff to d_model) | `conv1`/`conv2`, `linear1`/`linear2`, `feedforward.0`/`feedforward.3` |
+| Norm after a block | `<block>_norm`: `attention_norm`, `self_attention_norm`, `cross_attention_norm`, `feedforward_norm`, `encoder_norm` | `norm1`, `norm2`, `norm3`, `self_norm`, `norm_attention` |
+| Task layers | `head` | top-level output layers of a multi-task model |
+
+Module attributes use full words, like bindings [D2].
+Torch modules keep their own parameter names (`nn.MultiheadAttention`, `nn.LSTM`), and vendored ports keep their source's names (iReformer's LSH attention).
+A linear layer reading [d_model, tokens] flattened, d_model-major, sets `width_major = True`; [tokens, d_model] is the default.
+
+A rename must keep parameter creation order, so seeded initialization and results stay identical.
+A model with checkpoints published online (for `ZeroShot` or `Pretrained`) lists its old names in a literal `RENAMED` tuple of (pattern, replacement) pairs.
+`models.base.renamed` applies it wherever a checkpoint loads: resume, `Pretrained`, `ZeroShot` and the loss landscape.
+No model has one yet: without a published checkpoint there is nothing to migrate.
+
 ## Words
 
 In prose, comments and docstrings [W1]:

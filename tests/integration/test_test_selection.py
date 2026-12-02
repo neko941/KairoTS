@@ -14,9 +14,9 @@ import pytest
 import torch
 from torch import nn
 
-from integration.test_classification import _config as classification_config
-from integration.test_classification import _raw as classification_raw
-from integration.test_classification import _write_ts
+from integration.tasks.test_Classification import _config as classification_config
+from integration.tasks.test_Classification import _raw as classification_raw
+from integration.tasks.test_Classification import _write_ts
 from integration.test_leakage import _assert_same_training
 from kairots.config.schema import Experiment
 from kairots.data.views.InstanceNormalized import InstanceNormalized

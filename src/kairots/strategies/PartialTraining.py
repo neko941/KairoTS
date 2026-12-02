@@ -1,98 +1,60 @@
-"""Partial-training branch of `Heterogeneous` runs the full model forward on every client.
-Each client trains only some parameter groups.
-A group is one module's own parameters, in `named_parameters` order.
-Clients upload only those parameters.
-The server averages each parameter over the clients that trained it.
-It keeps the global value elsewhere.
+"""Partial-training branch of `Heterogeneous`: the server owns one model and splits it into parts that clients train.
 
-Leaves decide which groups each client trains."""
+Each client trains and uploads only its part; a part may be any set of elements of the global tensors.
+The server averages each element, unweighted, over the round's clients holding it, and keeps the global value elsewhere.
+`Heterogeneous` sends no sample count, so there is nothing to weight by.
+`grid` says which global positions a client's tensor holds; the default is the whole tensor.
 
-from collections.abc import Callable
-from dataclasses import dataclass, field, replace
-from typing import Any
+Two transports branch from it.
+`Submodel` sends each client a physically smaller model cut from the global one.
+`MaskedUpdate` sends the full model and masks the backward pass."""
 
 import torch
 from torch import Tensor
 
-from kairots.runtime.contracts import Job, Message, Result
-from kairots.strategies.base import Strategy
+from kairots.runtime.contracts import Message
 from kairots.strategies.Heterogeneous import Heterogeneous
 
 
 class PartialTraining(Heterogeneous):
     ABSTRACT = True
 
-    @dataclass(kw_only=True)
-    class Client(Strategy.Client):
-        client_id: int
-        trainable: Callable[..., list[str]]
-        trained: list[str] = field(default_factory=list)
-
-        def fit(
-            self,
-            *,
-            learner: Any,
-            model: Any,
-            optimizer: Any,
-            batches: Any,
-            epochs: int,
-            device: Any,
-            loss_function: Any,
-            reference_parameters: dict[str, Tensor],
-        ) -> float:
-            """Freeze every group outside `trainable(client_id, groups)`, then fit.
-
-            A frozen parameter gets no gradient, so the optimizer skips it."""
-            groups = list(
-                dict.fromkeys(
-                    name.rpartition(".")[0] for name, _ in model.named_parameters()
-                )
-            )
-            chosen = set(self.trainable(client_id=self.client_id, groups=groups))
-            for name, parameter in model.named_parameters():
-                parameter.requires_grad_(name.rpartition(".")[0] in chosen)
-                if parameter.requires_grad:
-                    self.trained.append(name)
-            return super().fit(
-                learner=learner,
-                model=model,
-                optimizer=optimizer,
-                batches=batches,
-                epochs=epochs,
-                device=device,
-                loss_function=loss_function,
-                reference_parameters=reference_parameters,
-            )
-
-    def trainable(self, *, client_id: int, groups: list[str]) -> list[str]:
-        raise NotImplementedError
-
-    def client_update(self, *, worker: Any, job: Job) -> Result:
-        client = self.Client(client_id=job.client_id, trainable=self.trainable)
-        result: Result = worker.update(job=job, client=client)
-        uplink = result.uplink
-        return replace(
-            result,
-            uplink=Message(
-                sender=uplink.sender,
-                receiver=uplink.receiver,
-                tensors={
-                    name: value
-                    for name, value in uplink.tensors.items()
-                    if name in client.trained
-                },
-            ),
-        )
+    def grid(
+        self, *, name: str, full: torch.Size, sub: torch.Size, client_id: int
+    ) -> list[Tensor]:
+        """Per axis, the global positions a client's tensor holds: the whole tensor here."""
+        return [torch.arange(size) for size in full]
 
     def aggregate(
         self, *, uplinks: list[Message], global_params: dict[str, Tensor]
     ) -> dict[str, Tensor]:
-        """Use the unweighted mean over clients that trained each parameter.
-        A parameter no client trained keeps its global value."""
+        """Each element: the unweighted mean over the clients holding it, else its global value."""
         merged = {}
         for name, value in global_params.items():
-            updates = [
-                message.tensors[name] for message in uplinks if name in message.tensors
+            held = [
+                (int(message.sender.split(":")[1]), message.tensors[name])
+                for message in uplinks
+                if name in message.tensors
             ]
-            merged[name] = torch.stack(updates).mean(dim=0) if updates else value
+            if not value.is_floating_point() or not held:
+                merged[name] = value
+                continue
+            if value.ndim == 0:
+                merged[name] = torch.stack([tensor for _, tensor in held]).mean()
+                continue
+            total = torch.zeros_like(value)
+            count = torch.zeros_like(value)
+            for client_id, tensor in held:
+                where = torch.meshgrid(
+                    *self.grid(
+                        name=name,
+                        full=value.shape,
+                        sub=tensor.shape,
+                        client_id=client_id,
+                    ),
+                    indexing="ij",
+                )
+                total.index_put_(where, tensor.to(value.dtype), accumulate=True)
+                count.index_put_(where, torch.ones_like(total[where]), accumulate=True)
+            merged[name] = torch.where(count > 0, total / count.clamp(min=1), value)
         return merged

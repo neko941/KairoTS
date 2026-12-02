@@ -54,7 +54,7 @@ class iTransformer(InvertedTransformer):  # noqa: N801
             self.config.input_channels,
         ):
             raise ValueError("iTransformer classification needs [batch, time, channel]")
-        hidden = self.enc_embedding(features=batch_x)
+        hidden = self.encoder_embedding(features=batch_x)
         for layer in self.encoder:
             hidden = layer(features=hidden)
         if self.encoder_norm is not None:

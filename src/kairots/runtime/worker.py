@@ -188,9 +188,15 @@ class Worker:
         return result
 
     def update(
-        self, *, job: Job, client: Any, client_ids: list[int] | None = None
+        self,
+        *,
+        job: Job,
+        client: Any,
+        client_ids: list[int] | None = None,
+        model_config: Any = None,
     ) -> Result:
-        """Fit on `client_ids`' train windows (default: the job's client)."""
+        """Fit on `client_ids`' train windows (default: the job's client).
+        `model_config` replaces the group's model config (a width-shrunk HeteroFL submodel)."""
         client_ids = client_ids or [job.client_id]
         if job.operation not in ("fit", "finetune") or any(
             member_id not in self.records for member_id in client_ids
@@ -212,9 +218,9 @@ class Worker:
             num_gpus=config.num_gpus,
         )
         torch.manual_seed(job.seed)
-        model = self.model_types[experiment.model.name](config=experiment.model).to(
-            device
-        )
+        model = self.model_types[experiment.model.name](
+            config=model_config or experiment.model
+        ).to(device)
         # The model a client starts the round from; proximal terms anchor on it.
         start = {**job.downlink.tensors, **job.state.model_state}
         model.load_state_dict(start)

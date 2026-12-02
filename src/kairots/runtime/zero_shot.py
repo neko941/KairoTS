@@ -11,6 +11,7 @@ from typing import Any
 import torch
 
 from kairots.config.schema import Experiment
+from kairots.models.base import renamed
 from kairots.registry import get, info
 
 
@@ -76,10 +77,13 @@ def resolve_source(*, experiment: Experiment) -> Experiment:
                 or prepared.get("store") != manifest["store"]
             ):
                 continue
-            state = torch.load(
-                candidate / "checkpoints" / f"{checkpoint}.pt",
-                map_location="cpu",
-                weights_only=True,
+            state = renamed(
+                model_type=model_type,
+                state=torch.load(
+                    candidate / "checkpoints" / f"{checkpoint}.pt",
+                    map_location="cpu",
+                    weights_only=True,
+                ),
             )
             if (
                 not isinstance(state, dict)

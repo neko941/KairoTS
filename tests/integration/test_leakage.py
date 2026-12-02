@@ -13,10 +13,10 @@ import pytest
 import torch
 from fixtures.synthetic import ett_experiment, write_ett_sources
 
-from integration.test_classification import _config as classification_config
-from integration.test_classification import _raw as classification_raw
-from integration.test_classification import _write_ts
-from integration.test_m4 import _write_csvs as write_m4_csvs
+from integration.data.sources.test_M4 import _write_csvs as write_m4_csvs
+from integration.tasks.test_Classification import _config as classification_config
+from integration.tasks.test_Classification import _raw as classification_raw
+from integration.tasks.test_Classification import _write_ts
 from kairots.config.schema import Experiment
 from kairots.data.sources.M4 import M4
 from kairots.runtime.orchestrator import run

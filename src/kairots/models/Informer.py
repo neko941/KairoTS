@@ -35,6 +35,7 @@ from typing import Any
 
 import torch
 from torch import Tensor, nn
+from torch.nn import functional
 
 from kairots.layers.Attention import Attention
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
@@ -191,11 +192,11 @@ class _DataEmbedding(nn.Module):
         dropout: float,
     ) -> None:
         super().__init__()
-        self.scalar = nn.Conv1d(
+        self.value = nn.Conv1d(
             input_channels, d_model, kernel_size=3, padding=1, padding_mode="circular"
         )
         nn.init.kaiming_normal_(
-            self.scalar.weight, mode="fan_in", nonlinearity="leaky_relu"
+            self.value.weight, mode="fan_in", nonlinearity="leaky_relu"
         )
         self.position = PositionalEmbedding(d_model=d_model, max_length=max_length)
         self.calendar = nn.ModuleList(
@@ -205,7 +206,7 @@ class _DataEmbedding(nn.Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, *, features: Tensor, marks: Tensor) -> Tensor:
-        embedded = self.scalar(features.transpose(1, 2)).transpose(1, 2)
+        embedded = self.value(features.transpose(1, 2)).transpose(1, 2)
         embedded = embedded + self.position(features=features)
         for index, (embedding, scale, offset) in enumerate(
             zip(self.calendar, (11, 30, 6, 23, 59), (1, 1, 0, 0, 0))
@@ -236,16 +237,13 @@ class _Distillation(nn.Module):
 class _FeedForward(nn.Module):
     def __init__(self, *, d_model: int, d_ff: int, dropout: float) -> None:
         super().__init__()
-        self.layers = nn.Sequential(
-            nn.Linear(d_model, d_ff),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(d_ff, d_model),
-            nn.Dropout(dropout),
-        )
+        self.expand = nn.Linear(d_model, d_ff)
+        self.contract = nn.Linear(d_ff, d_model)
+        self.dropout = nn.Dropout(dropout)
 
     def forward(self, *, features: Tensor) -> Tensor:
-        return self.layers(features)
+        hidden = self.dropout(functional.gelu(self.expand(features)))
+        return self.dropout(self.contract(hidden))
 
 
 class _DecoderLayer(nn.Module):
@@ -271,19 +269,19 @@ class _DecoderLayer(nn.Module):
             d_model=d_model, heads=heads, sparse=False, dropout=dropout
         )
         self.feedforward = _FeedForward(d_model=d_model, d_ff=d_ff, dropout=dropout)
-        self.self_norm = nn.LayerNorm(d_model)
-        self.cross_norm = nn.LayerNorm(d_model)
+        self.self_attention_norm = nn.LayerNorm(d_model)
+        self.cross_attention_norm = nn.LayerNorm(d_model)
         self.feedforward_norm = nn.LayerNorm(d_model)
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, *, features: Tensor, encoded: Tensor) -> Tensor:
-        hidden = self.self_norm(
+        hidden = self.self_attention_norm(
             features
             + self.dropout(
                 self.self_attention(queries=features, keys=features, values=features)
             )
         )
-        hidden = self.cross_norm(
+        hidden = self.cross_attention_norm(
             hidden
             + self.dropout(
                 self.cross_attention(queries=hidden, keys=encoded, values=encoded)

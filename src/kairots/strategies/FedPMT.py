@@ -7,14 +7,14 @@ Client `k` trains the last `depths[k % len(depths)]` groups (default: depths 1, 
 
 from dataclasses import dataclass
 
-from kairots.strategies.PartialTraining import PartialTraining
+from kairots.strategies.MaskedUpdate import MaskedUpdate
 
 
-class FedPMT(PartialTraining):
+class FedPMT(MaskedUpdate):
     GROUP = "Federated"
 
     @dataclass(kw_only=True)
-    class Config(PartialTraining.Config):
+    class Config(MaskedUpdate.Config):
         name: str = "FedPMT"
         depths: tuple[int, ...] = ()
 

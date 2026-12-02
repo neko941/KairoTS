@@ -208,16 +208,18 @@ class _AutoCorrelation(nn.Module):
 class _FeedForward(nn.Module):
     def __init__(self, *, config: Autoformer.Config) -> None:
         super().__init__()
-        self.conv1 = nn.Conv1d(config.d_model, config.d_ff, kernel_size=1, bias=False)
-        self.conv2 = nn.Conv1d(config.d_ff, config.d_model, kernel_size=1, bias=False)
+        self.expand = nn.Conv1d(config.d_model, config.d_ff, kernel_size=1, bias=False)
+        self.contract = nn.Conv1d(
+            config.d_ff, config.d_model, kernel_size=1, bias=False
+        )
         self.dropout = nn.Dropout(config.dropout)
         self.activation = (
             functional.relu if config.activation == "relu" else functional.gelu
         )
 
     def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
-        hidden = self.dropout(self.activation(self.conv1(features.transpose(1, 2))))
-        return self.dropout(self.conv2(hidden).transpose(1, 2))
+        hidden = self.dropout(self.activation(self.expand(features.transpose(1, 2))))
+        return self.dropout(self.contract(hidden).transpose(1, 2))
 
 
 class _EncoderLayer(nn.Module):

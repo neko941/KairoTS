@@ -98,7 +98,7 @@ class _InceptionBlock(nn.Module):
 class _TokenEmbedding(nn.Module):
     def __init__(self, *, input_channels: int, d_model: int) -> None:
         super().__init__()
-        self.token_conv = nn.Conv1d(
+        self.convolution = nn.Conv1d(
             in_channels=input_channels,
             out_channels=d_model,
             kernel_size=3,
@@ -107,11 +107,11 @@ class _TokenEmbedding(nn.Module):
             bias=False,
         )
         nn.init.kaiming_normal_(
-            self.token_conv.weight, mode="fan_in", nonlinearity="leaky_relu"
+            self.convolution.weight, mode="fan_in", nonlinearity="leaky_relu"
         )
 
     def forward(self, *, features: Tensor) -> Tensor:
-        return self.token_conv(features.permute(0, 2, 1)).transpose(1, 2)
+        return self.convolution(features.permute(0, 2, 1)).transpose(1, 2)
 
 
 class _DataEmbedding(nn.Module):
@@ -124,26 +124,22 @@ class _DataEmbedding(nn.Module):
         calendar_channels: int = 0,
     ) -> None:
         super().__init__()
-        self.value_embedding = _TokenEmbedding(
-            input_channels=input_channels, d_model=d_model
-        )
+        self.value = _TokenEmbedding(input_channels=input_channels, d_model=d_model)
         # TSLib's timeF temporal embedding exists only when calendar marks are given.
-        self.temporal_embedding = (
+        self.calendar = (
             nn.Linear(calendar_channels, d_model, bias=False)
             if calendar_channels
             else None
         )
-        self.position_embedding = PositionalEmbedding(d_model=d_model)
+        self.position = PositionalEmbedding(d_model=d_model)
         self.dropout = nn.Dropout(p=dropout)
 
     def forward(self, *, features: Tensor, marks: Tensor | None = None) -> Tensor:
-        embedded = self.value_embedding(features=features) + self.position_embedding(
-            features=features
-        )
+        embedded = self.value(features=features) + self.position(features=features)
         if marks is not None:
-            if self.temporal_embedding is None:
+            if self.calendar is None:
                 raise ValueError("calendar marks need TimesNet calendar_channels > 0")
-            embedded = embedded + self.temporal_embedding(marks)
+            embedded = embedded + self.calendar(marks)
         return self.dropout(embedded)
 
 
@@ -153,7 +149,7 @@ class _TimesBlock(nn.Module):
     ) -> None:
         super().__init__()
         self.k = k
-        self.conv = nn.ModuleList(
+        self.inception = nn.ModuleList(
             [
                 _InceptionBlock(
                     in_channels=d_model,
@@ -197,8 +193,8 @@ class _TimesBlock(nn.Module):
                 .permute(0, 3, 1, 2)
                 .contiguous()
             )
-            convolved = self.conv[2](
-                features=self.conv[1](self.conv[0](features=arranged))
+            convolved = self.inception[2](
+                features=self.inception[1](self.inception[0](features=arranged))
             )
             restored = convolved.permute(0, 2, 3, 1).reshape(batch, -1, channels)
             results.append(restored[:, :time_length, :])
@@ -214,7 +210,7 @@ class _Body(nn.Module):
 
     def __init__(self, *, config: TimesNet.Config) -> None:
         super().__init__()
-        self.model = nn.ModuleList(
+        self.blocks = nn.ModuleList(
             _TimesBlock(
                 d_model=config.d_model,
                 d_ff=config.d_ff,
@@ -223,20 +219,20 @@ class _Body(nn.Module):
             )
             for _ in range(config.encoder_layers)
         )
-        self.enc_embedding = _DataEmbedding(
+        self.encoder_embedding = _DataEmbedding(
             input_channels=config.input_channels,
             d_model=config.d_model,
             dropout=config.dropout,
             calendar_channels=config.calendar_channels,
         )
-        self.layer_norm = nn.LayerNorm(config.d_model)
+        self.block_norm = nn.LayerNorm(config.d_model)
 
     def embed(self, *, batch_x: Tensor, marks: Tensor | None = None) -> Tensor:
-        return self.enc_embedding(features=batch_x, marks=marks)
+        return self.encoder_embedding(features=batch_x, marks=marks)
 
     def transform(self, *, features: Tensor) -> Tensor:
-        for block in self.model:
-            features = self.layer_norm(block(features=features))
+        for block in self.blocks:
+            features = self.block_norm(block(features=features))
         return features
 
     def forward(self, *, batch_x: Tensor) -> Tensor:

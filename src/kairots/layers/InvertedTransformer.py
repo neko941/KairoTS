@@ -66,7 +66,7 @@ class InvertedTransformer(Model):
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)
         self.config = config
-        self.enc_embedding = InvertedEmbedding(
+        self.encoder_embedding = InvertedEmbedding(
             input_length=config.input_length,
             d_model=config.d_model,
             dropout=config.dropout,
@@ -120,7 +120,7 @@ class InvertedTransformer(Model):
         )
         if config.use_normalization:
             history = self.revin_layer(features=history, mode="norm")
-        hidden = self.enc_embedding(features=history, marks=marks)
+        hidden = self.encoder_embedding(features=history, marks=marks)
         for layer in self.encoder:
             hidden = layer(features=hidden)
         if self.encoder_norm is not None:

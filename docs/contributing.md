@@ -52,6 +52,17 @@ A config without the block is an example of a framework feature and makes no pap
 - Update the docs page of a component kind when its contract changes.
 - Read [pitfalls](reference/pitfalls.md) before adding a component; add one when a trap is found.
 
+## Where tests go
+
+`tests/unit` and `tests/integration` mirror `src/kairots`.
+A component's tests live in `tests/<unit|integration>/<category>/test_<Component>.py`.
+Examples: `tests/unit/models/test_PatchTST.py`, `tests/unit/data/sources/test_M4.py`.
+Tests spanning a family go in the family's file (`tests/unit/strategies/test_Submodel.py`).
+Tests spanning a whole category go in a lowercase file there (`tests/unit/metrics/test_metrics.py`).
+Cross-cutting tests (config, registry, runtime, style) stay directly in `tests/unit` or `tests/integration`.
+Every new directory needs an `__init__.py`, so files with the same name in `unit` and `integration` do not clash.
+`tests/fixtures/paths.py` gives `ROOT` and `TESTS` for tests at any depth.
+
 ## Before you finish
 
 Run the gate from the repository root; CI (`.github/workflows/tests.yml`) runs the same steps.

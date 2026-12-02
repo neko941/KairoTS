@@ -77,4 +77,4 @@ For example: `metrics 'R2' cannot be selected for the validation phase; it allow
 
 Check that two merged halves equal the pooled value.
 Compare the result against a direct formula.
-See `test_r2_merges_exactly_and_is_test_only` in `tests/unit/test_metrics.py`.
+See `test_r2_merges_exactly_and_is_test_only` in `tests/unit/metrics/test_metrics.py`.

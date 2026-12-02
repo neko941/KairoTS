@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.3.1"
+version = "0.4.0"
 description = "A modular federated time-series learning framework"
 readme = "README.md"
 license = "MIT-0"
@@ -14,7 +14,7 @@ dependencies = ["numpy", "polars", "torch", "ray", "xlrd"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "pyright"]
-docs = ["sphinx", "pydata-sphinx-theme", "myst-parser"]
+docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid"]
 analysis = ["matplotlib"]
 vllm = ["vllm"]
 # CHB-MIT band-pass (scipy) and the ConvNeXtBiLSTM scalogram branch (torchvision, matplotlib).
@@ -44,6 +44,7 @@ ignore = ["ANN401", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "src/kairots/**/[A-Z]*.py" = ["N801", "N999"]
 "src/kairots/models/i*.py" = ["N801", "N999"]
+"tests/**/test_*.py" = ["N999"]
 "src/kairots/models/iReformer.py" = ["ANN", "E501", "I", "N"]
 
 [tool.pyright]

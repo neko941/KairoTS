@@ -29,6 +29,7 @@ import torch
 from torch import nn
 
 from kairots.initializers.base import Policy
+from kairots.models.base import renamed
 
 
 class Pretrained(Policy):
@@ -182,6 +183,7 @@ class Pretrained(Policy):
             map_location="cpu",
             weights_only=True,
         )
+        state = renamed(model_type=type(model), state=state)
         own_state = model.state_dict()
         loaded = {
             name: value

@@ -2,7 +2,7 @@
 `client_model` is set per client group.
 The server may share another model, or parts of one.
 
-Partial training (submodels), mutual learning and distillation are its branches.
+Its branches are partial training (`PartialTraining`: one server model split into parts), mutual learning and distillation.
 A leaf that trains a `client_model` declares `CLIENT_MODEL`."""
 
 from torch import Tensor

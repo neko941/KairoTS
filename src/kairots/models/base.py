@@ -2,6 +2,7 @@
 
 Diffusion settings carry method-specific profile overrides."""
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,6 +18,21 @@ HEAD_METHODS = {
     "control": "Control",
     "generation": "Generation",
 }
+
+
+def renamed(*, model_type: Any, state: dict[str, Any]) -> dict[str, Any]:
+    """A checkpoint of an earlier version under the model's current parameter names.
+
+    `RENAMED` lists (pattern, replacement) pairs applied in order to every key; see conventions.md, Layer names."""
+    pairs = getattr(model_type, "RENAMED", ())
+    if not pairs:
+        return state
+    migrated = {}
+    for key, value in state.items():
+        for pattern, replacement in pairs:
+            key = re.sub(pattern, replacement, key)
+        migrated[key] = value
+    return migrated
 
 
 class Model(nn.Module):
