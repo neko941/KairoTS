@@ -907,7 +907,7 @@ One example is `unseen_generalization_test_pooled_mse`.
 ## Client groups and cohorts
 
 `groups` lists client groups.
-Each group can override the experiment's `data` components and `client_model`.
+Each group can override the experiment's `data` components, `model` fields and `client_model`.
 Each group also keeps `clients`, the partition client IDs; an empty list means all clients.
 A group component with the base component's name, or no name, overrides its fields.
 A different name replaces it with its own defaults.
@@ -917,6 +917,8 @@ The manifest keeps each client's `partition_client_id`.
 The server model (`model`) is resolved on each group's data.
 It must have the same parameter shapes in every group.
 A model with per-channel weights therefore fails across groups with different channel counts.
+A strategy with `SERVER_SCORED = False` (PiXTime) has no complete server model.
+Only the parameters it sends must agree, and clients are scored with their own models only.
 `client_model` is the model a client trains and is scored with when a `CLIENT_MODEL` strategy shares another model.
 
 Clients whose scoring models have the same parameter names and shapes form a cohort.
@@ -1608,3 +1610,17 @@ The variant repositories add a final encoder LayerNorm, which these models prese
 The iInformer model uses the author's factor default of one.
 The iReformer model matches the author's bucket size four, four hashes and noncausal attention.
 It uses MIT-licensed attention code from `reformer-pytorch` 1.4.4 at `models/iReformer.py`.
+
+## PiXTime source notes
+
+PiXTime (arXiv:2601.05613v2) has local modules (Patch Embedding, VELinear, Projection Head).
+Its shared modules sit under `shared.` (VE Table, Auxiliary Encoder, Target Decoder).
+The `PiXTime` strategy sends only the shared modules, so nodes may differ in look-back, horizon, patch length and auxiliary channels through client groups.
+Each node draws its local modules from `runtime.seed + client_id` (`Strategy.initial_client_state`).
+The VE Table is pre-allocated with `table_size` rows (official 900) and `categories` names its rows, so a node's auxiliary channel finds its category by name.
+A channel outside `categories` trains a temporary node-local embedding instead of growing the shared table, which keeps the shared shapes fixed.
+`DealtWindows` gives every client the whole series and deals its train windows, as the official `fl/partitioner.py` does.
+The scaler fits the whole train period, and every client is tested on the full test period.
+`source.every` keeps every n-th step, for the coarse (`syn`) nodes of Table 4.
+The official code tests after the last epoch, so the reproduce configs set `evaluation.interval` to the round count.
+The official repository has no federated driver; the federated configs assume 10 rounds and no learning-rate decay.

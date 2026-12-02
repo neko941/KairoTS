@@ -30,11 +30,13 @@ The clash never resolves silently by method order.
 | Member | Purpose |
 |---|---|
 | `Config` | subclass the family's `Config`; set `name` |
+| `SERVER_SCORED = False` | no complete server model: skip generalization scores and the group shape check (`PiXTime`) |
 | `SOURCE_RUN = True` | resolve an optional source training run, require a complete compatible checkpoint, and score with a `cross_` prefix (`ZeroShot`) |
 | `setup(*, experiment)` | server-side preparation before round 0 (default nothing; `FedTREND` keeps the model config and window lengths for its synthetic data) |
 | `select_clients(*, client_ids, current_iteration, seed)` | family default: seeded `join_ratio` sample |
 | `build_downlink(*, global_params, client_id) -> Message` | what a client receives |
 | `initial_state(*, global_params) -> ClientState` | client state before round 0 |
+| `initial_client_state(*, global_params, client_id, experiment) -> ClientState` | one client's state before round 0, with its group's experiment (default: `initial_state`; `PiXTime`: the node's own local modules) |
 | `client_parameters(*, global_params, state) -> dict[str, Tensor]` | parameters a client is evaluated with |
 | `personal_model(*, model, experiment) -> nn.Module` | the module personalization scores, built once from the client model and filled by `client_parameters` (default: the model; `MoEFL`: its gated mixture) |
 | `split_state(*, parameters) -> (uplink, kept)` | parameters sent and kept after training |

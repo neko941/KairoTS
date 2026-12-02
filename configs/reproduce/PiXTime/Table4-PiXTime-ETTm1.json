@@ -1,0 +1,112 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2601.05613v2",
+    "code": "https://github.com/WearTheClo/PiXTime/tree/564c6464c31f83076c8f811a81f3a85a6db45dea"
+  },
+  "task": {
+    "name": "Forecasting",
+    "target_channels": [
+      "OT"
+    ]
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTm1",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "DealtWindows",
+      "num_clients": 8
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 96,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        34560,
+        46080,
+        57600
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": false
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "PiXTime",
+    "patch_length": 16,
+    "encoder_layers": 1,
+    "decoder_layers": 1,
+    "attention_heads": 8,
+    "dropout": 0.1
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 5,
+    "learning_rate": 0.0001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "PiXTime",
+    "iterations": 10,
+    "join_ratio": 0.5
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "interval": 10,
+    "patience": 0,
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 47
+  },
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ],
+    "model.d_model": [
+      128,
+      128,
+      64,
+      64
+    ],
+    "model.d_ff": [
+      512,
+      512,
+      256,
+      256
+    ],
+    "model.decoder_feedforward": [
+      512,
+      512,
+      256,
+      256
+    ]
+  }
+}

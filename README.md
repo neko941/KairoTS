@@ -82,7 +82,7 @@ Each category links to its page in the [documentation](https://neko941.github.io
 |---|---|---|
 | [`adaptation`](https://neko941.github.io/KairoTS/reference/components/adaptation/index.html) | 1 | TENT |
 | [`augmentations`](https://neko941.github.io/KairoTS/reference/components/augmentations/index.html) | 14 | CutMix, EMixup, Hflip, Jitter, MagnitudeWarp, Mixup, Permutation, RandomPerturbations, Rotation, Scaling, TimeWarp, Vflip, WindowSlice, WindowWarp |
-| [`data/partitions`](https://neko941.github.io/KairoTS/reference/components/data/partitions/index.html) | 7 | ClassPerClient, Dirichlet, ExtendedDirichlet, IID, Pathological, PerFile, PerNode |
+| [`data/partitions`](https://neko941.github.io/KairoTS/reference/components/data/partitions/index.html) | 8 | ClassPerClient, DealtWindows, Dirichlet, ExtendedDirichlet, IID, Pathological, PerFile, PerNode |
 | [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 28 | Anomaly benchmarks, Competitions, Energy, Weather and air, Composition, Health, Finance, Traffic, Classification archives |
 | [`data/splits`](https://neko941.github.io/KairoTS/reference/components/data/splits/index.html) | 8 | CSDIFiveFold, CompleteWindowRatio, Grouped, HistoricalValidation, KFold, Predefined, TaskWindowRatio, TestFold |
 | [`data/stores`](https://neko941.github.io/KairoTS/reference/components/data/stores/index.html) | 1 | Parquet |
@@ -92,14 +92,14 @@ Each category links to its page in the [documentation](https://neko941.github.io
 | [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 | Average, Pretrained, Random, Rules |
 | [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 | Denoising, Estimator, Gradient, Reinforce, Stateless |
 | [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 38 | - |
-| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 27 | Linear, Transformer, Generative, Convolutional, Hybrid, Recurrent, Control, KAN, MLP, Spiking, Split, Tree |
+| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 34 | Transformer, Linear, Generative, Convolutional, Hybrid, MLP, Recurrent, Control, KAN, Spiking, Split, Tree |
 | [`optimizers`](https://neko941.github.io/KairoTS/reference/components/optimizers/index.html) | 3 | Adam, AdamW, SGD |
 | [`replay`](https://neko941.github.io/KairoTS/reference/components/replay/index.html) | 1 | Reservoir |
 | [`runtime/executors`](https://neko941.github.io/KairoTS/reference/components/runtime/executors/index.html) | 2 | Ray, Serial |
 | [`scalers`](https://neko941.github.io/KairoTS/reference/components/scalers/index.html) | 3 | Identity, MinMax, Standard |
 | [`schedulers`](https://neko941.github.io/KairoTS/reference/components/schedulers/index.html) | 7 | Constant, Cosine, Exponential, Halving, MultiStep, OneCycle, Plateau |
-| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 22 | Federated, Personalized, Decentralized, Centralized, Transfer, Split |
-| [`tasks`](https://neko941.github.io/KairoTS/reference/components/tasks/index.html) | 11 | Forecasting, Imputation, Classification, Control, Detection, Generation |
+| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 23 | Federated, Personalized, Decentralized, Centralized, Transfer, Split |
+| [`tasks`](https://neko941.github.io/KairoTS/reference/components/tasks/index.html) | 12 | Forecasting, Imputation, Classification, Control, Detection, Generation |
 | [`topologies`](https://neko941.github.io/KairoTS/reference/components/topologies/index.html) | 2 | FullyConnected, Ring |
 | [`training`](https://neko941.github.io/KairoTS/reference/components/training/index.html) | 4 | ClassIncremental, Offline, Online, TimeSegments |
 
@@ -143,7 +143,7 @@ Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.
     title = {KairoTS: A modular federated time-series learning framework},
     author = {Khoa Nguyen},
     year = {2026},
-    version = {0.2.0},
+    version = {0.3.0},
     url = {https://github.com/neko941/KairoTS},
 }
 ```

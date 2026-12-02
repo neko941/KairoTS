@@ -55,8 +55,8 @@ class Experiment:
     # clients own the shared model.
     training: Any = None
     client_model: Any = None
-    # Client groups, each with its own data and client model over this experiment's
-    # other settings; clients are numbered in group
+    # Client groups, each with its own data, model fields and client model over this
+    # experiment's other settings; clients are numbered in group
     # order. Empty: every client belongs to this experiment.
     groups: tuple[Experiment, ...] = ()
     # Partition client ids a group keeps;
@@ -199,6 +199,15 @@ class Experiment:
             "input_channels": len(data.source.input_channels),
             "output_channels": len(getattr(task, "target_channels", ()))
             or len(data.source.input_channels),
+            # Input channel names in model order: targets, then the other channels.
+            "channel_names": (
+                *getattr(task, "target_channels", ()),
+                *(
+                    name
+                    for name in data.source.input_channels
+                    if name not in getattr(task, "target_channels", ())
+                ),
+            ),
             "calendar_channels": len(getattr(task, "calendar", ())),
             "num_classes": getattr(data.source, "num_classes", None),
             "head": task_type.HEAD,
@@ -540,28 +549,36 @@ def _named(*, component: type, names: tuple[str, ...]) -> bool:
     return any(cls.__name__ in names for cls in component.__mro__)
 
 
+def _merged(*, current: Any, component: dict[str, Any]) -> dict[str, Any]:
+    """A component with the current one's name (or none) overrides its fields; another name replaces it."""
+    if isinstance(current, dict) and component.get(
+        "name", current.get("name")
+    ) == current.get("name"):
+        return {**current, **component}
+    return component
+
+
 def _group_values(*, base: dict[str, Any], group: Any) -> dict[str, Any]:
-    """The base values with one group's `data` components, `client_model` and `clients`.
+    """The base values with one group's `data` components, `model`, `client_model` and `clients`.
 
     A group component with the base's name (or none) overrides its fields.
     Another name replaces it, as a `--namespace.name` override does."""
     if not isinstance(group, dict) or group.keys() - {
         "data",
+        "model",
         "client_model",
         "clients",
     }:
-        raise TypeError("a group is an object with only data, client_model, clients")
+        raise TypeError(
+            "a group is an object with only data, model, client_model, clients"
+        )
     values = {key: value for key, value in base.items() if key != "groups"}
     data = dict(values.get("data", {}))
     for key, component in group.get("data", {}).items():
-        current = data.get(key)
-        if isinstance(current, dict) and component.get(
-            "name", current.get("name")
-        ) == current.get("name"):
-            data[key] = {**current, **component}
-        else:
-            data[key] = component
+        data[key] = _merged(current=data.get(key), component=component)
     values["data"] = data
+    if "model" in group:
+        values["model"] = _merged(current=values.get("model"), component=group["model"])
     for key in ("client_model", "clients"):
         if key in group:
             values[key] = group[key]

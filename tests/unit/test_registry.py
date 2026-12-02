@@ -34,6 +34,7 @@ def test_category_import_returns_class() -> None:
 
     assert isinstance(Linear, type)
     assert kairots.registry.names(category="models") == (
+        "Autoformer",
         "CNN3DTransformer",
         "CSDI",
         "CfC",
@@ -47,6 +48,10 @@ def test_category_import_returns_class() -> None:
         "Linear",
         "NLinear",
         "Naive",
+        "OLS",
+        "OLSIN",
+        "PatchTST",
+        "PiXTime",
         "Policy",
         "STASNN",
         "SearchCast",
@@ -54,7 +59,9 @@ def test_category_import_returns_class() -> None:
         "TiDE",
         "TimeGrad",
         "TimeKAN",
+        "TimeMixer",
         "TimesNet",
+        "Transformer",
         "XGBoost",
         "iFlashformer",
         "iFlowformer",

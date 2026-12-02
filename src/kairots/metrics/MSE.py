@@ -17,6 +17,7 @@ class MSE:
         "Forecasting",
         "Imputation",
         "MaskedImputation",
+        "MaskedPatches",
         "AnomalyDetection",
         "Generation",
     )

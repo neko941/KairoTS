@@ -550,10 +550,15 @@ def _execute(
                 scoring_models[group, "personalization"] = strategy.personal_model(
                     model=scoring_models[group, "personalization"], experiment=member
                 )
+        # A strategy without a complete server model (PiXTime) scores only client
+        # models, which may differ in shape between groups.
+        server_scored = info(category="strategies", name=experiment.strategy.name).get(
+            "SERVER_SCORED", True
+        )
         for group in range(len(members)):
-            if _shapes(module=scoring_models[group, "generalization"]) != _shapes(
-                module=model
-            ):
+            if server_scored and _shapes(
+                module=scoring_models[group, "generalization"]
+            ) != _shapes(module=model):
                 raise ValueError(
                     f"group {group}'s server model has other parameter shapes than "
                     "the global model (it depends on the group's channels or "
@@ -590,8 +595,10 @@ def _execute(
             num_clients=max(client_id for client_id, _, _ in clients) + 1
         )
         for client_id, _, _ in clients:
-            state_store.clients[client_id] = strategy.initial_state(
-                global_params=global_params
+            state_store.clients[client_id] = strategy.initial_client_state(
+                global_params=global_params,
+                client_id=client_id,
+                experiment=members[group_of[client_id]],
             )
         evaluator = evaluation_type(
             config=experiment.evaluation,
@@ -661,7 +668,11 @@ def _execute(
                 output_length=output_length,
                 generator=torch.Generator(),
             )
-            statistics = model_statistics(model=model, batch_x=sample_x)
+            # Group 0's model reads group 0's batch; it has the global model's shapes
+            # unless the strategy has no server model (PiXTime).
+            statistics = model_statistics(
+                model=scoring_models[0, "generalization"], batch_x=sample_x
+            )
         first_iteration = 0
         if resume:
             saved = torch.load(resume_path, weights_only=False)
@@ -797,6 +808,8 @@ def _execute(
             scorings = {"generalization": [global_params] * len(parameters)}
             if kept:
                 scorings["personalization"] = parameters
+                if not server_scored:
+                    del scorings["generalization"]
                 if regime is not None:
                     scorings["client_generalization"] = parameters
             evaluation_started = time.perf_counter()

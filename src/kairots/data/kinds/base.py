@@ -23,6 +23,9 @@ class Source:
         batch_size: int = 32
         # Season length in steps: the naive lag MASE scales by (TSLib frequency_map).
         seasonality: int = 1
+        # Keep every `every`-th step of each series from its first (interval
+        # resampling to a coarser granularity); 1 keeps all.
+        every: int = 1
 
     name: str
     input_channels: tuple[str, ...]

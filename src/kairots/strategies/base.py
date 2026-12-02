@@ -16,6 +16,7 @@ HOOKS = (
     "select_clients",
     "build_downlink",
     "initial_state",
+    "initial_client_state",
     "client_parameters",
     "personal_model",
     "split_state",
@@ -115,6 +116,14 @@ class Strategy:
     def initial_state(self, *, global_params: dict[str, Tensor]) -> ClientState:
         """Each client's state before the first round (empty by default)."""
         return ClientState()
+
+    def initial_client_state(
+        self, *, global_params: dict[str, Tensor], client_id: int, experiment: Any
+    ) -> ClientState:
+        """One client's state before the first round; `experiment` is its group's.
+        A strategy whose clients start with parameters of their own (PiXTime's local modules) draws them here.
+        Default: `initial_state`."""
+        return self.initial_state(global_params=global_params)
 
     def client_parameters(
         self, *, global_params: dict[str, Tensor], state: ClientState

@@ -10,7 +10,7 @@ from dataclasses import asdict
 from itertools import product
 from math import prod
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args, get_type_hints
 
 from kairots._catalog import write as write_catalog
 from kairots._docs import check_docs
@@ -28,7 +28,14 @@ from kairots.registry import catalog, categories, get
 from kairots.runtime.orchestrator import run
 
 
-def _parse_value(*, raw: str, current: Any) -> Any:
+def _parse_value(*, raw: str, current: Any, annotation: Any = None) -> Any:
+    # An optional field (`int | None = None`) takes null, else parses as its type.
+    if raw.casefold() in {"null", "none"} and type(None) in get_args(annotation):
+        return None
+    if current is None:
+        kinds = [kind for kind in get_args(annotation) if kind is not type(None)]
+        if len(kinds) == 1 and kinds[0] in (bool, int, float):
+            current = kinds[0]()
     if isinstance(current, bool):
         return raw.casefold() in {"1", "true", "yes", "on"}
     if isinstance(current, int) and not isinstance(current, bool):
@@ -322,7 +329,16 @@ def _overlay(*, values: dict[str, Any], arguments: list[str]) -> Experiment:
                     )
                 current = current[part]
                 parent = parent.setdefault(part, {})
-            value = _parse_value(raw=raw, current=current.get(parts[-1], raw))
+            hints = (
+                get_type_hints(component.Config)
+                if len(parts) == len(namespace_parts) + 1
+                else {}
+            )
+            value = _parse_value(
+                raw=raw,
+                current=current.get(parts[-1], raw),
+                annotation=hints.get(parts[-1]),
+            )
             parent[parts[-1]] = value
     return Experiment.from_dict(values=values)
 

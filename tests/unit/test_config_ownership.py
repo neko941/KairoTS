@@ -80,6 +80,39 @@ _REVIEWED_HOMES = {
             "epochs between learning rate reductions"
         ),
     },
+    "activation": {
+        "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
+            "encoder feedforward activation"
+        ),
+        "kairots.models.PiXTime.PiXTime.Config": (
+            "encoder and decoder feedforward activation"
+        ),
+        "kairots.models.PatchTST.PatchTST.Config": "encoder feedforward activation",
+        "kairots.models.Transformer.Transformer.Config": "encoder and decoder feedforward activation",
+        "kairots.models.Autoformer.Autoformer.Config": "encoder and decoder feedforward activation",
+    },
+    "attention_heads": {
+        "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
+            "variate attention heads"
+        ),
+        "kairots.models.PiXTime.PiXTime.Config": "encoder and decoder attention heads",
+        "kairots.models.PatchTST.PatchTST.Config": "patch attention heads",
+        "kairots.models.Transformer.Transformer.Config": "encoder and decoder attention heads",
+        "kairots.models.Autoformer.Autoformer.Config": "Auto-Correlation heads",
+    },
+    "decoder_layers": {
+        "kairots.models.PiXTime.PiXTime.Config": "Target Decoder layers",
+        "kairots.models.TiDE.TiDE.Config": "dense decoder layers",
+        "kairots.models.Transformer.Transformer.Config": "decoder layers",
+        "kairots.models.Autoformer.Autoformer.Config": "decomposition decoder layers",
+    },
+    "use_normalization": {
+        "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
+            "per-window input normalization"
+        ),
+        "kairots.models.PiXTime.PiXTime.Config": "per-window input normalization",
+        "kairots.models.TimeMixer.TimeMixer.Config": "per-scale input normalization",
+    },
     "gamma": {
         "kairots.evaluation.ACI.ACI.Config": "step size for adaptive miscoverage",
         "kairots.strategies.FedRidge.FedRidge.Config": "ridge penalty",
@@ -111,6 +144,7 @@ _REVIEWED_HOMES = {
         "kairots.runtime.executors.base.Executor.Config": "job/model seed stream",
         "kairots.tasks.Generation.Generation.Config": "synthesis evaluation RNG",
         "kairots.tasks.Imputation.Imputation.Config": "artificial missingness RNG",
+        "kairots.tasks.MaskedPatches.MaskedPatches.Config": "scoring patch-mask RNG",
     },
     "alpha": {
         "kairots.data.partitions._labeled.Concentrated.Config": (
@@ -135,6 +169,9 @@ _REVIEWED_HOMES = {
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
         ),
+        "kairots.layers.LeastSquares.LeastSquares.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.tasks.Forecasting.Forecasting.Config": "channel-role selection",
         "kairots.tasks.ProbabilisticImputation.ProbabilisticImputation.Config": (
             "value/mask channel split"
@@ -145,6 +182,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "model width filled and checked from data/task",
     },
     "input_length": {
+        "kairots.layers.LeastSquares.LeastSquares.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.data.kinds.Panel.Panel.Config": "official panel sequence length",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
@@ -156,6 +196,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "model history dimension derived from data/task",
     },
     "output_length": {
+        "kairots.layers.LeastSquares.LeastSquares.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.data.splits.base.Window.Config": "forecast target window",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
@@ -182,6 +225,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "conditioning pattern derived and checked from task",
     },
     "head": {
+        "kairots.layers.LeastSquares.LeastSquares.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model head dispatch"
         ),
@@ -200,6 +246,7 @@ _REVIEWED_HOMES = {
         ),
         "kairots.models.*": "derived from calendar selection",
     },
+    "channel_names": {"kairots.models.*": "derived from source and target channels"},
     "moving_average_kernel": {
         "kairots.models.DLinear.DLinear.Config": "public decomposition setting",
     },
@@ -208,6 +255,38 @@ _REVIEWED_HOMES = {
         "kairots.models.Linear.Linear.Config": "public channel-sharing choice",
         "kairots.models.NLinear.NLinear.Config": "public channel-sharing choice",
         "kairots.models.FITS.FITS.Config": "public channel-sharing choice",
+        "kairots.layers.LeastSquares.LeastSquares.Config": "public channel-sharing choice",
+        "kairots.models.PatchTST.PatchTST.Config": "public channel-sharing choice",
+    },
+    "normalization": {
+        "kairots.data.sources.PhysioNet2012.PhysioNet2012.Config": (
+            "released feature normalization"
+        ),
+        "kairots.models.OLSIN.OLSIN.Config": "per-window input normalization",
+    },
+    "patch_length": {
+        "kairots.models.PiXTime.PiXTime.Config": "time-series patch length",
+        "kairots.models.PatchTST.PatchTST.Config": "time-series patch length",
+        "kairots.tasks.MaskedPatches.MaskedPatches.Config": "masked patch length",
+    },
+    "stride": {
+        "kairots.data.splits.CompleteWindowRatio.CompleteWindowRatio.Config": (
+            "steps between window starts"
+        ),
+        "kairots.models.PatchTST.PatchTST.Config": "steps between patch starts",
+        "kairots.tasks.MaskedPatches.MaskedPatches.Config": "steps between masked patch starts",
+    },
+    "frozen": {
+        "kairots.strategies.Centralized.Centralized.Config": "parameter patterns kept fixed (linear probing)",
+        "kairots.strategies.Transfer.Transfer.Config": "parameter patterns kept fixed on the target",
+    },
+    "mask_ratio": {
+        "kairots.tasks.Imputation.Imputation.Config": "share of observed values hidden",
+        "kairots.tasks.MaskedPatches.MaskedPatches.Config": "share of patches hidden",
+    },
+    "revin": {
+        "kairots.models.PatchTST.PatchTST.Config": "instance normalization undone on the forecast",
+        "kairots.tasks.MaskedPatches.MaskedPatches.Config": "instance normalization of the pre-training window",
     },
     "d_model": {
         "kairots.models.base.EmbeddingDimensions.Config": "public embedding dimension",
@@ -276,6 +355,28 @@ _REVIEWED_HOMES = {
         "kairots.augmentations.TimeWarp.TimeWarp.Config": (
             "time interpolation control points"
         ),
+    },
+    "calendar_embedding": {
+        "kairots.models.Transformer.Transformer.Config": "calendar mark embedding",
+        "kairots.models.Autoformer.Autoformer.Config": "calendar mark embedding",
+        "kairots.models.TimeMixer.TimeMixer.Config": "calendar mark embedding",
+    },
+    "down_sampling_layers": {
+        "kairots.models.TimeKAN.TimeKAN.Config": "coarser input scales",
+        "kairots.models.TimeMixer.TimeMixer.Config": "coarser input scales",
+    },
+    "down_sampling_window": {
+        "kairots.models.TimeKAN.TimeKAN.Config": "pooling window between scales",
+        "kairots.models.TimeMixer.TimeMixer.Config": "pooling window between scales",
+    },
+    "label_length": {
+        "kairots.models.Informer.Informer.Config": "known history steps fed to the decoder",
+        "kairots.models.Transformer.Transformer.Config": "known history steps fed to the decoder",
+        "kairots.models.Autoformer.Autoformer.Config": "known history steps fed to the decoder",
+    },
+    "moving_average": {
+        "kairots.models.Autoformer.Autoformer.Config": "series decomposition kernel",
+        "kairots.models.TimeMixer.TimeMixer.Config": "series decomposition kernel",
     },
 }
 

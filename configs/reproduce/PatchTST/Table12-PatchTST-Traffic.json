@@ -1,0 +1,138 @@
+{
+  "reproduces": {
+    "paper": "ICLR 2023, arXiv:2211.14730v2",
+    "code": "https://github.com/yuqinie98/PatchTST/tree/204c21efe0b39603ad6e2ca640ef5896646ab1a9"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "Traffic",
+      "batch_size": 64
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 512,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        12280,
+        14036,
+        17544
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "PatchTST",
+    "encoder_layers": 3,
+    "d_model": 128,
+    "d_ff": 512,
+    "attention_heads": 16,
+    "dropout": 0.2,
+    "head_dropout": 0.2,
+    "patch_length": 12,
+    "stride": 12,
+    "padding_patch": "trim_start",
+    "residual_attention": false,
+    "activation": "relu",
+    "dropout_before_head": true
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 20,
+    "frozen": [
+      "backbone.projection*",
+      "backbone.positional",
+      "backbone.layers.*"
+    ]
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "patience": 30,
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2021
+  },
+  "scheduler": {
+    "name": "OneCycle",
+    "find_rate": true
+  },
+  "initialization": {
+    "name": "Pretrained",
+    "run_dir": "runs/PatchTST-Pretraining-Traffic/Traffic-Centralized-PatchTST",
+    "checkpoint": "best_val"
+  },
+  "sweep": [
+    {
+      "strategy.iterations": [
+        20,
+        30
+      ],
+      "strategy.frozen_rounds": [
+        null,
+        10
+      ],
+      "scheduler.cycle_lengths": [
+        [
+          1
+        ],
+        [
+          10,
+          20
+        ]
+      ],
+      "scheduler.cycle_scales": [
+        [
+          1.0
+        ],
+        [
+          1.0,
+          0.5
+        ]
+      ]
+    },
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ]
+    }
+  ]
+}

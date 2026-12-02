@@ -11,7 +11,7 @@ from torch import Tensor
 @dataclass(kw_only=True)
 class MAE:
     ROLES = ("loss", "metric")
-    TASKS = ("Forecasting", "Imputation", "MaskedImputation")
+    TASKS = ("Forecasting", "Imputation", "MaskedImputation", "MaskedPatches")
     NEEDS = ("point_prediction", "target")
     DIRECTION = "min"
 

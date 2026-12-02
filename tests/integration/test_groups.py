@@ -137,3 +137,48 @@ def test_group_holdouts_never_train(
     for row in result.rounds:
         assert not unseen.intersection(row["selected_clients"])
         assert "unseen_generalization_test_pooled_mse" in row
+
+
+def test_pixtime_shares_modules_across_granularities_and_variables(
+    workspace_tmp_path: Path,
+) -> None:
+    raw = workspace_tmp_path / "raw"
+    write_ett_sources(path=raw)
+    values = _values(
+        raw=raw,
+        runs=workspace_tmp_path / "runs",
+        model={
+            "name": "PiXTime",
+            "patch_length": 4,
+            "d_model": 8,
+            "d_ff": 16,
+            "decoder_feedforward": 16,
+            "attention_heads": 2,
+            "categories": ["HUFL", "HULL", "MUFL", "MULL", "LUFL", "LULL"],
+        },
+    )
+    values["strategy"] = {"name": "PiXTime", "iterations": 2, "mu": 0.1}
+    values["task"] = {"name": "Forecasting", "target_channels": ["OT"]}
+    values["data"]["source"]["variant"] = "ETTh1"
+    values["data"]["partition"] = {"name": "DealtWindows", "num_clients": 2}
+    # A coarse node (every 2nd step, its own patch length) holding other variables.
+    values["groups"] = [
+        {},
+        {
+            "data": {
+                "source": {"every": 2, "input_channels": ["LULL", "HUFL", "OT"]},
+                "split": {"input_length": 4, "output_length": 2},
+            },
+            "model": {"patch_length": 2},
+        },
+    ]
+    result = run(experiment=Experiment.from_dict(values=values))
+    manifest = json.loads(
+        (Path(result.run_dir) / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert [entry["group"] for entry in manifest["clients"]] == [0, 0, 1, 1]
+    # No server model: clients are scored with their own, one cohort per granularity.
+    assert len(manifest["cohorts"]["personalization"]) == 2
+    last = result.rounds[-1]
+    assert "personalization_test_mean_client_mse" in last
+    assert not any(key.startswith("generalization_") for key in last)

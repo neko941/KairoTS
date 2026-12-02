@@ -390,6 +390,25 @@ class Worker:
                 ),
             )
         )
+        # A learning-rate finder (OneCycle `find_rate`) runs once, before a run's first step.
+        find = getattr(scheduler, "find", None)
+        if (
+            find is not None
+            and job.operation == "fit"
+            and not job.state.scheduler_state
+        ):
+            find(
+                model=model,
+                batches=batches,
+                train_step=lambda batch: learner.fit_epoch(
+                    model=model,
+                    optimizer=optimizer,
+                    batches=(batch,),
+                    device=device,
+                    loss_function=self.loss_function,
+                    regularizer=lambda: 0.0,
+                ),
+            )
         if (
             optimizer is not None
             and scheduler is not None

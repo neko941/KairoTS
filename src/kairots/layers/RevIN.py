@@ -3,6 +3,7 @@
 The learnable per-channel affine and detached scale are optional.
 TimeKAN enables both options, following its official implementation.
 Both iTransformer and TiDE omit the affine and keep gradients through the scale.
+`subtract_last` centers on the window's last step instead of its mean (PatchTST's official option).
 """
 
 from typing import Literal
@@ -19,11 +20,13 @@ class RevIN(nn.Module):
         epsilon: float = 1e-5,
         affine: bool = False,
         detach_scale: bool = False,
+        subtract_last: bool = False,
     ) -> None:
         super().__init__()
         self.input_channels = input_channels
         self.epsilon = epsilon
         self.detach_scale = detach_scale
+        self.subtract_last = subtract_last
         self.weight: nn.Parameter | None = None
         self.bias: nn.Parameter | None = None
         if affine:
@@ -42,11 +45,13 @@ class RevIN(nn.Module):
         if mode == "norm":
             if features.shape[-1] != self.input_channels:
                 raise ValueError("RevIN feature count does not match its configuration")
-            self.mean = features.mean(dim=1, keepdim=True).detach()
-            centered = features - self.mean
+            mean = features.mean(dim=1, keepdim=True).detach()
             stdev = torch.sqrt(
-                centered.var(dim=1, keepdim=True, unbiased=False) + self.epsilon
+                (features - mean).var(dim=1, keepdim=True, unbiased=False)
+                + self.epsilon
             )
+            self.mean = features[:, -1:].detach() if self.subtract_last else mean
+            centered = features - self.mean
             self.stdev = stdev.detach() if self.detach_scale else stdev
             normalized = centered / self.stdev
             if self.weight is not None and self.bias is not None:

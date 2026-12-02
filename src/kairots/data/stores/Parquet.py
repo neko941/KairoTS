@@ -212,6 +212,10 @@ class Parquet:
         (build / "clients").mkdir(parents=True)
         entries = []
         for client_id, name, frame in clients:
+            if data.source.every > 1:
+                if "sample" in frame.columns:
+                    raise ValueError("source.every resamples series, not samples")
+                frame = frame.gather_every(data.source.every)
             columns = [
                 pl.col(channel).cast(pl.Float32)
                 for channel in data.source.input_channels
@@ -254,6 +258,7 @@ class Parquet:
         channels = tuple(manifest["channel_order"])
         split_type = get(category="data/splits", name=data.split.name)
         split_policy = split_type(config=data.split)
+        partition_type = get(category="data/partitions", name=data.partition.name)
         scaler_type = get(category="scalers", name=data.scaler.name)
         frames = {
             entry["client_id"]: pl.read_parquet(
@@ -321,6 +326,13 @@ class Parquet:
             budget = getattr(data.split, "train_windows", 0)
             if budget:
                 splits["train"] = splits["train"][-budget:]
+            # The scaler fits the series' whole train period, also when a partition
+            # deals its train windows among clients holding the series.
+            fitting = splits["train"]
+            if hasattr(partition_type, "deal"):
+                splits["train"] = partition_type(config=data.partition).deal(
+                    windows=splits["train"], client_id=client_id
+                )
             counts = {name: len(splits[name]) for name in SPLITS}
             total = sum(counts.values())
             dates = frame.get_column("date").to_list()
@@ -360,7 +372,6 @@ class Parquet:
                 )
                 exclusions.append(client)
                 continue
-            fitting = splits["train"]
             train_start = 0
             if experiment.training is not None and info(
                 category="training", name=experiment.training.name

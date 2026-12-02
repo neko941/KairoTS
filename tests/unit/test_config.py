@@ -89,6 +89,26 @@ def test_channel_order_is_stable_across_hash_seeds() -> None:
     assert outputs[0] == outputs[1] == "HUFL,HULL,MUFL,MULL,LUFL,LULL,OT"
 
 
+def test_cli_override_of_an_optional_field_uses_its_declared_type(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({}), encoding="utf-8")
+    learner = overlay(
+        path=str(config), arguments=["--learner.batches_per_epoch", "3"]
+    ).learner
+    assert learner.batches_per_epoch == 3
+    config.write_text(
+        json.dumps({"learner": {"batches_per_epoch": 3}}), encoding="utf-8"
+    )
+    assert (
+        overlay(
+            path=str(config), arguments=["--learner.batches_per_epoch", "null"]
+        ).learner.batches_per_epoch
+        is None
+    )
+
+
 def test_cli_name_override_resolves_the_new_component_defaults(tmp_path: Path) -> None:
     config = tmp_path / "config.json"
     config.write_text(json.dumps({"strategy": {"name": "FedAvg"}}), encoding="utf-8")
@@ -186,7 +206,7 @@ def test_groups_override_data_and_resolve_their_own_model_shapes() -> None:
 
 
 def test_groups_and_client_model_are_checked() -> None:
-    with pytest.raises(TypeError, match="only data, client_model, clients"):
+    with pytest.raises(TypeError, match="only data, model, client_model, clients"):
         Experiment.from_dict(values={"groups": [{"strategy": {}}]})
     with pytest.raises(ValueError, match="CLIENT_MODEL"):
         Experiment.from_dict(values={"client_model": {"name": "DLinear"}})
