@@ -28,6 +28,8 @@ class Ray:
 
         def __post_init__(self) -> None:
             super().__post_init__()
+            if self.device == "multi_cuda":
+                raise ValueError("runtime.device='multi_cuda' requires Serial")
             if self.device == "cuda" and self.num_gpus == 0:
                 raise ValueError("Ray with runtime.device='cuda' needs num_gpus > 0")
             if self.device == "cpu" and self.num_gpus > 0:

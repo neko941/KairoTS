@@ -1,6 +1,15 @@
-"""Autoformer (Wu et al., NeurIPS 2021; arXiv:2106.13008): decomposition Transformer with Auto-Correlation.
+"""Decompose series and aggregate time delays using autocorrelation.
 
-Reference: thuml/Autoformer@51c7d416ae120b805fd5beef2f4ccf7de496a6ff, `models/Autoformer.py`, `layers/AutoCorrelation.py`, `layers/Autoformer_EncDec.py`.
+Title: Autoformer: Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting
+Authors: Wu et al.
+Venue: Conference on Neural Information Processing Systems, 2021
+DOI: none
+Preprint: arXiv:2106.13008v5
+Code: https://github.com/thuml/Autoformer/tree/51c7d416ae120b805fd5beef2f4ccf7de496a6ff
+ID: 100
+Family: Model > Transformer
+Tasks: Forecasting
+
 The paper is published, so the defaults follow it; the official code fills the widths, the calendar embedding and the aggregation details.
 
 - Series decomposition: a `moving_average`-step moving average (edges replicated) splits a series into seasonal and trend parts.
@@ -16,7 +25,8 @@ The paper is published, so the defaults follow it; the official code fills the w
   The seasonal output is normalized and projected linearly; the forecast is seasonal plus trend.
 
 Defaults are the reference's: d_model 512, d_ff 2048, 8 heads, 2 encoder and 1 decoder layers, moving average 25, dropout 0.05, GELU.
-The correlation factor defaults to 1; the scripts use 3."""
+The correlation factor defaults to 1; the scripts use 3.
+"""
 
 import math
 from dataclasses import dataclass

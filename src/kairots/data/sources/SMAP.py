@@ -1,6 +1,17 @@
-"""Soil Moisture Active Passive satellite telemetry (Hundman et al., KDD 2018), as TSLib's SMAP.
+"""Load labeled satellite telemetry for anomaly detection.
 
-TSLib's arrays join the 55 entities: 135,183 train and 427,617 test steps of 25 channels."""
+Title: Detecting Spacecraft Anomalies Using LSTMs and Nonparametric Dynamic Thresholding
+Authors: Hundman et al.
+Venue: ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2018
+DOI: none
+Preprint: arXiv:1802.04431v3
+Code: none
+ID: 5252
+Family: Data > Source
+Tasks: Anomaly detection
+
+TSLib's arrays join the 55 entities: 135,183 train and 427,617 test steps of 25 channels.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

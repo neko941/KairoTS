@@ -1,6 +1,15 @@
-"""Masked patch reconstruction, PatchTST's self-supervised pretext task (Nie et al., ICLR 2023, Sec. 3.2).
+"""Predict masked patches from the remaining time-series context.
 
-Reference: yuqinie98/PatchTST@204c21efe0b39603ad6e2ca640ef5896646ab1a9, `PatchTST_self_supervised` (`RevInCB`, `PatchMaskCB`, `random_masking`).
+Title: A Time Series is Worth 64 Words: Long-term Forecasting with Transformers
+Authors: Nie et al.
+Venue: International Conference on Learning Representations, 2023
+DOI: none
+Preprint: arXiv:2211.14730v2
+Code: https://github.com/yuqinie98/PatchTST/tree/204c21efe0b39603ad6e2ca640ef5896646ab1a9
+ID: 242
+Family: Task > Self-supervised learning
+Tasks: Forecasting
+
 The split gives forecasting windows; only the input window is used.
 `prepare` follows the official pre-training callbacks:
 
@@ -14,7 +23,8 @@ The NaN-aware MSE is then the official loss: the squared error over masked patch
 The model's `patch_length` and `stride` must match the task's.
 
 Training masks continue the job's generator.
-Scoring masks restart from `seed` for every client and evaluation."""
+Scoring masks restart from `seed` for every client and evaluation.
+"""
 
 from dataclasses import dataclass
 

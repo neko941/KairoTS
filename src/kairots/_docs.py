@@ -21,6 +21,25 @@ _ABBREVIATIONS = re.compile(
 )
 _SENTENCE_END = re.compile(r"(?<!\d)[.!?](?:[\"'’”\)\]]*)\s+(?=[A-Z0-9`\"'“‘])")
 _URL_IN_LINE = re.compile(r"https?://\S+|www\.\S+")
+# A paper-based component's header, after its one-line description (contributing.md, Paper header).
+HEADER = (
+    "Title",
+    "Authors",
+    "Venue",
+    "DOI",
+    "Preprint",
+    "Code",
+    "ID",
+    "Family",
+    "Tasks",
+)
+_HEADER_LINE = re.compile(rf"^(?:{'|'.join(HEADER)}): \S")
+_PINNED_CODE = re.compile(r"https://[^\s]+/tree/[0-9a-f]{40}")
+_PAPER_CITATION = re.compile(
+    r"\barxiv(?::|\s)+\d{4}\.\d{4,5}(?:v\d+)?\b|arxiv\.org/abs/\d{4}\.\d{4,5}"
+    r"|\bdoi(?::|\.org/)\s*10\.\d{4,9}/|\bet al\.,?\s+\(?\d{4}\b",
+    re.IGNORECASE,
+)
 
 
 def _sentences(*, line: str) -> int:
@@ -49,6 +68,7 @@ def _exempt(*, line: str, in_code: bool) -> bool:
         or _HEADING.match(stripped) is not None
         or _STRUCTURE.match(stripped) is not None
         or _FIELD.match(stripped) is not None
+        or _HEADER_LINE.match(stripped) is not None
         or _LINK_REFERENCE.match(stripped) is not None
         or _URL.fullmatch(stripped) is not None
         or _IMAGE.fullmatch(stripped) is not None
@@ -142,6 +162,33 @@ def check_markdown(*, path: Path) -> list[str]:
     return errors
 
 
+def _header_errors(*, lines: list[str], path: Path) -> list[str]:
+    """Check paper metadata fields in the module docstring."""
+    if not any(line.startswith("Title:") for line in lines):
+        if _PAPER_CITATION.search("\n".join(lines)):
+            return [f"{path}:1: cited paper requires a module paper header"]
+        return []
+    block = []
+    for line in lines[2:]:
+        if not line:
+            break
+        if not _HEADER_LINE.match(line):
+            return [f"{path}:1: invalid paper header line: {line}"]
+        block.append(line.split(": ", 1))
+    if block == [["Title", "none"]]:
+        return []
+    names = [name for name, _ in block]
+    code = [value for name, value in block if name == "Code"]
+    expected: list[str] = list(HEADER)
+    code_index = expected.index("Code")
+    expected[code_index : code_index + 1] = ["Code"] * max(1, len(code))
+    if names != expected:
+        return [f"{path}:1: paper header fields must follow: {', '.join(HEADER)}"]
+    if code != ["none"] and any(not _PINNED_CODE.fullmatch(value) for value in code):
+        return [f"{path}:1: each Code field must link to a pinned commit"]
+    return []
+
+
 def check_python(*, path: Path) -> list[str]:
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(path))
@@ -167,6 +214,8 @@ def check_python(*, path: Path) -> list[str]:
                         f"{path}:{line_number}: module summary must be followed "
                         "by a blank line"
                     )
+        if isinstance(node, ast.Module):
+            errors.extend(_header_errors(lines=lines, path=path))
         errors.extend(_prose_errors(lines=lines, path=path, first_line=line_number))
         errors.extend(_section_order(lines=lines, path=path, first_line=line_number))
     return errors

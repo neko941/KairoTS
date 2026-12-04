@@ -1,4 +1,14 @@
-"""iFlashformer: the FlashAttention iTransformer variant in Liu et al. (2024).
+"""Apply FlashAttention over variate tokens for forecasting.
+
+Title: iTransformer: Inverted Transformers Are Effective for Time Series Forecasting
+Authors: Liu et al.
+Venue: International Conference on Learning Representations, 2024
+DOI: none
+Preprint: arXiv:2310.06625v4
+Code: https://github.com/thuml/iTransformer/tree/c2426e68ca13f74aaec08045c5c724d8ad328124
+ID: 4791
+Family: Model > Transformer
+Tasks: Forecasting
 
 It inverts Flashformer attention over variate tokens for forecasting.
 Liu et al., iTransformer (arXiv:2310.06625), Section 5, framework generality.
@@ -8,7 +18,8 @@ The author's FlashAttention routine hardcodes CUDA and does not apply its declar
 KairoTS uses PyTorch SDPA with zero attention-probability dropout (`layers/FlashAttention.py`).
 This keeps exact full-attention semantics and lets supported backends select FlashAttention.
 The paper's core iTransformer algorithm omits a final encoder LayerNorm.
-The pinned variant applies one (`_encoder_norm`), and KairoTS keeps it."""
+The pinned variant applies one (`_encoder_norm`), and KairoTS keeps it.
+"""
 
 from dataclasses import dataclass
 

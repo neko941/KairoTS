@@ -94,7 +94,12 @@
     "metrics": {
       "validation": [],
       "test": [
-        "BinaryCrossEntropy"
+        "AUROC",
+        "Accuracy",
+        "MacroF1",
+        "Precision",
+        "Recall",
+        "Specificity"
       ]
     }
   },

@@ -1,4 +1,15 @@
-"""Hourly GP-Copula Electricity release used by TimeGrad's paper experiment."""
+"""Load hourly electricity consumption from the forecasting benchmark release.
+
+Title: High-dimensional multivariate forecasting with low-rank Gaussian Copula Processes
+Authors: Salinas et al.
+Venue: Conference on Neural Information Processing Systems, 2019
+DOI: none
+Preprint: arXiv:1910.03002v2
+Code: none
+ID: 5191
+Family: Data > Source
+Tasks: Forecasting
+"""
 
 import hashlib
 import json

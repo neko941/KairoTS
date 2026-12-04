@@ -85,6 +85,7 @@ def main() -> int:
                 + (["--seed", str(seeds[0])] if seeds else [])
                 for run in names or [""]
             ]
+            rounds = "2" if values.get("strategy", {}).get("name") == "MoEFL" else "1"
             run_dir = ""
             for selection in selections:
                 label = " ".join([name, *selection[1:2]])
@@ -92,7 +93,8 @@ def main() -> int:
                 process = subprocess.run(
                     [sys.executable, "-m", "kairots", "--config", str(config)]
                     + selection
-                    + ["--strategy.iterations", "1", "--runtime.device", "cpu"]
+                    # MoEFL needs a FedAvg round before its mixture round.
+                    + ["--strategy.iterations", rounds, "--runtime.device", "cpu"]
                     + ["--runtime.runs_dir", runs_dir]
                     + ["--runtime.save_checkpoints", "true"]
                     + overrides,

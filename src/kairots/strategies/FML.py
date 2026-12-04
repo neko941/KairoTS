@@ -1,10 +1,21 @@
-"""Federated Mutual Learning (Shen et al. (2020)).
+"""Jointly train a private model and a shared model with mutual distillation.
+
+Title: Federated Mutual Learning
+Authors: Shen et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2006.16765v3
+Code: none
+ID: 940
+Family: Heterogeneous
+Tasks: Classification
 
 Each client trains a private classifier and the shared meme classifier together.
 Their supervised losses are mixed with KL distillation over class probabilities.
 The meme optimizer's per-parameter state restarts each round.
 It keeps its scheduled learning rate, which the persistent private optimizer copies.
-Clients are scored with their private model."""
+Clients are scored with their private model.
+"""
 
 from dataclasses import dataclass
 from typing import Any

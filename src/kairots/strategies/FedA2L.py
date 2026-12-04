@@ -1,5 +1,15 @@
 """Adaptive layer-wise learning rates for decentralized training.
 
+Title: FedA2L: Adaptive layer-wise learning rate adjustment in decentralized federated learning
+Authors: Vo et al.
+Venue: Future Generation Computer Systems, 2027
+DOI: 10.1016/j.future.2026.108743
+Preprint: arXiv:2608.09208v1
+Code: none
+ID: 3174
+Family: Decentralized
+Tasks: Classification
+
 .. rubric:: What
 
 FedA2L adapts each layer's learning rate from local weight divergence and gossip consensus.
@@ -19,7 +29,8 @@ See the [FedA2L paper](https://arxiv.org/abs/2608.09208).
 
 .. rubric:: Notes
 
-The strategy requires the Gradient learner and keeps per-client metric histories in local state."""
+The strategy requires the Gradient learner and keeps per-client metric histories in local state.
+"""
 
 from dataclasses import dataclass, replace
 from math import exp, log, sqrt, tanh

@@ -1,8 +1,18 @@
-"""TENT: fully test-time adaptation by entropy minimization (Wang et al., ICLR 2021).
+"""Adapt normalization parameters by minimizing prediction entropy on unlabeled batches.
+
+Title: TENT: FULLY TEST-TIME ADAPTATION BY ENTROPY MINIMIZATION
+Authors: Wang et al.
+Venue: International Conference on Learning Representations, 2021
+DOI: none
+Preprint: arXiv:2006.10726v3
+Code: https://github.com/DequanWang/tent/tree/e9e926a668d85244c66a6d5c006efbd2b82e83e8
+ID: 889107
+Family: Adaptation
+Tasks: Classification
 
 It adapts only the affine parameters of the model's normalization layers.
 It minimizes the mean Shannon entropy of class predictions on each unlabeled test batch.
-Reference: https://github.com/DequanWang/tent (`tent.py`)."""
+"""
 
 from dataclasses import dataclass
 

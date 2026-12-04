@@ -1,11 +1,22 @@
-"""Google (GOOGL) daily stock prices, 2004 to 2019, the `stock` set of TimeGAN (Yoon et al., 2019) and TSGBench.
+"""Load daily prices and volume for a single stock.
+
+Title: Time-series Generative Adversarial Networks
+Authors: Yoon et al.
+Venue: Conference on Neural Information Processing Systems, 2019
+DOI: none
+Preprint: none
+Code: none
+ID: none
+Family: Data > Source
+Tasks: Generation
 
 One series of 3,685 trading days with six channels (Open, High, Low, Close, Adj_Close, Volume).
 The CSV carries no dates, so the date is the trading-day index, in the file's (chronological) order.
 With `returns`, every channel is converted to its daily log return.
 That return is `log x[t] - log x[t - 1]`.
 The first day is dropped, leaving 3,684 steps.
-Stylized-fact metrics read this form."""
+Stylized-fact metrics read this form.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

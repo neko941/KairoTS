@@ -1,4 +1,15 @@
-"""SplitNN supports vertically partitioned forecasting.
+"""Train on vertically partitioned inputs by exchanging intermediate features.
+
+Title: Split learning for health: Distributed deep learning without sharing raw patient data
+Authors: Vepakomma et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:1812.00564v1
+Code: none
+ID: 7737
+Family: Model > Split
+Tasks: Classification
+
 It follows Vepakomma et al., "Split learning for health", arXiv:1812.00564, 2018.
 
 The input channels are owned by parties.
@@ -11,7 +22,8 @@ It also adds a linear map of its own target history.
 
 Input layout is from `tasks/Forecasting.py` with `target_channels`.
 It uses `[targets | past]` channels over `input_length + output_length` steps.
-Only history rows are read, so NaN horizon rows never reach a bottom model."""
+Only history rows are read, so NaN horizon rows never reach a bottom model.
+"""
 
 from dataclasses import dataclass
 

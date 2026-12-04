@@ -23,8 +23,11 @@ class Executor:
                 "auto",
                 "cpu",
                 "cuda",
+                "multi_cuda",
             ):
-                raise ValueError("runtime.device must be 'auto', 'cpu', or 'cuda'")
+                raise ValueError(
+                    "runtime.device must be 'auto', 'cpu', 'cuda', or 'multi_cuda'"
+                )
             if (
                 isinstance(self.num_workers, bool)
                 or not isinstance(self.num_workers, int)

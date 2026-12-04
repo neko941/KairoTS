@@ -1,7 +1,18 @@
-"""F1 after point adjustment (TSLib `utils/tools.adjustment`).
+"""Score anomaly predictions after crediting detected segments in full.
+
+Title: Towards a Rigorous Evaluation of Time-Series Anomaly Detection
+Authors: Kim et al.
+Venue: AAAI Conference on Artificial Intelligence, 2022
+DOI: none
+Preprint: none
+Code: none
+ID: none
+Family: Metric
+Tasks: Anomaly detection
 
 If any step of a labeled anomaly segment is predicted, the whole segment counts as detected.
-This inflates scores (Kim et al., AAAI 2022), so it is reported only under its own name, beside the point-wise `F1`."""
+This inflates scores (Kim et al., AAAI 2022), so it is reported only under its own name, beside the point-wise `F1`.
+"""
 
 from dataclasses import dataclass
 

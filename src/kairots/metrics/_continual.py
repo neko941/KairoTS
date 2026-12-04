@@ -1,8 +1,19 @@
-"""Forgetting, plasticity and final performance from a task-wise error matrix.
+"""Measure forecasting errors across sequential domains.
+
+Title: Benchmarking Catastrophic Forgetting Mitigation Methods in Federated Time Series Forecasting
+Authors: Hallak and Kem
+Venue: preprint
+DOI: none
+Preprint: arXiv:2510.21491v1
+Code: none
+ID: 2467
+Family: Metric
+Tasks: Forecasting
 
 `matrix[i][j]` is the model's error after task `i` on task `j`'s test windows.
 Lower is better.
-The error is defined for `j <= i`, as in Hallak and Kem (arXiv 2510.21491)."""
+The error is defined for `j <= i`, as in Hallak and Kem (arXiv 2510.21491).
+"""
 
 
 def forecasting_summary(*, matrix: list[list[float]]) -> dict[str, float]:

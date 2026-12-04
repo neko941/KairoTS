@@ -108,3 +108,30 @@ def test_complete_window_ratio_counts_month_starts_in_months() -> None:
     assert starts and all(start + 5 <= 10 or start >= 10 for start in starts)
     assert len(starts) <= 6 + 9
     assert any(start >= 10 for start in starts)
+
+
+def test_row_continuity_keeps_windows_across_a_date_gap() -> None:
+    frame = _frame(count=40, gap=15).with_columns(pl.col("date").cast(pl.Int64))
+    split = {
+        continuity: CompleteWindowRatio(
+            config=CompleteWindowRatio.Config(continuity=continuity)
+        ).split(
+            frame=frame,
+            input_length=5,
+            output_length=3,
+            offset_length=0,
+            ratios=(0.6, 0.0, 0.4),
+            channels=("v",),
+            lookback_crosses_boundary=True,
+            min_windows=1,
+        )
+        for continuity in ("dates", "rows")
+    }
+    starts = {
+        continuity: [start for start, _ in windows["train"] + windows["test"]]
+        for continuity, windows in split.items()
+    }
+    # Row 15 follows a missing date; windows holding rows 14 and 15 cross the gap.
+    assert not any(start <= 14 < start + 7 for start in starts["dates"])
+    assert any(start <= 14 < start + 7 for start in starts["rows"])
+    assert set(starts["dates"]) < set(starts["rows"])

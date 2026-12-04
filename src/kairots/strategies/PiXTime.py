@@ -1,4 +1,14 @@
-"""PiXTime's decoupled federated optimization (arXiv:2601.05613v2, Algorithm 1).
+"""Share selected forecasting modules while keeping node-specific projections local.
+
+Title: PiXTime: A Model for Federated Time Series Forecasting with Heterogeneous Data across Nodes
+Authors: Zhou et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2601.05613v2
+Code: https://github.com/WearTheClo/PiXTime/tree/564c6464c31f83076c8f811a81f3a85a6db45dea
+ID: 2456
+Family: Proximal, Heterogeneous
+Tasks: Forecasting
 
 The server keeps the shared modules (VE Table, Auxiliary Encoder, Target Decoder: the model's `shared.` parameters).
 Each node initializes its local modules (Patch Embedding, VELinear, Projection Head) from its own seed and never sends them.
@@ -9,7 +19,8 @@ The server averages the shared parts with weight `1/|S|` (Algorithm 1); `weighte
 `mu > 0` adds the FedProx term the paper uses for non-IID networks (mu 0.1), anchored on the round start of every parameter.
 
 Nodes may differ in lengths, patch length and auxiliary channels: client groups set them, since only the shared shapes must agree.
-There is no complete server model, so clients are scored only with their own (`personalization_*`)."""
+There is no complete server model, so clients are scored only with their own (`personalization_*`).
+"""
 
 from dataclasses import dataclass
 from typing import Any

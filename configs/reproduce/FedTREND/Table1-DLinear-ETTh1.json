@@ -39,10 +39,16 @@
       "stride": 4,
       "cut": "per_client",
       "lookback_crosses_boundary": false,
-      "min_windows": 1
+      "min_windows": 1,
+      "cut_rows": [
+        10080,
+        10080,
+        14400
+      ]
     },
     "scaler": {
-      "name": "Standard"
+      "name": "Standard",
+      "whole_series": true
     },
     "view": {
       "name": "Offline"
@@ -68,7 +74,7 @@
   "strategy": {
     "name": "FedTREND",
     "iterations": 80,
-    "reference": "paper"
+    "reference": "code"
   },
   "evaluation": {
     "name": "Frozen",

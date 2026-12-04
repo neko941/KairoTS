@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import pytest
 import torch
 from torch import nn
 
@@ -115,12 +114,13 @@ def test_heterofl_cuts_linear_feedforward_and_width_major_heads() -> None:
     )
 
 
-def test_heterofl_refuses_widths_that_split_heads_unevenly() -> None:
+def test_heterofl_keeps_at_least_one_position_per_head() -> None:
     strategy, config, _ = _heterofl(
         model="PatchTST", d_model=16, d_ff=32, attention_heads=4, encoder_layers=1
     )
-    with pytest.raises(ValueError, match="attention heads"):
-        strategy.submodel_config(config=config, rate=0.125)
+    small = strategy.submodel_config(config=config, rate=0.0625)
+    assert (small.d_model, small.d_ff) == (4, 2)
+    assert strategy.submodel_config(config=config, rate=0.5).d_model == 8
 
 
 def test_heterofl_scaler_divides_by_the_rate_in_training_only() -> None:
@@ -131,3 +131,86 @@ def test_heterofl_scaler_divides_by_the_rate_in_training_only() -> None:
     output = torch.ones(2)
     assert torch.equal(client.scaler(layer.train(), (), output), output * 4)
     assert torch.equal(client.scaler(layer.eval(), (), output), output)
+
+
+def test_heterofl_static_norm_takes_the_sample_weighted_client_statistics() -> None:
+    from kairots.runtime.contracts import ClientState, Message, Result
+    from kairots.strategies.Sliced import STATISTICS
+
+    strategy, _, global_params = _heterofl(
+        model="PatchTST", d_model=16, d_ff=32, attention_heads=4, encoder_layers=1
+    )
+    names = [
+        name
+        for name in global_params
+        if name.endswith((".running_mean", ".running_var"))
+    ]
+    assert names
+
+    def answer(value: float, samples: float) -> Result:
+        return Result(
+            operation_id=(0, 0, STATISTICS),
+            uplink=Message(
+                sender="client:0",
+                receiver="server",
+                tensors={
+                    name: torch.full_like(global_params[name], value) for name in names
+                },
+                scalars={"train_samples": samples},
+            ),
+            state=ClientState(),
+            metrics={},
+            train_samples=int(samples),
+        )
+
+    asked = []
+
+    def query(*, operation: str, tensors: dict) -> list:
+        asked.append(operation)
+        return [answer(1.0, 1.0), answer(4.0, 2.0)]
+
+    refreshed = strategy.refresh(global_params=global_params, query=query)
+    assert asked == [STATISTICS]
+    assert all(
+        torch.allclose(refreshed[name], torch.full_like(global_params[name], 3.0))
+        for name in names
+    )
+    strategy.config.static_norm = False
+    assert strategy.refresh(global_params=global_params, query=query) is global_params
+
+
+def test_heterofl_mask_zeroes_missing_logits_and_averages_rows_over_holders() -> None:
+    from kairots.runtime.contracts import Message
+    from kairots.strategies.HeteroFL import HeteroFL
+    from kairots.strategies.Sliced import _classifier
+
+    client = HeteroFL.Client(rate=1.0, scaled=(), labels=(0, 2))
+    logits = torch.ones(2, 3)
+    assert torch.equal(
+        client.masker(nn.Linear(1, 1).train(), (), logits),
+        torch.tensor([[1.0, 0.0, 1.0]] * 2),
+    )
+    strategy, config, global_params = _heterofl(
+        model="Transformer",
+        head="Classification",
+        num_classes=3,
+        d_model=16,
+        d_ff=32,
+        attention_heads=4,
+        encoder_layers=1,
+    )
+    weight, bias = _classifier(config=config)
+    strategy.rates = {0: 1.0, 1: 1.0}
+
+    def uplink(client_id: int, value: float, missing: int) -> Message:
+        tensors = {name: torch.full_like(v, value) for name, v in global_params.items()}
+        tensors[weight][missing] = float("nan")
+        tensors[bias][missing] = float("nan")
+        return Message(sender=f"client:{client_id}", receiver="server", tensors=tensors)
+
+    merged = strategy.aggregate(
+        uplinks=[uplink(0, 1.0, missing=1), uplink(1, 3.0, missing=2)],
+        global_params=global_params,
+    )
+    # Label 0: both clients; label 1: client 1 only; label 2: client 0 only.
+    assert torch.equal(merged[bias], torch.tensor([2.0, 3.0, 1.0]))

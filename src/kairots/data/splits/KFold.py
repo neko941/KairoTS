@@ -1,9 +1,20 @@
-"""GRU-D's k-fold cross-validation over the train fold (Che et al., 2018).
+"""Split the training fold into contiguous cross-validation folds.
+
+Title: Recurrent Neural Networks for Multivariate Time Series with Missing Values
+Authors: Che et al.
+Venue: Scientific Reports, 2018
+DOI: 10.1038/s41598-018-24271-9
+Preprint: none
+Code: none
+ID: none
+Family: Data > Split
+Tasks: Classification
 
 The official code cuts samples in order and without shuffling.
 It makes `folds` contiguous chunks (scikit-learn `KFold(shuffle=False)`).
 Fold `test_fold` tests on chunk `test_fold`, validates on the next chunk (wrapping) and trains on the rest.
-The test fold is unused, and each client is cut separately."""
+The test fold is unused, and each client is cut separately.
+"""
 
 from dataclasses import dataclass
 

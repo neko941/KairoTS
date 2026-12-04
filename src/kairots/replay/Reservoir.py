@@ -1,4 +1,16 @@
-"""Reservoir replay buffer (Vitter's Algorithm R).
+"""Retain a uniform sample of the windows seen so far for replay.
+
+Title: Random sampling with a reservoir
+Authors: Vitter
+Venue: ACM Transactions on Mathematical Software, 1985
+DOI: 10.1145/3147.3165
+Preprint: none
+Code: none
+ID: none
+Family: Replay
+Tasks: Sampling
+
+The buffer uses Algorithm R.
 It follows experience replay for continual learning (Chaudhry et al., 2019, "On Tiny Episodic Memories").
 
 The buffer holds at most `capacity` windows.

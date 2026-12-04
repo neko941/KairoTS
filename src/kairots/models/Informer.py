@@ -1,4 +1,14 @@
-"""Informer (Zhou et al., AAAI 2021, arXiv:2012.07436v3).
+"""Forecast long sequences with sparse attention and a shortened encoder sequence.
+
+Title: Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting
+Authors: Zhou et al.
+Venue: AAAI Conference on Artificial Intelligence, 2021
+DOI: none
+Preprint: arXiv:2012.07436v3
+Code: https://github.com/zhouhaoyi/Informer2020/tree/257967ed9cdef9b4139476d9cb7fdb3f41525e97
+ID: 69
+Family: Model > Transformer
+Tasks: Forecasting
 
 The paper's three-layer encoder and last-quarter one-layer replica feed two decoder layers.
 Learned calendar stamps accompany scalar convolution and the cited Transformer's window-local sinusoidal positions.
@@ -28,7 +38,8 @@ Projection, initialization, normalization and calendar-vocabulary details the pa
 Sparse query sampling stays stochastic at evaluation.
 Positions restart at zero in each window, use base 10,000 and alternate sine and cosine channels, as in the cited Transformer and the author code.
 TSLib's Informer differs: another encoder/decoder depth, ProbSparse cross-attention and a continuous calendar projection.
-The source choices are in docs/explanation/notes.md (Informer source choices)."""
+The source choices are in docs/explanation/notes.md (Informer source choices).
+"""
 
 from dataclasses import dataclass
 from typing import Any

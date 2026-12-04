@@ -1,4 +1,14 @@
-"""Weighted root mean squared scaled error over a hierarchy (Makridakis et al., 2022).
+"""Weight scaled forecast errors across a hierarchy.
+
+Title: M5 accuracy competition: Results, findings, and conclusions
+Authors: Makridakis et al.
+Venue: International Journal of Forecasting, 2022
+DOI: 10.1016/j.ijforecast.2021.11.013
+Preprint: none
+Code: none
+ID: 356698
+Family: Metric
+Tasks: Forecasting
 
 WRMSSE is the M5 Accuracy competition score.
 The source is "M5 accuracy competition: Results, findings, and conclusions".
@@ -7,7 +17,8 @@ Bottom-level forecasts and targets are summed into every series of a hierarchy.
 Each series' RMSSE divides its mean squared error by a scale fitted on its history.
 Each level's score is the weighted sum of its series' RMSSE.
 The final score is the mean over levels.
-A subclass supplies the hierarchy, weights and scales (`prepare_context`)."""
+A subclass supplies the hierarchy, weights and scales (`prepare_context`).
+"""
 
 from dataclasses import dataclass
 from typing import Any

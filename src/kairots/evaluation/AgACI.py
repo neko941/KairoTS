@@ -1,4 +1,14 @@
-"""Adaptive aggregation of ACI intervals (Zaffran et al., ICML 2022).
+"""Aggregate adaptive prediction intervals online.
+
+Title: Adaptive Conformal Predictions for Time Series
+Authors: Zaffran et al.
+Venue: International Conference on Machine Learning, 2022
+DOI: none
+Preprint: arXiv:2202.07282v2
+Code: https://github.com/mzaffran/AdaptiveConformalPredictionsTimeSeries/tree/131656fe4c25251bad745f52db3c2d7cb1c24bbb
+ID: 4959
+Family: Evaluation
+Tasks: Prediction intervals
 
 The evaluator follows Algorithm 1 with separate lower/upper BOA mixtures and the gradient trick.
 It requires one scalar response immediately after each prediction.

@@ -1,4 +1,14 @@
-"""FITS (Xu et al., ICLR 2024): forecasting by interpolating the complex spectrum of the input window.
+"""Forecast by interpolating the complex spectrum of the input window.
+
+Title: FITS: Modeling Time Series with $10k$ Parameters
+Authors: Xu et al.
+Venue: International Conference on Learning Representations, 2024
+DOI: none
+Preprint: arXiv:2307.03756v3
+Code: https://github.com/VEWOXIC/FITS/tree/d040bb015b6299da26d879b90dd19c80fb72c160
+ID: 339
+Family: Model > Linear
+Tasks: Forecasting, Anomaly detection
 
 Each window is normalized per instance (RIN), moved to the frequency domain with rFFT and cut by a low-pass filter.
 One complex linear layer maps the kept `cutoff_frequency` bins to `cutoff_frequency * (L + H) / L` bins.
@@ -17,7 +27,8 @@ Paper vs code:
   Its reported cells use it, so the configs run it as a `then` stage with `model.backcast` false.
 - `form` "complex" is the code's `FITS`: a complex `nn.Linear`, whose imaginary weight and bias start at zero (cast from a real initialization).
   `form` "real" is the code's `Real_FITS`: two real `nn.Linear` layers, both initialized, whose biases enter as real - imag and real + imag.
-  Both store the real and imaginary parts as separate parameters."""
+  Both store the real and imaginary parts as separate parameters.
+"""
 
 import math
 from dataclasses import dataclass

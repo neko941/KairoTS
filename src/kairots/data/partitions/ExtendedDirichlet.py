@@ -1,11 +1,22 @@
-"""Extended Dirichlet, Li and Lyu, NeurIPS2023, arXiv:2311.03154v3.
+"""Allocate labels across clients with optional coverage and balance constraints.
+
+Title: Convergence Analysis of Sequential Federated Learning on Heterogeneous Data
+Authors: Li and Lyu
+Venue: Conference on Neural Information Processing Systems, 2023
+DOI: none
+Preprint: arXiv:2311.03154v3
+Code: https://github.com/liyipeng00/convergence/tree/5972d5c0692c0f8600711e37630b73ba09efe306
+ID: 376
+Family: Data > Partition
+Tasks: Classification
 
 Omitted coverage, balancing, rounding, and minimum-size settings follow the liyipeng00/convergence revision.
 The pinned revision is 5972d5c0692c0f8600711e37630b73ba09efe306.
 See sim/data/partition.py:ExDirPartitioner.
 The minimum class coverage uses divisor5.
 Both rejection loops retain the author's stopping rules.
-Data rows are sorted by sample and step for the store; randomness uses an isolated default_rng(seed)."""
+Data rows are sorted by sample and step for the store; randomness uses an isolated default_rng(seed).
+"""
 
 from dataclasses import dataclass
 from typing import Any

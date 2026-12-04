@@ -1,4 +1,14 @@
-"""Reversible instance normalization (Kim et al., ICLR 2022), per window and channel.
+"""Normalize each window and restore its original scale after forecasting.
+
+Title: Reversible Instance Normalization for Accurate Time-Series Forecasting against Distribution Shift
+Authors: Kim et al.
+Venue: International Conference on Learning Representations, 2022
+DOI: none
+Preprint: none
+Code: none
+ID: none
+Family: Layer
+Tasks: Forecasting
 
 The learnable per-channel affine and detached scale are optional.
 TimeKAN enables both options, following its official implementation.

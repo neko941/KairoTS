@@ -19,8 +19,10 @@ flowchart TD
     Traditional --> Quantized
     Traditional --> Personalized
     Heterogeneous --> PartialTraining
-    PartialTraining --> Submodel
-    PartialTraining --> MaskedUpdate
+    PartialTraining --> Sliced
+    PartialTraining --> Masked
+    Quantized --> RealQuantized
+    Quantized --> FakeQuantized
 ```
 
 | Family | Inherits | Round shape |
@@ -30,16 +32,18 @@ flowchart TD
 | `Decentralized` | `Strategy` | every client keeps its own model and averages with its topology neighbours; no server (`DFedAvg`, `FedA2L`: adaptive layer-wise learning rates) |
 | `Heterogeneous` | `Traditional` | clients train different models, unweighted; the server shares another model or parts of one (`FML`) |
 | `PartialTraining` | `Heterogeneous` | the server splits one model into parts; each client trains and uploads its part, and the server averages each element over the clients holding it, unweighted |
-| `Submodel` | `PartialTraining` | each client trains a physically smaller model cut from the global one; downlink and uplink carry only it (`HeteroFL`: first positions; `FederatedDropout`: random positions each round) |
-| `MaskedUpdate` | `PartialTraining` | full forward, but each client trains and uploads only the parameter groups `trainable(*, client_id, groups)` returns (`FedPMT`) |
-| `Quantized` | `Traditional` | each client uploads its whole update through a lossy codec (`quantize`, `encoded_bytes`); the server adds the mean decoded update (`FedPAQ`, `QATFL`) |
+| `Sliced` | `PartialTraining` | each client trains a physically smaller model cut from the global one; downlink and uplink carry only it (`HeteroFL`: first positions; `FederatedDropout`: random positions each round) |
+| `Masked` | `PartialTraining` | full-shape forward with selected-only training and uplinks (`FedPMT`: module groups; `FedGSE`: positions within tensors, with pruned weights zeroed) |
+| `Quantized` | `Traditional` | values pass through a lossy codec (`quantize`) |
+| `RealQuantized` | `Quantized` | each client uploads its whole update quantized (`encoded_bytes` bills it); the server adds the mean decoded update (`FedPAQ`) |
+| `FakeQuantized` | `Quantized` | the last local epochs train on quantize-dequantize weights with a straight-through gradient; nothing changes on the wire |
 | `Personalized` | `Traditional` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model |
 | `Proximal` | `Strategy` | local objective only: adds `mu / 2 * ||w - w_start||^2`; combine it with a family above |
 
 ## Combining families
 
 A method may inherit from several families when they own different hooks (`base.HOOKS`).
-For example, use `FedProx(Proximal, Traditional)` or `DFedProx(Proximal, Decentralized)`.
+For example, use `FedProx(Proximal, Traditional)`, `DFedProx(Proximal, Decentralized)` or `QATFL(RealQuantized, FakeQuantized)`.
 If two parent families override the same hook, the class fails at import.
 It can define that hook itself to resolve the clash.
 The clash never resolves silently by method order.

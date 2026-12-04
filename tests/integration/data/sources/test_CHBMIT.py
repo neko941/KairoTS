@@ -334,3 +334,37 @@ def test_cnn3d_transformer_prediction_config_labels_preictal_windows(
     assert set(frames["chb16"]["fold"]) == {"test"}
     result = run(experiment=experiment)
     assert math.isfinite(result.rounds[-1]["generalization_test_pooled_crossentropy"])
+
+
+def test_notch_resampling_rejection_validation_and_whole_test(
+    workspace_tmp_path: Path,
+) -> None:
+    raw = _raw(root=workspace_tmp_path / "raw")
+    options = {"raw_path": str(raw), "cases": ("chb23",), "download": False}
+    config = CHBMIT.Config(
+        **options, band_pass=(0.5, 40.0), notch_hz=60.0, resample_hz=200
+    )
+    [(_, frame)] = CHBMIT.load(config=config).clients
+    assert config.input_length == 800
+    assert frame.group_by("sample").len()["len"].unique().to_list() == [800]
+    samples = frame.group_by("sample", maintain_order=True).first()
+    counts = samples.group_by("fold", "label").len().sort("fold", "label").rows()
+    assert counts == [("test", 0, 2), ("test", 1, 2), ("train", 0, 3), ("train", 1, 3)]
+    # Physical values reach about 100 uV, so a 50 uV limit rejects every window.
+    assert (
+        CHBMIT.load(config=CHBMIT.Config(**options, amplitude_limit=50.0)).clients == []
+    )
+    kept = CHBMIT.load(config=CHBMIT.Config(**options, amplitude_limit=1000.0))
+    # All 10 default windows of 1024 steps survive a 1000 uV limit.
+    assert kept.clients[0][1].height == 10 * 1024
+    split = CHBMIT.load(
+        config=CHBMIT.Config(**options, validation_fraction=0.5, undersample_test=False)
+    )
+    samples = split.clients[0][1].group_by("sample").first()
+    folds = dict(samples.filter(samples["label"] == 1).group_by("fold").len().rows())
+    assert folds.get("train", 0) + folds.get("validation", 0) == 3
+    # The test fold keeps all 17 background windows, not a balanced draw.
+    assert (
+        samples.filter((samples["fold"] == "test") & (samples["label"] == 0)).height
+        == 17
+    )

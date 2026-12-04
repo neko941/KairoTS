@@ -18,6 +18,7 @@
   "data": {
     "source": {
       "name": "JenaWeather",
+      "repeated_dates": "keep",
       "batch_size": 1
     },
     "partition": {
@@ -30,6 +31,7 @@
       "cut": "per_client",
       "min_windows": 1,
       "cut_rows": [36887, 42157, 52696],
+      "continuity": "rows",
       "lookback_crosses_boundary": true
     },
     "scaler": {

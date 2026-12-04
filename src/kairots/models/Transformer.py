@@ -1,4 +1,14 @@
-"""Transformer: the vanilla encoder-decoder Transformer (Vaswani et al., NeurIPS 2017; arXiv:1706.03762) for long-term forecasting.
+"""Forecast with an encoder-decoder transformer.
+
+Title: Attention Is All You Need
+Authors: Vaswani et al.
+Venue: Conference on Neural Information Processing Systems, 2017
+DOI: none
+Preprint: arXiv:1706.03762v7
+Code: none
+ID: 4
+Family: Model > Transformer
+Tasks: Machine translation, Constituency parsing
 
 Reference: thuml/Autoformer@51c7d416ae120b805fd5beef2f4ccf7de496a6ff, `models/Transformer.py`.
 It is the forecasting baseline of Autoformer, FEDformer and their successors.
@@ -13,7 +23,8 @@ It is the forecasting baseline of Autoformer, FEDformer and their successors.
   It builds no decoder; its layers live in `self.head`.
   The reference's padding-mask product is the identity for fixed-length series and is left out.
 
-Defaults are the reference's: d_model 512, d_ff 2048, 8 heads, 2 encoder and 1 decoder layers, dropout 0.05, GELU, label length 48."""
+Defaults are the reference's: d_model 512, d_ff 2048, 8 heads, 2 encoder and 1 decoder layers, dropout 0.05, GELU, label length 48.
+"""
 
 from dataclasses import dataclass
 from typing import Any, Literal

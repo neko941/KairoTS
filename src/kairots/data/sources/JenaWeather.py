@@ -8,6 +8,7 @@ Like TSLib, the station's -9999 error codes in the wind channels are kept as val
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 import polars as pl
 
@@ -29,6 +30,8 @@ class JenaWeather(Multivariate):
     class Config(Multivariate.Config):
         name: str = "JenaWeather"
         raw_path: str = "datasets/JenaWeather/raw"
+        # "keep" leaves the second 2020-05-12 06:00 row in, as TSLib does (52,696 rows).
+        repeated_dates: Literal["drop", "keep"] = "drop"
         input_channels: tuple[str, ...] = (
             "p",
             "T",
@@ -74,8 +77,10 @@ class JenaWeather(Multivariate):
             {name: name.split(" (")[0].replace(". ", "_") for name in frame.columns}
         )
         # 2020-05-12 06:00 appears twice; a repeated date would make the window step
-        # zero. The 1 h 40 min gap on 2020-05-29 stays a gap that windows skip.
-        frame = frame.unique(subset="date", keep="first", maintain_order=True)
+        # zero. The 1 h 40 min gap on 2020-05-29 stays a gap that windows skip,
+        # unless the split counts rows (continuity "rows").
+        if config.repeated_dates == "drop":
+            frame = frame.unique(subset="date", keep="first", maintain_order=True)
         missing = {"date", *config.input_channels} - set(frame.columns)
         if missing:
             raise ValueError(f"{path.name} missing columns: {sorted(missing)}")

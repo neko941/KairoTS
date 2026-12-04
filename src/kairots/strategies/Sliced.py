@@ -3,6 +3,8 @@
 The width axis is implemented: hidden widths shrink.
 
 A client at model rate r builds the model with d_model and d_ff (`EmbeddingDimensions`) at ceil(r * width).
+A model with `hidden_sizes` instead shrinks each to ceil(r * width), and its `width_layout` says which axes each width is on.
+With attention heads, d_model is heads * ceil(r * d_model / heads): every head keeps ceil(r * head width) positions.
 The server compares global and submodel shapes and slices every axis that differs.
 Parameter names and modules say when an axis is not a plain width (conventions.md, Layer names).
 Attention `query`, `key`, `value` outputs and the `output` input are [heads, head width]: every head keeps its first positions.
@@ -11,6 +13,8 @@ Each axis belongs to one width field: the per-head width in attention (`head/<he
 An axis is `d_ff` by its size, or by sitting inside `feedforward` when d_ff equals d_model; every other axis is `d_model`.
 Leaves choose the kept positions of each field in `indices`: first (HeteroFL) or random (FederatedDropout).
 `indices` is a function of the round, client and field, so every tensor reading or writing a width keeps the same positions.
+d_model is the residual stream, one field for every layer.
+d_ff and per-head widths are one field per feed-forward or attention block (`d_ff@<block>`), so per-layer choices (FedGSE, Federated Dropout) differ by layer.
 The downlink and uplink carry only the submodel, plus the 4-byte rate.
 The server's per-element mean over holders comes from `PartialTraining`; this branch supplies the `grid`.
 With `scale`, a Scaler divides by r the output of every layer whose output width shrank, in training only.
@@ -18,71 +22,36 @@ With `scale`, a Scaler divides by r the output of every layer whose output width
 "fix" gives consecutive client blocks fixed rates in the same proportions.
 Rates are relative to the configured model, which is the global model.
 Each round is independent: the optimizer starts fresh, so a client whose width changes never loads mismatched state.
+`static_norm` is HeteroFL's static batch normalization (Sec. 3).
+After each aggregation, every training client runs the global model on its train windows and returns its batch-norm statistics, cumulative over batches.
+The server replaces the averaged running statistics with their sample-weighted mean.
+`mask` is the label mask of the HeteroFL and FedRolex official code (control `mask` 1), for classification.
+In training, a client zeroes the logits of the labels missing from its train windows.
+Its classifier rows for those labels are not held: the server averages each row over the clients holding its label.
 Evaluation scores the global model."""
 
-import bisect
-import itertools
 import math
-import random
 import re
 from dataclasses import dataclass, fields, replace
-from typing import Any, Literal
+from typing import Any, cast
 
 import torch
 from torch import Tensor, nn
 
 from kairots.models.base import EmbeddingDimensions
-from kairots.registry import get
 from kairots.runtime.contracts import Job, Message, Result
-from kairots.strategies.base import Strategy
-from kairots.strategies.PartialTraining import PartialTraining
+from kairots.strategies.PartialTraining import STATISTICS, PartialTraining, _meta
+from kairots.strategies.PartialTraining import _classifier as _classifier
 
 _SCALED = (nn.Linear, nn.Conv1d, nn.Conv2d, nn.Embedding)
 
 
-class Submodel(PartialTraining):
+class Sliced(PartialTraining):
     ABSTRACT = True
 
     @dataclass(kw_only=True)
-    class Config(PartialTraining.Config):
-        name: str = "Submodel"
-        model_rates: tuple[float, ...] = (1.0, 0.5, 0.25, 0.125, 0.0625)
-        proportions: tuple[float, ...] = ()
-        assignment: Literal["dynamic", "fix"] = "dynamic"
-        scale: bool = True
-
-        def __post_init__(self) -> None:
-            if not self.model_rates or any(not 0 < r <= 1 for r in self.model_rates):
-                raise ValueError("model_rates must lie in (0, 1]")
-            if self.proportions and (
-                len(self.proportions) != len(self.model_rates)
-                or any(p <= 0 for p in self.proportions)
-            ):
-                raise ValueError("proportions are positive, one per model rate")
-            if self.assignment not in ("dynamic", "fix"):
-                raise ValueError("assignment is dynamic or fix")
-
-    @dataclass(kw_only=True)
-    class Client(Strategy.Client):
-        rate: float
-        scaled: tuple[str, ...]
-
-        def fit(self, *, model: Any, **arguments: Any) -> float:
-            """Fit with the Scaler on the `scaled` modules' outputs."""
-            handles = [
-                model.get_submodule(name).register_forward_hook(self.scaler)
-                for name in self.scaled
-            ]
-            try:
-                return super().fit(model=model, **arguments)
-            finally:
-                for handle in handles:
-                    handle.remove()
-
-        def scaler(  # positional: forward-hook signature.
-            self, module: nn.Module, arguments: Any, output: Tensor
-        ) -> Tensor:
-            return output / self.rate if module.training else output
+    class Config(PartialTraining.WidthConfig):
+        name: str = "Sliced"
 
     def __init__(self, *, config: Config) -> None:
         self.config = config
@@ -98,6 +67,11 @@ class Submodel(PartialTraining):
 
     def submodel_config(self, *, config: Any, rate: float) -> Any:
         """The model config with every width shrunk to ceil(rate * width)."""
+        if hasattr(config, "hidden_sizes"):
+            return replace(
+                config,
+                hidden_sizes=tuple(math.ceil(rate * h) for h in config.hidden_sizes),
+            )
         if not isinstance(config, EmbeddingDimensions.Config):
             raise ValueError(f"{config.name} has no d_model/d_ff widths to shrink")
         widths = {
@@ -105,43 +79,21 @@ class Submodel(PartialTraining):
             for field in fields(EmbeddingDimensions.Config)
             if field.name != "name"
         }
-        for field in _HEADS:
-            heads = getattr(config, field, 1)
-            if widths["d_model"] % heads:
-                raise ValueError(
-                    f"rate {rate}: d_model {widths['d_model']} does not divide "
-                    f"into {heads} attention heads ({field})"
-                )
+        # Every head keeps ceil(rate * head width) positions, so d_model rounds up to a
+        # multiple of the head count; equal to ceil(rate * d_model) when that divides.
+        heads = math.lcm(*(getattr(config, field, 1) for field in _HEADS))
+        widths["d_model"] = heads * math.ceil(rate * config.d_model / heads)
         return replace(config, **widths)
 
     def select_clients(
         self, *, client_ids: list[int], current_iteration: int, seed: int
     ) -> list[int]:
-        selected = super().select_clients(
-            client_ids=client_ids, current_iteration=current_iteration, seed=seed
+        return self.select_width_clients(
+            config=self.config,
+            client_ids=client_ids,
+            current_iteration=current_iteration,
+            seed=seed,
         )
-        self.draw_seed = f"{seed}:{current_iteration}"
-        levels = self.config.model_rates
-        weights = self.config.proportions or (1.0,) * len(levels)
-        if self.config.assignment == "dynamic":
-            draw = random.Random(f"{seed}:model_rate")
-            self.rates = {c: draw.choices(levels, weights)[0] for c in selected}
-            return selected
-        if not self.fixed:
-            # Consecutive blocks of clients, sized by the proportions.
-            bounds = list(itertools.accumulate(w / sum(weights) for w in weights))
-            ordered = sorted(client_ids)
-            self.fixed = {
-                c: levels[
-                    min(
-                        bisect.bisect_right(bounds, (position + 0.5) / len(ordered)),
-                        len(levels) - 1,
-                    )
-                ]
-                for position, c in enumerate(ordered)
-            }
-        self.rates = {c: self.fixed[c] for c in selected}
-        return selected
 
     def indices(self, *, field: str, width: int, keep: int, client_id: int) -> Tensor:
         """The `keep` kept positions, sorted, of width `field` (size `width`) for this client this round."""
@@ -158,14 +110,16 @@ class Submodel(PartialTraining):
             if size == keep:
                 axes.append(torch.arange(size))
                 continue
-            outer, inner, field, expected = layout.get(
-                axis,
-                (
+            outer, inner, field, expected = (
+                layout[axis]
+                if axis in layout
+                else (
                     1,
                     1,
                     *_field(config=self.model_config, name=name, axis=axis, size=size),
-                ),
+                )
             )
+            field = _scoped(name=name, field=field)
             if size % (outer * inner) or keep % (outer * inner):
                 raise ValueError(f"{name} axis {axis} breaks its layout")
             width, kept = size // (outer * inner), keep // (outer * inner)
@@ -216,6 +170,8 @@ class Submodel(PartialTraining):
         )
 
     def client_update(self, *, worker: Any, job: Job) -> Result:
+        if job.operation == STATISTICS:
+            return self.statistics(worker=worker, job=job)
         rate = job.downlink.scalars["model_rate"]
         config = worker.client_experiment(client_id=job.client_id).model
         sub_config = self.submodel_config(config=config, rate=rate)
@@ -228,13 +184,21 @@ class Submodel(PartialTraining):
                 if isinstance(module, _SCALED)
                 and module.weight.shape[0] != full[f"{name}.weight"].shape[0]
             )
+        labels = self.labels(worker=worker, job=job) if self.config.mask else ()
         # Every round is independent: the optimizer starts fresh and is not kept.
         result: Result = worker.update(
             job=replace(job, state=replace(job.state, optimizer_state={})),
-            client=self.Client(rate=rate, scaled=scaled),
+            client=self.Client(rate=rate, scaled=scaled, labels=labels),
             model_config=sub_config,
         )
-        return replace(result, state=replace(result.state, optimizer_state={}))
+        state = replace(result.state, optimizer_state={})
+        if not labels:
+            return replace(result, state=state)
+        tensors = dict(result.uplink.tensors)
+        self.mask_classifier(tensors=tensors, config=sub_config, labels=labels)
+        return replace(
+            result, state=state, uplink=replace(result.uplink, tensors=tensors)
+        )
 
 
 _ATTENTION = re.compile(r"(?:^|\.)(?:self_|cross_)?attention\.")
@@ -256,6 +220,17 @@ def _field(*, config: Any, name: str, axis: int, size: int) -> tuple[str, int]:
     return "d_model", config.d_model
 
 
+_BLOCK = re.compile(r"(?:^|\.)(?:self_|cross_)?(?:attention|feedforward)\.")
+
+
+def _scoped(*, name: str, field: str) -> str:
+    """`field` of `name`'s attention or feed-forward block; d_model, and widths outside such blocks, stay one field."""
+    blocks = list(_BLOCK.finditer(name))
+    if field == "d_model" or not blocks:
+        return field
+    return f"{field}@{name[: blocks[-1].end() - 1].lstrip('.')}"
+
+
 def _heads(*, config: Any, name: str) -> int:
     """The head count of the attention holding `name`: `attention_heads`, else its stack's."""
     if hasattr(config, "attention_heads"):
@@ -267,7 +242,10 @@ def _heads(*, config: Any, name: str) -> int:
 def _layout(*, model: nn.Module, name: str) -> dict[int, tuple[int, int, str, int]]:
     """{axis: (outer, inner, field, width)} of parameter `name`: the axis is [outer, width, inner], sliced on width.
 
-    Unlisted axes are plain widths of `_field`."""
+    Unlisted axes are plain widths of `_field`; a model with `width_layout` names its own widths."""
+    width_layout = getattr(model, "width_layout", None)
+    if callable(width_layout):
+        return cast(dict[int, tuple[int, int, str, int]], width_layout(name=name))
     config: Any = model.config
     module = model.get_submodule(name.rpartition(".")[0])
     leaf = name.rpartition(".")[0].rpartition(".")[2]
@@ -293,9 +271,3 @@ def _layout(*, model: nn.Module, name: str) -> dict[int, tuple[int, int, str, in
                 else (tokens, 1, "d_model", width)
             }
     return {}
-
-
-def _meta(*, config: Any) -> nn.Module:
-    """The model's structure without memory, for shapes and layouts."""
-    with torch.device("meta"):
-        return get(category="models", name=config.name)(config=config)

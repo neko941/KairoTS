@@ -1,4 +1,14 @@
-"""CSDI: conditional score-based imputation with temporal and feature attention.
+"""Impute missing values with conditional diffusion and temporal and feature attention.
+
+Title: CSDI: Conditional Score-based Diffusion Models for Probabilistic Time Series Imputation
+Authors: Tashiro et al.
+Venue: Conference on Neural Information Processing Systems, 2021
+DOI: none
+Preprint: arXiv:2107.03502v2
+Code: https://github.com/ermongroup/CSDI/tree/7f24a436f08d98853a6b43d4f7f04e5a65ecdf27
+ID: 429
+Family: Model > Generative
+Tasks: Imputation, Forecasting
 
 Tashiro et al., NeurIPS 2021, arXiv:2107.03502v2.
 Official code: ermongroup/CSDI@7f24a436f08d98853a6b43d4f7f04e5a65ecdf27.
@@ -24,7 +34,8 @@ The first 70% of all records train and the rest validate (2,800 / 400 / 800).
 The historical config normalizes with every observed Set-A value before the split, as the official parser does.
 The clean config fits the scaler on training patients only; report the two tracks separately.
 The task hides `floor(0.1 * observed positions)` per sample, and inference draws 100 samples.
-The official trainer keeps the final fixed-budget weights, so this reproduction reports `final_metrics`."""
+The official trainer keeps the final fixed-budget weights, so this reproduction reports `final_metrics`.
+"""
 
 import math
 from dataclasses import dataclass

@@ -1,4 +1,15 @@
-"""TiDE is a dense MLP encoder-decoder forecaster (Das et al., TMLR 2023, arXiv:2304.08424).
+"""Encode historical observations and covariates with a dense forecast network.
+
+Title: Long-term Forecasting with TiDE: Time-series Dense Encoder
+Authors: Das et al.
+Venue: Transactions on Machine Learning Research, 2023
+DOI: none
+Preprint: arXiv:2304.08424v5
+Code: none
+ID: 293
+Family: Model > MLP
+Tasks: Forecasting
+
 It reads covariates for the history and forecast window.
 
 Port of TSLib `models/TiDE.py`.
@@ -17,7 +28,8 @@ With covariates, it is `[target_count | past | calendar]` channels over `input_l
 Otherwise, it is the `[batch, input_length, channels]` history alone.
 Horizon values of target_count and past covariates are NaN there and are never read.
 Each stacked residual block has its own weights.
-TSLib repeats one block instance (`[_ResBlock(...)] * n`), sharing weights across the stack."""
+TSLib repeats one block instance (`[_ResBlock(...)] * n`), sharing weights across the stack.
+"""
 
 from dataclasses import dataclass
 

@@ -29,6 +29,8 @@ Paper reproductions live under `configs/reproduce/<paper>/`.
 Each file covers one table and dataset.
 For example, see `configs/reproduce/DLinear/Table2-ETTh1.json`.
 Such a file loops over its `runs` and `seeds`; `--run NAME` and `--seed N` select one of each.
+Run directories end in a hash of the config; a config whose hash already names a completed run is skipped with a warning.
+`--force` runs it again; the new run's directory ends in `-2`, `-3`, and so on.
 Feature demos and settings no paper reports live under `configs/examples/<task>/`.
 A command-line option `--namespace.field value` overrides any config field:
 

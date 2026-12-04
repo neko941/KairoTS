@@ -1,9 +1,20 @@
-"""LTSF-Linear: one linear map over time per channel, for forecasting and classification.
+"""Apply one linear map over time to each channel.
+
+Title: Are Transformers Effective for Time Series Forecasting?
+Authors: Zeng et al.
+Venue: AAAI Conference on Artificial Intelligence, 2023
+DOI: none
+Preprint: arXiv:2205.13504v3
+Code: https://github.com/cure-lab/LTSF-Linear/tree/0c113668a3b88c4c4ee586b8c5ec3e539c4de5a6
+ID: 180
+Family: Model > Linear
+Tasks: Forecasting
 
 Zeng et al., "Are Transformers Effective for Time Series Forecasting?", AAAI 2023, arXiv:2205.13504.
 Official source: cure-lab/LTSF-Linear, `models/Linear.py`.
 `individual` gives every channel its own map, as the official option does.
-Classification is a KairoTS head, as in DLinear: the map keeps the window length, then a linear layer reads the flattened window."""
+Classification is a KairoTS head, as in DLinear: the map keeps the window length, then a linear layer reads the flattened window.
+"""
 
 from dataclasses import dataclass
 

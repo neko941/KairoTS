@@ -41,7 +41,7 @@ def test_m4_owa_matches_formula_and_merges() -> None:
 def test_m4_owa_resolves_only_matching_official_fold() -> None:
     experiment = SimpleNamespace(
         data=SimpleNamespace(
-            source=SimpleNamespace(name="M4Hourly", seasonality=24),
+            source=SimpleNamespace(name="M4", variant="Hourly", seasonality=24),
             split=SimpleNamespace(output_length=48),
         )
     )

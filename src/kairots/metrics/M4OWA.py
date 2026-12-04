@@ -40,7 +40,8 @@ class M4OWA:
     @classmethod
     def prepare_context(cls, *, experiment: Any) -> M4Context:
         source = experiment.data.source
-        baseline = _BASELINES.get(source.name)
+        # The M4 source names its frequency in `variant` (M4 + Hourly).
+        baseline = _BASELINES.get(f"{source.name}{getattr(source, 'variant', '')}")
         if baseline is None:
             raise ValueError("M4OWA requires an official M4 frequency source")
         baseline_smape, baseline_mase, seasonality, output_length, _ = baseline

@@ -1,7 +1,16 @@
-"""Fed-TREND uses trajectory matching to synthesize heterogeneous data.
+"""Synthesize federated forecasting data by matching update trajectories.
+
+Title: Tackling data heterogeneity in federated time series forecasting
+Authors: Yuan et al.
+Venue: Science China Information Sciences, 2026
+DOI: 10.1007/s11432-025-4553-x
+Preprint: arXiv:2411.15716v1
+Code: https://github.com/hi-weiyuan/FedTREND/tree/54db4c8f2372723c9745efb539526e0b92e23642
+ID: 2447
+Family: Traditional
+Tasks: Forecasting
 
 Yuan et al. introduced it for federated forecasting (Science China Information Sciences 69(5), 152102, 2026, doi:10.1007/s11432-025-4553-x).
-Reference: arXiv:2411.15716v1 and hi-weiyuan/FedTREND@54db4c8f, the authors' "draft code."
 The journal version keeps the preprint's method, Algorithm 1 and settings.
 The server builds two synthetic datasets by trajectory matching (MTT):
 
@@ -18,7 +27,11 @@ This matches the paper.
 The default `reference: "paper"` follows the paper.
 `reference: "code"` follows the official code when it disagrees with the paper.
 Details left open by the paper come from code in both modes.
-Lines whose behavior comes from code are commented `official code:` or `paper vs code:`."""
+Lines whose behavior comes from code are commented `official code:` or `paper vs code:`.
+
+The official data.py standardizes each series with the mean and std of the whole series, test period included.
+The paper's numbers depend on it, so the Table 1 configs set `data.scaler.whole_series` (a test leak, off by default).
+"""
 
 import math
 from dataclasses import dataclass, replace

@@ -9,7 +9,8 @@
   "data": {
     "source": {
       "name": "JenaWeather",
-      "batch_size": 1024
+      "batch_size": 1024,
+      "repeated_dates": "keep"
     },
     "partition": {
       "name": "PerFile"
@@ -25,7 +26,8 @@
         42156,
         42157,
         52696
-      ]
+      ],
+      "continuity": "rows"
     },
     "scaler": {
       "name": "Standard",
@@ -48,7 +50,8 @@
     "pool_series": true,
     "trials": 20,
     "folds": 3,
-    "refit_rows": 36887
+    "refit_rows": 36887,
+    "series_group_size": 1
   },
   "strategy": {
     "name": "Centralized",
@@ -70,22 +73,12 @@
     "name": "Serial",
     "seed": 0
   },
-  "sweep": [
-    {
-      "data.split.output_length": [
-        96,
-        192,
-        336,
-        720
-      ]
-    },
-    {
-      "model.series_group_size": [
-        1,
-        3,
-        7,
-        21
-      ]
-    }
-  ]
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ]
+  }
 }

@@ -38,6 +38,19 @@ def test_ray_gpu_resources_match_explicit_device_policy() -> None:
     assert accepted.runtime.num_gpus == 0.5
 
 
+def test_multi_cuda_requires_serial_and_frozen_evaluation() -> None:
+    runtime = {"name": "Serial", "device": "multi_cuda"}
+    assert (
+        Experiment.from_dict(values={"runtime": runtime}).runtime.device == "multi_cuda"
+    )
+    with pytest.raises(ValueError, match="requires Serial"):
+        Experiment.from_dict(values={"runtime": {**runtime, "name": "Ray"}})
+    with pytest.raises(ValueError, match="requires Frozen evaluation"):
+        Experiment.from_dict(
+            values={"runtime": runtime, "evaluation": {"name": "Prequential"}}
+        )
+
+
 @pytest.mark.parametrize(
     ("runtime", "message"),
     [
@@ -272,7 +285,7 @@ def test_paper_configs_name_their_table_and_examples_claim_none() -> None:
         relative = path.relative_to(root)
         values = json.loads(path.read_text(encoding="utf-8"))
         if relative.parts[0] == "examples":
-            assert "reproduces" not in values and "sweep" not in values, relative
+            assert "reproduces" not in values, relative
             continue
         assert relative.parts[0] == "reproduce" and len(relative.parts) == 3, relative
         assert relative.stem.startswith(("Table", "Fig")), relative
@@ -301,7 +314,7 @@ def test_task_and_strategy_example_configs_parse() -> None:
 
             Config(**values["reasoning"])
         else:
-            Experiment.from_dict(values=values)
+            assert experiments(path=str(path), arguments=[])
 
 
 def test_sweep_zips_fields_and_seeds_expand_in_order(tmp_path: Path) -> None:

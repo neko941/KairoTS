@@ -1,4 +1,14 @@
-"""FedBABU (Oh et al., ICLR 2022, arXiv:2106.06042v3).
+"""Train a shared body and personalize the classifier after federation.
+
+Title: FedBABU: Towards Enhanced Representation for Federated Image Classification
+Authors: Oh et al.
+Venue: International Conference on Learning Representations, 2022
+DOI: none
+Preprint: arXiv:2106.06042v3
+Code: https://github.com/jhoon-oh/FedBABU/tree/e34c15b4288224f0af1bc13670bc0cdc373c9576
+ID: 1504
+Family: Traditional
+Tasks: Classification
 
 Clients train and share only the body while the head keeps its random start.
 Each client personalizes by fine-tuning the whole model before scoring (`evaluation.finetune_epochs`).
@@ -10,7 +20,8 @@ The head never changes, so it never travels.
 The downlink and uplink carry the body.
 Each client keeps its copy of the starting head.
 The server averages the body.
-Clients are scored with the server model (`generalization_*`) and after fine-tuning (`finetuned_*`)."""
+Clients are scored with the server model (`generalization_*`) and after fine-tuning (`finetuned_*`).
+"""
 
 from dataclasses import dataclass
 from typing import Any

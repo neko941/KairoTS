@@ -1,4 +1,15 @@
-"""Transfer to a target population lets each client fine-tune a model pretrained elsewhere.
+"""Fine-tune a pretrained model separately for each target client.
+
+Title: FedHealth: A Federated Transfer Learning Framework for Wearable Healthcare
+Authors: Chen et al.
+Venue: IEEE Intelligent Systems, 2020
+DOI: 10.1109/MIS.2020.2988604
+Preprint: none
+Code: none
+ID: 7621
+Family: NonFederated > LocalOnly
+Tasks: Classification
+
 Each target client uses its own data, following FedHealth.
 See Chen et al., "FedHealth: A Federated Transfer Learning Framework for Wearable Healthcare".
 It appeared in IEEE Intelligent Systems in 2020.
@@ -7,7 +18,8 @@ Start from the source run with `initialization.name = "Pretrained"`.
 The split's `train_windows` sets the few-shot budget, using the last windows before the cut.
 Each target client trains alone and keeps its model, as in `LocalOnly`.
 Parameters matching a `frozen` pattern stay at their pretrained values.
-FedHealth's CORAL alignment of source and target features is not implemented."""
+FedHealth's CORAL alignment of source and target features is not implemented.
+"""
 
 from dataclasses import dataclass, field
 from fnmatch import fnmatch

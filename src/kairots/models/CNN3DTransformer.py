@@ -1,4 +1,14 @@
-"""3D-CNN-Transformer seizure predictor (Jamaoui et al., Circuits, Systems, and Signal Processing, 2026; doi:10.1007/s00034-026-03651-x).
+"""Predict seizures from time-frequency features with convolution and attention.
+
+Title: EEG-Based Epileptic Seizure Prediction and Classification Using a Hybrid Deep Learning Model Combining 3D-CNN and Transformer Networks
+Authors: Jamaoui et al.
+Venue: Circuits, Systems, and Signal Processing, 2026
+DOI: 10.1007/s00034-026-03651-x
+Preprint: none
+Code: none
+ID: 710664
+Family: Model > Hybrid
+Tasks: Classification
 
 Input is a raw 1 s window `[B, 256, 18]` of the 18 CHB-MIT bipolar channels.
 Each channel's STFT (Hamming window of 64 samples, 50% overlap, 33 frequency bins, 7 frames) is squared, log-scaled and z-scored.
@@ -17,7 +27,8 @@ The last frame's embedding (Eq. 13) passes dropout 0.3 and a dense layer of 2 un
 The paper says GELU for the convolutions and the feed-forward network (Sec. 3.1, Eq. 11) but ReLU in Table 5 and Fig. 2; Table 5 is used.
 Table 5's pooling leaves one frame, so the encoder sees a sequence of length 1.
 Unstated, set here: the STFT has no edge padding (7 frames), the log adds 1e-10, and the gate is one linear layer on the concatenated branch outputs.
-The positional encoding starts at zero, and layers use PyTorch default initialization."""
+The positional encoding starts at zero, and layers use PyTorch default initialization.
+"""
 
 from dataclasses import dataclass
 

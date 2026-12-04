@@ -1,4 +1,14 @@
-"""WEATHER-5K: hourly observations of 5,672 weather stations (Han et al., 2024).
+"""Load hourly surface weather observations grouped by station.
+
+Title: Benchmarking Physics-Informed Time-Series Models for Operational Global Station Weather Forecasting
+Authors: Han et al.
+Venue: International Conference on Machine Learning, 2026
+DOI: none
+Preprint: none
+Code: https://github.com/taohan10200/WEATHER-5K/tree/2a5f1a2f34aba98bb2c10298cdfff6c055a56cf8
+ID: none
+Family: Data > Source
+Tasks: Forecasting
 
 Each station CSV holds hourly observations from 2014 to 2023, or 87,648 steps.
 It records temperature (`TMP`, �C) and dew point (`DEW`, �C).
@@ -8,7 +18,8 @@ WEATHER-5K fills unobserved steps; its `MASK` column, which flags them, is not r
 There is no automatic download: the archive is on OneDrive behind a login.
 Download `WEATHER-5K.zip` (https://hkustconnect-my.sharepoint.com/:u:/g/personal/thanad_connect_ust_hk/EZGm7DP0qstElZwafr_U2YoBk5Ryt9rv7P31OqnUBZUPAA) and unzip it so the station CSVs sit under `raw_path`.
 The link is from the README of https://github.com/taohan10200/WEATHER-5K.
-One station is one client."""
+One station is one client.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

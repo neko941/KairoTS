@@ -1,10 +1,21 @@
-"""Server Machine Dataset (Su et al., KDD 2019, OmniAnomaly): one client per machine.
+"""Load train and labeled test telemetry for each server.
+
+Title: Robust Anomaly Detection for Multivariate Time Series through Stochastic Recurrent Neural Network
+Authors: Su et al.
+Venue: ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2019
+DOI: 10.1145/3292500.3330672
+Preprint: none
+Code: none
+ID: 5250
+Family: Data > Source
+Tasks: Anomaly detection
 
 Each machine has a train file (unlabeled, mostly normal), a test file and per-step test labels, 38 channels each.
 Rows get an integer `date` (train then test) and a `fold` (`train`/`test`).
 They also get a `label`.
 The label is 0 on train.
-Anomaly detection here trains on normal-only data and never reads train labels."""
+Anomaly detection here trains on normal-only data and never reads train labels.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

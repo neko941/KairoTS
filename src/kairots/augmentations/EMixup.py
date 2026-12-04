@@ -1,4 +1,15 @@
-"""Enhanced Mixup from Nguyen et al. (IJAIN 2025)."""
+"""Mix time-series inputs and targets with beta-distributed weights and input noise.
+
+Title: Enhanced mixup for improved time series analysis
+Authors: Nguyen et al.
+Venue: International Journal of Advances in Intelligent Informatics, 2025
+DOI: 10.26555/ijain.v11i2.1592
+Preprint: none
+Code: none
+ID: none
+Family: Augmentation
+Tasks: Classification
+"""
 
 from dataclasses import dataclass
 

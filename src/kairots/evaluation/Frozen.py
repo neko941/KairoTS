@@ -16,6 +16,8 @@ from kairots.registry import get
 @dataclass(kw_only=True)
 class Frozen:
     GROUPS = True
+    # Runs under runtime.device="multi_cuda".
+    MULTI_CUDA = True
 
     @dataclass(kw_only=True)
     class Config(Scoring.Config):
@@ -127,6 +129,8 @@ class Frozen:
         loss_total = torch.zeros((), device=device)
         count_total = torch.zeros((), device=device)
         rows: list[dict[str, float]] = []
+        runtime = getattr(experiment, "runtime", None)
+        parallel = getattr(runtime, "device", "") == "multi_cuda"
         with torch.no_grad():
             for index, (values, splits) in enumerate(clients):
                 if models is not None:
@@ -145,6 +149,7 @@ class Frozen:
                 if parameters is not None:
                     model.load_state_dict(parameters[index])
                 self.start_client(phase=phase, model=model)
+                prediction_model = nn.DataParallel(model) if parallel else model
                 windows = splits[phase]
                 restore = (
                     self.config.inverse
@@ -215,13 +220,18 @@ class Frozen:
                         output_length=output_length,
                         generator=mask_generator,
                     )
-                    batch_x = batch_x.to(device=device)
-                    batch_y = batch_y.to(device=device)
+                    # Scatter the CPU input directly instead of staging it on GPU 0.
+                    if not parallel:
+                        batch_x = batch_x.to(device=device)
                     first = position * batch_size
                     batch_windows = windows[first : first + batch_size]
                     prediction = self.predict(
-                        phase=phase, model=model, batch_x=batch_x, windows=batch_windows
+                        phase=phase,
+                        model=prediction_model,
+                        batch_x=batch_x,
+                        windows=batch_windows,
                     )
+                    batch_y = batch_y.to(device=device)
                     scored_prediction, scored_target = prediction, batch_y
                     if restore:
                         # Quantile predictions carry a last axis of levels.

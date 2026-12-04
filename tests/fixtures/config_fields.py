@@ -33,7 +33,10 @@ def config_field_homes(*, root: Path) -> dict[str, set[str]]:
                 )
             classes[module + "." + owner.name] = bases
             for config in owner.body:
-                if not isinstance(config, ast.ClassDef) or config.name != "Config":
+                # `Config`, plus shared bases such as `PartialTraining.WidthConfig`.
+                if not isinstance(config, ast.ClassDef) or not config.name.endswith(
+                    "Config"
+                ):
                     continue
                 declared = {
                     field.target.id
@@ -48,7 +51,10 @@ def config_field_homes(*, root: Path) -> dict[str, set[str]]:
                         (aliases.get(parts[0], module + "." + parts[0]), *parts[1:])
                     )
                     parents.append(parent)
-                definitions[module + "." + owner.name + ".Config"] = declared, parents
+                definitions[module + "." + owner.name + "." + config.name] = (
+                    declared,
+                    parents,
+                )
 
     @cache
     def inheritance_order(*, owner: str) -> tuple[str, ...]:

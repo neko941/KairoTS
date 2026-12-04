@@ -4,7 +4,7 @@ A source lists its files as `RemoteFile`s; `fetch` is the only download code.
 Each file is streamed to `.<name>.part`.
 It resumes with an HTTP Range request after an interruption.
 Every mirror is tried with retries.
-The file is checked against its sha256 before it is renamed into place.
+The file is checked against the declared checksum before it is renamed into place.
 A file that is already in place is not fetched.
 Archives are unpacked into a directory next to them, with members that would escape it rejected."""
 
@@ -33,13 +33,15 @@ class RemoteFile:
     Args:
         path: Location relative to the source's `raw_path`.
         urls: Mirrors, tried in order.
-        sha256: Expected digest; `None` skips the check (avoid for published data).
+        sha256: Expected SHA-256 digest.
+        md5: Expected MD5 digest when the archive publishes only MD5.
         extract: For an archive, the directory (relative to `raw_path`) to unpack
         into."""
 
     path: str
     urls: tuple[str, ...]
     sha256: str | None = None
+    md5: str | None = None
     extract: str | None = None
 
 
@@ -58,7 +60,9 @@ def fetch(*, remote: RemoteFile, root: Path) -> Path:
         for url in remote.urls:
             for attempt in range(1, ATTEMPTS + 1):
                 try:
-                    _stream(url=url, target=target, sha256=remote.sha256)
+                    _stream(
+                        url=url, target=target, sha256=remote.sha256, md5=remote.md5
+                    )
                     break
                 except ChecksumError as error:
                     failure_type = ChecksumError
@@ -86,7 +90,7 @@ def fetch(*, remote: RemoteFile, root: Path) -> Path:
     return unpacked
 
 
-def _stream(*, url: str, target: Path, sha256: str | None) -> None:
+def _stream(*, url: str, target: Path, sha256: str | None, md5: str | None) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     # A fixed .part name lets a rerun resume, but two processes downloading
     # the same file at once would clash; add a lock file if that ever happens.
@@ -114,20 +118,17 @@ def _stream(*, url: str, target: Path, sha256: str | None) -> None:
                     )
     if expected is not None and partial.stat().st_size != expected:
         raise OSError(f"{url} ended early at {partial.stat().st_size} of {expected}")
-    if sha256 is not None:
-        digest = _sha256(path=partial)
-        if digest != sha256:
+    checksum = sha256 or md5
+    if checksum is not None:
+        algorithm = "sha256" if sha256 else "md5"
+        with partial.open("rb") as handle:
+            digest = hashlib.file_digest(
+                handle, lambda: hashlib.new(algorithm, usedforsecurity=False)
+            ).hexdigest()
+        if digest != checksum:
             partial.unlink()
-            raise ChecksumError(f"{url} sha256 {digest} does not match {sha256}")
+            raise ChecksumError(f"{url} {algorithm} {digest} does not match {checksum}")
     os.replace(partial, target)
-
-
-def _sha256(*, path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(BLOCK_BYTES), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _extract(*, archive: Path, directory: Path) -> Path:

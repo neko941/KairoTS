@@ -1,0 +1,85 @@
+{
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "RowConcat",
+      "member": "Traffic",
+      "raw_path": "datasets/Traffic/raw",
+      "batch_size": 64
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 24,
+      "output_length": 24,
+      "offset_length": 0,
+      "ratios": [
+        0.7,
+        0.0,
+        0.3
+      ],
+      "stride": 4,
+      "cut": "per_client",
+      "lookback_crosses_boundary": false,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "PatchTST",
+    "encoder_layers": 3,
+    "d_model": 128,
+    "d_ff": 256,
+    "attention_heads": 16,
+    "dropout": 0.2,
+    "patch_length": 16,
+    "stride": 8
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0005,
+    "optimizer": {
+      "name": "SGD",
+      "momentum": 0.9
+    }
+  },
+  "strategy": {
+    "iterations": 80,
+    "join_ratio": 0.1
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 42
+  },
+  "sweep": {
+    "strategy.name": [
+      "FedAvg",
+      "HeteroFL",
+      "FederatedDropout",
+      "FedRolex"
+    ]
+  }
+}

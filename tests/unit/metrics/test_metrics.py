@@ -55,6 +55,7 @@ def test_metrics_and_losses_declare_where_they_apply() -> None:
         "MAE",
         "MASE",
         "MSE",
+        "PredictionAlignment",
         "R2",
         "SMAPE",
     )
@@ -63,7 +64,11 @@ def test_metrics_and_losses_declare_where_they_apply() -> None:
         "Accuracy",
         "BinaryCrossEntropy",
         "CrossEntropy",
+        "FalseAlarmRate",
         "MacroF1",
+        "Precision",
+        "Recall",
+        "Specificity",
     )
     assert names(category="metrics", task="ProbabilisticForecasting") == (
         "CRPS",
@@ -243,6 +248,52 @@ def test_interval_coverage_error_and_width_merge() -> None:
     assert width.compute() == 3.0
     with pytest.raises(ValueError, match="num_quantiles >= 2"):
         CoverageError().update(prediction=prediction[..., :1], target=target)
+
+
+def test_binary_precision_recall_and_specificity_merge() -> None:
+    from kairots.metrics.Precision import Precision
+    from kairots.metrics.Recall import Recall
+    from kairots.metrics.Specificity import Specificity
+
+    # Predicted: [1, 0, 1, 1, 1]; labels: [1, 0, 1, 0, 0].
+    # True positives 2, false positives 2, false negatives 0, true negatives 1.
+    prediction = torch.tensor(
+        [[0.0, 3.0], [0.0, -1.0], [0.0, 2.0], [0.0, 4.0], [0.0, 1.0]]
+    )
+    target = torch.tensor([1, 0, 1, 0, 0])
+    cases = ((Precision, 0.5), (Recall, 1.0), (Specificity, 1 / 3))
+    for metric_type, expected in cases:
+        whole, first, second = metric_type(), metric_type(), metric_type()
+        whole.update(prediction=prediction, target=target)
+        first.update(prediction=prediction[:2], target=target[:2])
+        second.update(prediction=prediction[2:], target=target[2:])
+        first.merge(other=second)  # pyright: ignore[reportArgumentType]
+        assert whole.compute() == pytest.approx(expected)
+        assert first.compute() == pytest.approx(expected)
+
+
+def test_false_alarm_rate_merges() -> None:
+    from kairots.metrics.FalseAlarmRate import FalseAlarmRate
+
+    # Predicted: [1, 0, 1, 1, 1]; labels: [1, 0, 1, 0, 0].
+    # Two false positives over three inter-ictal samples.
+    prediction = torch.tensor(
+        [[0.0, 3.0], [0.0, -1.0], [0.0, 2.0], [0.0, 4.0], [0.0, 1.0]]
+    )
+    target = torch.tensor([1, 0, 1, 0, 0])
+    config = FalseAlarmRate.Config(stride_seconds=1800)
+    whole, first, second = (
+        FalseAlarmRate(config=config),
+        FalseAlarmRate(config=config),
+        FalseAlarmRate(config=config),
+    )
+    whole.update(prediction=prediction, target=target)
+    first.update(prediction=prediction[:2], target=target[:2])
+    second.update(prediction=prediction[2:], target=target[2:])
+    first.merge(other=second)
+    # 2 false positives over 1.5 inter-ictal hours.
+    assert whole.compute() == pytest.approx(4 / 3)
+    assert first.compute() == pytest.approx(4 / 3)
 
 
 def test_auroc_merges_and_ranks_ties() -> None:

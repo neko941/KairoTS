@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.4.0"
+version = "0.5.0"
 description = "A modular federated time-series learning framework"
 readme = "README.md"
 license = "MIT-0"
@@ -13,7 +13,14 @@ requires-python = ">=3.14"
 dependencies = ["numpy", "polars", "torch", "ray", "xlrd"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "pyright"]
+dev = [
+    "pytest",
+    "ruff",
+    "pyright",
+    "ai-slop-detector==3.20.0",
+    "semgrep==1.157.0",
+    "requirements-check @ git+https://github.com/manfred-kaiser/requirements-check.git@a1484657a02a20ae1771c7ac1bcb972a190c8400",
+]
 docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid"]
 analysis = ["matplotlib"]
 vllm = ["vllm"]

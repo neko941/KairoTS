@@ -1,0 +1,95 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "variant": "LSST",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "input_channels": [
+        "channel_0",
+        "channel_1",
+        "channel_2",
+        "channel_3",
+        "channel_4",
+        "channel_5"
+      ],
+      "input_length": 36,
+      "num_classes": 14
+    },
+    "partition": {
+      "name": "ClassPerClient",
+      "num_clients": 100,
+      "classes_per_client": 2,
+      "balance": true,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "CNN",
+    "head": "Classification"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 2,
+    "learning_rate": 0.001,
+    "optimizer": {
+      "name": "SGD",
+      "momentum": 0.9,
+      "weight_decay": 0.0005
+    }
+  },
+  "strategy": {
+    "iterations": 800,
+    "join_ratio": 0.1,
+    "model_rates": [
+      1.0,
+      0.5,
+      0.25,
+      0.125,
+      0.0625
+    ],
+    "static_norm": true,
+    "scale": true
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "CrossEntropy"
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 941
+  },
+  "sweep": [
+    {
+      "data.partition.classes_per_client": [
+        2,
+        4
+      ]
+    },
+    {
+      "strategy.name": [
+        "HeteroFL",
+        "FederatedDropout",
+        "FedRolex"
+      ]
+    }
+  ]
+}

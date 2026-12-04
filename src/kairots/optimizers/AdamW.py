@@ -1,4 +1,15 @@
-"""AdamW: Adam with decoupled weight decay (Loshchilov and Hutter, ICLR 2019)."""
+"""Apply adaptive gradient updates with decoupled weight decay.
+
+Title: Decoupled Weight Decay Regularization
+Authors: Loshchilov and Hutter
+Venue: International Conference on Learning Representations, 2019
+DOI: none
+Preprint: arXiv:1711.05101v3
+Code: none
+ID: 2357
+Family: Optimizer
+Tasks: Optimization
+"""
 
 from collections.abc import Iterable
 from dataclasses import dataclass

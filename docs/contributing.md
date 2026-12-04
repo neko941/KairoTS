@@ -18,7 +18,12 @@
 ## Faithful methods
 
 Each method reproduces its original paper exactly, with nothing added and nothing left out.
-Where the paper is silent, the official code decides.
+What the paper does not mention is a gray area, and only a gray area may come from the official code.
+Without official code, a gray area is recorded as unresolved in the method's evidence and decided by the maintainer, never filled by a guess.
+When neither the paper nor the official code handles a case, raise a clear error that identifies the gap.
+Leave new fallback behavior to the method's authors.
+A method runs only where its paper's mechanisms apply unchanged.
+A mechanism defined for classes (a pseudo label, a class mask) is not reinterpreted for forecasting; the method refuses that task instead.
 Unavoidable deviations are listed in [design notes](explanation/notes.md).
 A new idea is its own component and never changes a reproduced method.
 
@@ -36,6 +41,67 @@ Every value elsewhere in that config comes from the paper, or from the official 
 A config covers only its paper's own method.
 Leave out a baseline column when another paper config already runs it with the same settings.
 A config without the block is an example of a framework feature and makes no paper claim.
+
+### Paper header
+
+A component from a paper starts its module docstring with a one-line description, a blank line and these fields, in this order:
+
+```text
+Gradient-based sub-model extraction: the server keeps each client's neurons with the largest gradients.
+
+Title: FedGSE: Gradient-Based Submodel Extraction for Resource-Constrained Federated Learning
+Authors: Chen et al.
+Venue: IEEE Transactions on Mobile Computing, 2026
+DOI: 10.1109/TMC.2025.3647623
+Preprint: openreview:ZltAP7Q4g4
+Code: none
+ID: 186403
+Family: PartialTraining > Masked
+Tasks: Classification
+```
+
+- Title: the paper's exact title.
+- Authors: up to two surnames, then "et al.".
+- Venue: the full venue name and year, or "preprint".
+- DOI and Preprint: the DOI, and the arXiv or OpenReview id with its version; `none` when missing.
+- Code: the authors' official repository pinned to a commit (`/tree/<commit>`), one `Code:` line per repository; `none` without one.
+  A third-party reimplementation never goes here.
+- Family: the component's branch, such as `PartialTraining > Sliced`.
+- Tasks: only the tasks the paper covers.
+
+Tag each mechanism with the paper's section or equation, an `official code:` file and line, or a dated maintainer decision labeled `gray area`.
+The body never repeats a header field, such as the authors, venue or arXiv id.
+`kairots check docs` checks the fields and their order.
+
+### Checking a port when the paper is not on time series
+
+A paper evaluated on images or text has no numbers to compare against, so check the port in five steps.
+
+1. List every mechanism the paper describes and every one the official code's default configuration turns on.
+   Then sort each into one of three cases.
+   - The paper describes it: port it, even if the paper mentions it only in passing.
+     For example, HeteroFL's static batch normalization and Masked Cross-Entropy Loss.
+   - The paper is silent and the code has it: port it.
+     For example, FedRolex's label mask, which is on in its `config.yml`.
+   - Neither has it: leave it out, even if it would help on time series.
+     For example, Federated Dropout has no label mask, because neither its paper nor its code has one.
+   - Neither settles a choice the method cannot run without: record it as unresolved and ask the maintainer.
+     For example, which sub-model labels FedGSE's similar data before a client has trained once (FedGSE has no public code).
+
+   Read the whole paper, experiments included, before deciding it lacks a mechanism.
+   Note which of the first two cases each mechanism comes from, in the class docstring and in [design notes](explanation/notes.md).
+2. Reduce the method to its baseline: a run where it must equal the baseline, such as every model rate at 1 against FedAvg.
+   The curves must match, or the gap must come from a difference you can name.
+   For example, FedAvg keeps each client's optimizer state, while sub-model methods start a fresh optimizer every round.
+3. Run the paper's own comparison on time-series data under the paper's protocol: the same baselines and the same budget.
+   For example, give Federated Dropout the same capacity levels as the method.
+   Compare rankings and each method's relative difference to the baseline, not absolute values.
+4. If the ranking differs from the paper's, switch off one mechanism that depends on the domain at a time on one small dataset.
+   Examples are a Scaler or the normalization layer.
+   Compare the runs at equal rounds, not only the final one.
+5. Record what the ablation shows in [design notes](explanation/notes.md).
+   The method keeps the paper's defaults.
+   A change that only helps on time series becomes its own component, never a change to the method.
 
 ## Rules
 
@@ -68,13 +134,21 @@ Every new directory needs an `__init__.py`, so files with the same name in `unit
 Run the gate from the repository root; CI (`.github/workflows/tests.yml`) runs the same steps.
 
 ```bash
-python scripts/format.py        # ruff fix + format, then the style checks (--check: report only)
+python scripts/format.py --check # Ruff, AI-SLOP Detector, Semgrep, dependency audit and repository style
 python -m pyright               # src, tests, scripts
 python -m pytest -q
 python scripts/docs.py          # Sphinx; warnings are errors
 python scripts/smoke.py         # every config for one iteration (downloads data)
 python scripts/leakage.py       # training is identical with a poisoned test set
 ```
+
+Install the `dev` extra to get the scanners.
+They report findings under `src/` for review.
+Semgrep fetches the public Python rules and runs with metrics disabled.
+`requirements-check` reports available updates for the core and `dev` dependencies in `pyproject.toml`.
+It checks exact version pins against OSV.
+Unpinned declarations have update information only.
+Use `python scripts/format.py` for Ruff autofix and formatting.
 
 `git config core.hooksPath .githooks` makes every push run the style and type steps first (`.githooks/pre-push`).
 

@@ -8,6 +8,7 @@ The intercept is never penalized: the windows are centered first, as scikit-lear
 `fit` solves in float64 by an incremental QR over row blocks, so the rows never sit in memory twice; it is the same minimizer as an SVD solver."""
 
 from dataclasses import dataclass
+from typing import Any
 
 import torch
 from torch import Tensor
@@ -72,32 +73,62 @@ class LeastSquares(Model):
 
     def fit(self, *, batch_x: Tensor, batch_y: Tensor) -> float:
         """Solve every model on these windows; returns the training MSE."""
+        return self.fit_batches(batches=((batch_x, batch_y),))
+
+    def fit_batches(self, *, batches: Any) -> float:
+        """`fit` on batches of windows, read twice: once to count them, once to gather the kept rows.
+        A row is one channel of one window; only the rows a model keeps are held, in float64."""
         config = self.config
-        if batch_x.shape[0] == 0 or batch_x.shape[0] != batch_y.shape[0]:
+        count = 0
+        for batch_x, batch_y in batches:
+            if batch_x.shape[0] == 0 or batch_x.shape[0] != batch_y.shape[0]:
+                raise ValueError("OLS requires aligned, nonempty batches")
+            if batch_x.shape[1:] != (config.input_length, config.input_channels):
+                raise ValueError("OLS input windows do not match its configured shape")
+            if batch_y.shape[1:] != (config.output_length, config.input_channels):
+                raise ValueError("OLS futures do not match its configured shape")
+            count += batch_x.shape[0]
+        if count == 0:
             raise ValueError("OLS requires aligned, nonempty batches")
-        if batch_x.shape[1:] != (config.input_length, config.input_channels):
-            raise ValueError("OLS input windows do not match its configured shape")
-        if batch_y.shape[1:] != (config.output_length, config.input_channels):
-            raise ValueError("OLS futures do not match its configured shape")
-        # [channels, windows, steps]
-        contexts = batch_x.permute(2, 0, 1).to(torch.float64)
-        futures = batch_y.permute(2, 0, 1).to(torch.float64)
-        groups = (
-            [(contexts[c], futures[c]) for c in range(config.input_channels)]
-            if config.individual
-            else [
-                (
-                    contexts.reshape(-1, contexts.shape[-1]),
-                    futures.reshape(-1, futures.shape[-1]),
+        # Row r of a shared model is window r % count of channel r // count.
+        models = config.input_channels if config.individual else 1
+        rows = count if config.individual else count * config.input_channels
+        indices = []
+        for _ in range(models):
+            if config.max_train_samples and rows > config.max_train_samples:
+                indices.append(torch.randperm(rows)[: config.max_train_samples])
+            else:
+                indices.append(torch.arange(rows))
+        groups = [
+            (
+                torch.empty(len(index), config.input_length, dtype=torch.float64),
+                torch.empty(len(index), config.output_length, dtype=torch.float64),
+            )
+            for index in indices
+        ]
+        first = 0
+        for batch_x, batch_y in batches:
+            batch_x, batch_y = batch_x.cpu(), batch_y.cpu()
+            last = first + batch_x.shape[0]
+            for model, (index, (context, future)) in enumerate(
+                zip(indices, groups, strict=True)
+            ):
+                window = index % count
+                (positions,) = torch.nonzero(
+                    (window >= first) & (window < last), as_tuple=True
                 )
-            ]
-        )
+                taken = window[positions] - first
+                channel = (
+                    torch.full_like(taken, model)
+                    if config.individual
+                    else index[positions] // count
+                )
+                context[positions] = batch_x[taken, :, channel].to(torch.float64)
+                future[positions] = batch_y[taken, :, channel].to(torch.float64)
+            first = last
         intercept = self._intercept()
         error, count = 0.0, 0
         for index, (context, future) in enumerate(groups):
-            if config.max_train_samples and context.shape[0] > config.max_train_samples:
-                keep = torch.randperm(context.shape[0])[: config.max_train_samples]
-                context, future = context[keep], future[keep]
             features, level = self._features(windows=context)
             target = future - level
             weight, bias = _solve(

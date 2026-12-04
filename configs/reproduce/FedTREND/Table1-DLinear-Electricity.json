@@ -32,7 +32,8 @@
       "min_windows": 1
     },
     "scaler": {
-      "name": "Standard"
+      "name": "Standard",
+      "whole_series": true
     },
     "view": {
       "name": "Offline"
@@ -58,7 +59,7 @@
   "strategy": {
     "name": "FedTREND",
     "iterations": 80,
-    "reference": "paper"
+    "reference": "code"
   },
   "evaluation": {
     "name": "Frozen",

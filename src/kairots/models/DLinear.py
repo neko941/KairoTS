@@ -1,4 +1,14 @@
-"""DLinear (Zeng et al., AAAI 2023): a linear decomposition model for forecasting, classification and likelihood.
+"""Decompose a series and linearly project its trend and residual.
+
+Title: Are Transformers Effective for Time Series Forecasting?
+Authors: Zeng et al.
+Venue: AAAI Conference on Artificial Intelligence, 2023
+DOI: none
+Preprint: arXiv:2205.13504v3
+Code: https://github.com/cure-lab/LTSF-Linear/tree/0c113668a3b88c4c4ee586b8c5ec3e539c4de5a6
+ID: 180
+Family: Model > Linear
+Tasks: Forecasting
 
 The heads share the decomposed body.
 The forecasting head keeps the final horizon steps.
@@ -19,7 +29,8 @@ Paper to code:
   `individual` true gives each channel its own maps, a KairoTS extension.
 
 The Appendix's uniform 1/L weights are only for its weight visualization.
-The official model and KairoTS keep the native `nn.Linear` initialization."""
+The official model and KairoTS keep the native `nn.Linear` initialization.
+"""
 
 from dataclasses import dataclass
 

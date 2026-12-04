@@ -48,7 +48,8 @@
     "pool_series": true,
     "trials": 20,
     "folds": 3,
-    "refit_rows": 18412
+    "refit_rows": 18412,
+    "series_group_size": 32
   },
   "strategy": {
     "name": "Centralized",
@@ -70,22 +71,12 @@
     "name": "Serial",
     "seed": 0
   },
-  "sweep": [
-    {
-      "data.split.output_length": [
-        96,
-        192,
-        336,
-        720
-      ]
-    },
-    {
-      "model.series_group_size": [
-        1,
-        8,
-        32,
-        321
-      ]
-    }
-  ]
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ]
+  }
 }

@@ -30,7 +30,8 @@ def test_shared_calendar_has_one_cut_for_all_clients() -> None:
     assert all(cut in frame["date"].to_list() for cut in cuts for frame in frames)
 
 
-def test_fetch_is_atomic_and_checks_sha256(tmp_path: Path) -> None:
+@pytest.mark.parametrize("algorithm", ["sha256", "md5"])
+def test_fetch_is_atomic_and_checks_digest(tmp_path: Path, algorithm: str) -> None:
     import hashlib
 
     from kairots.data._download import RemoteFile, fetch
@@ -40,10 +41,14 @@ def test_fetch_is_atomic_and_checks_sha256(tmp_path: Path) -> None:
     source = tmp_path / "remote.csv"
     source.write_bytes(payload)
     missing = (tmp_path / "nowhere.csv").as_uri()
-    digest = hashlib.sha256(payload).hexdigest()
-    with pytest.raises(ValueError, match="sha256"):
+    digest = hashlib.new(algorithm, payload, usedforsecurity=False).hexdigest()
+    with pytest.raises(ValueError, match=algorithm):
         fetch(
-            remote=RemoteFile(path="bad.csv", urls=(source.as_uri(),), sha256="0" * 64),
+            remote=RemoteFile(
+                path="bad.csv",
+                urls=(source.as_uri(),),
+                **{algorithm: "0" * len(digest)},
+            ),
             root=tmp_path / "raw",
         )
     assert list((tmp_path / "raw").iterdir()) == []
@@ -51,7 +56,7 @@ def test_fetch_is_atomic_and_checks_sha256(tmp_path: Path) -> None:
     (tmp_path / "raw" / ".good.csv.part").write_bytes(payload[:100])
     good = fetch(
         remote=RemoteFile(
-            path="good.csv", urls=(missing, source.as_uri()), sha256=digest
+            path="good.csv", urls=(missing, source.as_uri()), **{algorithm: digest}
         ),
         root=tmp_path / "raw",
     )

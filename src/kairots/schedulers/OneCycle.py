@@ -1,4 +1,14 @@
-"""One-cycle learning-rate schedule advanced after every optimizer step.
+"""Vary the learning rate over one or more scheduled cycles.
+
+Title: Super-Convergence: Very Fast Training of Neural Networks Using Large Learning Rates
+Authors: Smith and Topin
+Venue: Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications, 2019
+DOI: none
+Preprint: arXiv:1708.07120
+Code: none
+ID: 3066850
+Family: Scheduler
+Tasks: Classification
 
 One cycle is torch's `OneCycleLR` (cosine annealing, div factor 25, final div factor 1e4, momentum or Adam beta1 cycled between 0.95 and 0.85).
 `cycle_lengths` and `cycle_scales` run several cycles back to back.
@@ -12,7 +22,8 @@ Before the first step, it trains on successive batches at rates rising from `fin
 The rates rise exponentially, or linearly with `finder_mode: "linear"`.
 It smooths the losses (beta 0.98) and stops after `finder_steps` + 1 batches or once the smoothed loss exceeds 4 times its best.
 It suggests the rate a third and a sixth into the longest decreasing run of smoothed losses.
-The model and optimizer are then restored, and the found rate is kept in the scheduler state, so resumed runs keep it."""
+The model and optimizer are then restored, and the found rate is kept in the scheduler state, so resumed runs keep it.
+"""
 
 import copy
 import math

@@ -1,9 +1,20 @@
 """Decentralized proximal baseline: gossip plus a proximal local objective.
 
+Title: Federated Optimization in Heterogeneous Networks
+Authors: Li et al.
+Venue: Conference on Machine Learning and Systems, 2020
+DOI: none
+Preprint: arXiv:1812.06127v5
+Code: none
+ID: 7767
+Family: Proximal, Decentralized
+Tasks: Classification, Language modeling
+
 The proximal penalty follows Li et al., "Federated Optimization in Heterogeneous Networks," MLSys 2020.
 The paper is arXiv:1812.06127.
 This framework composition anchors the penalty on each client's starting mixed model.
-It does not specify a standalone paper benchmark for decentralized FedProx."""
+It does not specify a standalone paper benchmark for decentralized FedProx.
+"""
 
 from dataclasses import dataclass
 

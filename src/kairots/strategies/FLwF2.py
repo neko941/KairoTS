@@ -1,8 +1,19 @@
-"""FLwF-2, Usmanova et al. (SmartComp 2022), two-teacher classification distillation.
+"""Distill predictions from global and local teachers into each client model.
+
+Title: Federated Continual Learning through distillation in pervasive computing
+Authors: Usmanova et al.
+Venue: IEEE International Conference on Smart Computing, 2022
+DOI: none
+Preprint: arXiv:2207.08181v1
+Code: none
+ID: 73421
+Family: Traditional
+Tasks: Classification
 
 The client teacher is its previous communication-round model.
 Both teachers are frozen; only the student's full parameters are sent.
-The paper's losses sum over samples and classes, without a temperature-squared multiplier."""
+The paper's losses sum over samples and classes, without a temperature-squared multiplier.
+"""
 
 from copy import deepcopy
 from dataclasses import dataclass

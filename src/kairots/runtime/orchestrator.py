@@ -25,7 +25,7 @@ from kairots.evaluation.base import metric_config
 from kairots.metrics._continual import forecasting_summary
 from kairots.models.base import renamed
 from kairots.registry import get, info
-from kairots.runtime.contracts import ClientState, Job, Message
+from kairots.runtime.contracts import ClientState, Job, Message, Result
 from kairots.runtime.device import execution_device
 from kairots.runtime.permissions import DataPermissions
 from kairots.runtime.seeds import configure_determinism, derive_seed
@@ -77,15 +77,55 @@ def _same_model_config(*, source: dict[str, Any], target: Any) -> bool:
     )
 
 
-def _run_path(*, experiment: Experiment) -> Path:
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    payload = json.dumps(experiment.to_dict(), sort_keys=True, default=str).encode()
-    suffix = hashlib.sha256(payload + str(time.time_ns()).encode()).hexdigest()[:8]
-    experiment_name = (
+def _group(*, experiment: Experiment) -> Path:
+    return Path(experiment.runtime.runs_dir) / (
         f"{experiment.data.source.name}-{experiment.strategy.name}-"
         f"{experiment.model.name}"
     )
-    path = Path(experiment.runtime.runs_dir) / experiment_name / f"{stamp}-{suffix}"
+
+
+def _setting(*, resolved: dict[str, Any]) -> dict[str, Any]:
+    """The resolved config without the fields that say where a run lives."""
+    runtime = {
+        key: value
+        for key, value in resolved.get("runtime", {}).items()
+        if key not in ("runs_dir", "resume")
+    }
+    return {**resolved, "runtime": runtime}
+
+
+def _config_hash(*, experiment: Experiment) -> str:
+    resolved = json.loads(json.dumps(experiment.to_dict(), default=_json_default))
+    payload = json.dumps(_setting(resolved=resolved), sort_keys=True).encode()
+    return hashlib.sha256(payload).hexdigest()[:8]
+
+
+def same_runs(*, experiment: Experiment) -> list[tuple[Path, bool]]:
+    """Runs whose directory name carries this config's hash, and whether each completed."""
+    config_hash = _config_hash(experiment=experiment)
+    group = _group(experiment=experiment)
+    found = []
+    for path in sorted(
+        {*group.glob(f"*-{config_hash}"), *group.glob(f"*-{config_hash}-*")}
+    ):
+        summary_path = path / "summary.json"
+        completed = (
+            summary_path.is_file()
+            and json.loads(summary_path.read_text(encoding="utf-8")).get("status")
+            == "completed"
+        )
+        found.append((path, completed))
+    return found
+
+
+def _run_path(*, experiment: Experiment) -> Path:
+    # Run directories end in the config's hash, so a repeat is found by name;
+    # a rerun gets a trailing count (-2, -3, ...).
+    name = f"{time.strftime('%Y%m%d-%H%M%S')}-{_config_hash(experiment=experiment)}"
+    earlier = len(same_runs(experiment=experiment))
+    if earlier:
+        name += f"-{earlier + 1}"
+    path = _group(experiment=experiment) / name
     path.mkdir(parents=True, exist_ok=False)
     (path / "checkpoints").mkdir()
     return path
@@ -255,6 +295,8 @@ def _execute(
     *, experiment: Experiment, permission: Literal["run", "fit", "evaluate"]
 ) -> RunResult:
     started = time.perf_counter()
+    if experiment.runtime.device == "multi_cuda" and torch.cuda.device_count() < 2:
+        raise RuntimeError("runtime.device='multi_cuda' requires two visible CUDA GPUs")
     source_run = info(category="strategies", name=experiment.strategy.name).get(
         "SOURCE_RUN", False
     )
@@ -726,6 +768,35 @@ def _execute(
 
         for current_iteration in range(first_iteration, total_iterations):
             round_started = time.perf_counter()
+            queried: list[tuple[Job, Result]] = []
+
+            def query(*, operation: str, tensors: dict[str, Tensor]) -> list[Result]:
+                asked = [
+                    Job(
+                        operation_id=(current_iteration, client_id, operation),
+                        operation=operation,
+                        downlink=Message(
+                            sender="server",
+                            receiver=f"client:{client_id}",
+                            tensors=tensors,
+                        ),
+                        state=state_store.clients[client_id],
+                        seed=derive_seed(
+                            seed=experiment.runtime.seed,
+                            current_iteration=current_iteration,
+                            client_id=client_id,
+                            operation=operation,
+                        ),
+                        client_id=client_id,
+                    )
+                    for client_id, _, _ in clients
+                    if client_id not in unseen
+                ]
+                answers = executor.execute(jobs=asked, broadcast={})
+                queried.extend(zip(asked, answers, strict=True))
+                return answers
+
+            strategy.prepare_round(query=query)
             selected = strategy.select_clients(
                 client_ids=[
                     client_id for client_id, _, _ in clients if client_id not in unseen
@@ -784,6 +855,8 @@ def _execute(
             )
             broadcast = strategy.broadcast(uplinks=uplinks, global_params=global_params)
             downlink_bytes += sum(message.billed_bytes for message in broadcast)
+            global_params = strategy.refresh(global_params=global_params, query=query)
+            downlink_bytes += sum(job.downlink.billed_bytes for job, _ in queried)
             aggregate_seconds = time.perf_counter() - aggregate_started
             parameters = [
                 strategy.client_parameters(
@@ -1036,7 +1109,9 @@ def _execute(
             for module in unique_models.values():
                 module.to("cpu")
             evaluation_seconds = time.perf_counter() - evaluation_started
-            uplink_bytes = sum(result.uplink.billed_bytes for result in results)
+            uplink_bytes = sum(result.uplink.billed_bytes for result in results) + sum(
+                answer.uplink.billed_bytes for _, answer in queried
+            )
             uplink_uncompressed_bytes = sum(
                 result.uplink.uncompressed_bytes for result in results
             )
@@ -1047,9 +1122,9 @@ def _execute(
                 client_id: {"downlink_bytes": 0, "uplink_bytes": 0, "peer_bytes": 0}
                 for client_id, _, _ in clients
             }
-            for job in jobs:
+            for job in jobs + [job for job, _ in queried]:
                 traffic[job.client_id]["downlink_bytes"] += job.downlink.billed_bytes
-            for result in results:
+            for result in results + [answer for _, answer in queried]:
                 traffic[result.operation_id[1]]["uplink_bytes"] += (
                     result.uplink.billed_bytes
                 )

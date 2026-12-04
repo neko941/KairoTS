@@ -83,7 +83,7 @@ Each category links to its page in the [documentation](https://neko941.github.io
 | [`adaptation`](https://neko941.github.io/KairoTS/reference/components/adaptation/index.html) | 1 |  |
 | [`augmentations`](https://neko941.github.io/KairoTS/reference/components/augmentations/index.html) | 14 |  |
 | [`data/partitions`](https://neko941.github.io/KairoTS/reference/components/data/partitions/index.html) | 8 |  |
-| [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 28 | Anomaly benchmarks, Competitions, Energy, Weather and air, Composition, Health, Finance, Traffic, Classification archives |
+| [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 29 | Anomaly benchmarks, Competitions, Energy, Health, Weather and air, Composition, Finance, Traffic, Classification archives |
 | [`data/splits`](https://neko941.github.io/KairoTS/reference/components/data/splits/index.html) | 8 |  |
 | [`data/stores`](https://neko941.github.io/KairoTS/reference/components/data/stores/index.html) | 1 |  |
 | [`data/views`](https://neko941.github.io/KairoTS/reference/components/data/views/index.html) | 3 |  |
@@ -91,14 +91,14 @@ Each category links to its page in the [documentation](https://neko941.github.io
 | [`evaluation`](https://neko941.github.io/KairoTS/reference/components/evaluation/index.html) | 10 |  |
 | [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 |  |
 | [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 |  |
-| [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 38 |  |
-| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 34 | Transformer, Linear, Generative, Convolutional, Hybrid, MLP, Recurrent, Control, KAN, Spiking, Split, Tree |
+| [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 43 |  |
+| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 38 | Transformer, Linear, Hybrid, Convolutional, Generative, MLP, Recurrent, Control, KAN, Latent, Spiking, Split, Tree |
 | [`optimizers`](https://neko941.github.io/KairoTS/reference/components/optimizers/index.html) | 3 |  |
 | [`replay`](https://neko941.github.io/KairoTS/reference/components/replay/index.html) | 1 |  |
 | [`runtime/executors`](https://neko941.github.io/KairoTS/reference/components/runtime/executors/index.html) | 2 |  |
 | [`scalers`](https://neko941.github.io/KairoTS/reference/components/scalers/index.html) | 3 |  |
 | [`schedulers`](https://neko941.github.io/KairoTS/reference/components/schedulers/index.html) | 7 |  |
-| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 25 | Decentralized, Heterogeneous, MaskedUpdate, NonFederated, PartialTraining, Personalized, Proximal, Quantized, Submodel, Traditional |
+| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 28 | Decentralized, FakeQuantized, Heterogeneous, Masked, NonFederated, PartialTraining, Personalized, Proximal, Quantized, RealQuantized, Sliced, Traditional |
 | [`tasks`](https://neko941.github.io/KairoTS/reference/components/tasks/index.html) | 12 | Forecasting, Imputation, Classification, Control, Detection, Generation |
 | [`topologies`](https://neko941.github.io/KairoTS/reference/components/topologies/index.html) | 2 |  |
 | [`training`](https://neko941.github.io/KairoTS/reference/components/training/index.html) | 4 |  |

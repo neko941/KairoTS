@@ -25,7 +25,7 @@ from kairots.config.schema import (
     _required_names,
 )
 from kairots.registry import catalog, categories, get
-from kairots.runtime.orchestrator import run
+from kairots.runtime.orchestrator import run, same_runs
 
 
 def _parse_value(*, raw: str, current: Any, annotation: Any = None) -> Any:
@@ -399,6 +399,11 @@ def main() -> None:
     parser.add_argument("--config", required=True)
     parser.add_argument("--run", help="one entry of the file's runs")
     parser.add_argument("--seed", type=int, help="one entry of the file's seeds")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="run again when a completed run has the same config (named with -2, -3, ...)",
+    )
     known, unknown = parser.parse_known_args()
     try:
         selected = _expand(
@@ -416,6 +421,20 @@ def main() -> None:
             )
             output = {**manifest["store"], "clients": len(records)}
         else:
+            done = [
+                path
+                for path, completed in same_runs(experiment=experiment)
+                if completed
+            ]
+            if done and not known.force and not experiment.runtime.resume:
+                print(
+                    f"skipped {label or known.config}: already run in {done[-1]}"
+                    f"{f' (and {len(done) - 1} more)' if len(done) > 1 else ''}; "
+                    "--force runs it again",
+                    file=sys.stderr,
+                )
+                outputs.append({"run": label, "skipped": str(done[-1])})
+                continue
             result = run(experiment=experiment)
             if then:
                 first = result.run_dir

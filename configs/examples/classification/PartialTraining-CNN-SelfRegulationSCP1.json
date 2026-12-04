@@ -1,0 +1,77 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "variant": "SelfRegulationSCP1",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "input_channels": [
+        "channel_0",
+        "channel_1",
+        "channel_2",
+        "channel_3",
+        "channel_4",
+        "channel_5"
+      ],
+      "input_length": 896,
+      "num_classes": 2
+    },
+    "partition": {
+      "name": "Dirichlet",
+      "num_clients": 10,
+      "alpha": 0.5,
+      "min_samples": 10,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "CNN",
+    "head": "Classification"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "iterations": 100,
+    "join_ratio": 1.0
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "CrossEntropy"
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 941
+  },
+  "sweep": {
+    "strategy.name": [
+      "FedAvg",
+      "HeteroFL",
+      "FederatedDropout",
+      "FedRolex"
+    ]
+  }
+}

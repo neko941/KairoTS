@@ -128,7 +128,7 @@ Library names we only read (such as `ast.Assign.targets`) are allowed; only name
 
 Modules of shared concepts take one name in every model and layer [D4].
 Parameter paths then say what a tensor is, so strategies read structure from names alone.
-`Submodel` slices attention per head from them, `FedBABU` finds the head, and depth strategies find the stacks.
+`Sliced` slices attention per head from them, `FedBABU` finds the head, and depth strategies find the stacks.
 
 | Concept | Name | Rename on port |
 |---|---|---|

@@ -1,4 +1,15 @@
-"""Sinusoidal positional embedding (Vaswani et al., 2017)."""
+"""Encode sequence position with sinusoidal features.
+
+Title: Attention Is All You Need
+Authors: Vaswani et al.
+Venue: Conference on Neural Information Processing Systems, 2017
+DOI: none
+Preprint: arXiv:1706.03762v7
+Code: none
+ID: 4
+Family: Layer
+Tasks: Machine translation, Constituency parsing
+"""
 
 import math
 

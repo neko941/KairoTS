@@ -216,8 +216,9 @@ class Parquet:
                 if "sample" in frame.columns:
                     raise ValueError("source.every resamples series, not samples")
                 frame = frame.gather_every(data.source.every)
+            # Raw values stay float64, as the reference pipelines read them (pandas, scikit-learn).
             columns = [
-                pl.col(channel).cast(pl.Float32)
+                pl.col(channel).cast(pl.Float64)
                 for channel in data.source.input_channels
             ]
             if "sample" in frame.columns:
@@ -389,6 +390,13 @@ class Parquet:
                     raise ValueError("the first task has no training windows")
                 train_start = min(start for start, _ in fitting)
             train_end = max(target + output_length for _, target in fitting)
+            if getattr(data.scaler, "whole_series", False):
+                # Leaks the test period on purpose (see Standard.Config.whole_series).
+                train_end = max(
+                    target + output_length
+                    for name in SPLITS
+                    for _, target in splits[name]
+                )
             scaler = scaler_type.fit(
                 values=values[train_start:train_end], config=data.scaler
             )
@@ -526,8 +534,8 @@ class Parquet:
                 )
                 remap = {sample: index for index, sample in enumerate(indices)}
                 values = values[indices]
-            mean = torch.tensor(record.mean, dtype=values.dtype)
-            scale = torch.tensor(record.scale, dtype=values.dtype)
+            mean = torch.tensor(record.mean, dtype=torch.float64)
+            scale = torch.tensor(record.scale, dtype=torch.float64)
             windows = {
                 name: [
                     (remap[index] if indices is not None else index, labels[index])
@@ -537,7 +545,7 @@ class Parquet:
                 ]
                 for name in SPLITS
             }
-            return (values - mean) / scale, windows
+            return ((values.double() - mean) / scale).float(), windows
         labeled = "label" in pl.read_parquet_schema(record.values_path)
         frame = pl.read_parquet(
             record.values_path,
@@ -548,8 +556,8 @@ class Parquet:
             ],
         )
         values = torch.from_numpy(frame.select(record.channels).to_numpy(writable=True))
-        mean = torch.tensor(record.mean, dtype=values.dtype)
-        scale = torch.tensor(record.scale, dtype=values.dtype)
+        mean = torch.tensor(record.mean, dtype=torch.float64)
+        scale = torch.tensor(record.scale, dtype=torch.float64)
         splits = {
             name: [
                 (start, start + record.target_offset)
@@ -558,7 +566,8 @@ class Parquet:
             ]
             for name in SPLITS
         }
-        values = (values - mean) / scale
+        # Scale in float64, as scikit-learn does, then train in float32.
+        values = ((values.double() - mean) / scale).float()
         if record.calendar:
             marks = features(dates=frame.get_column("date"), names=record.calendar)
             values = torch.cat([values, marks.to(values.dtype)], dim=1)

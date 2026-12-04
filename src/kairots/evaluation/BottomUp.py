@@ -1,11 +1,22 @@
-"""Bottom-up reconciliation of hierarchical forecasts (Hyndman et al., 2011).
+"""Combine bottom-level forecasts into a coherent hierarchy.
+
+Title: Optimal combination forecasts for hierarchical time series
+Authors: Hyndman et al.
+Venue: Computational Statistics & Data Analysis, 2011
+DOI: 10.1016/j.csda.2011.03.006
+Preprint: none
+Code: none
+ID: 285997
+Family: Evaluation
+Tasks: Forecasting
 
 The model forecasts every series of the hierarchy; only the bottom-level forecasts are kept.
 The client's train-fitted scaler converts forecasts to raw units.
 The source's summing matrix combines them into every series.
 They are then scaled back, so forecasts at every level add up exactly in raw units.
 The scores then follow `Frozen`.
-Needs a `Hierarchical` source and each client's scaler (`inverse`)."""
+Needs a `Hierarchical` source and each client's scaler (`inverse`).
+"""
 
 from dataclasses import dataclass
 from typing import Any

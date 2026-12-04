@@ -1,6 +1,15 @@
-"""TimeMixer (Wang et al., ICLR 2024; arXiv:2405.14616): decomposable multiscale mixing for forecasting.
+"""Mix decomposed seasonal and trend signals across time scales.
 
-Reference: kwuking/TimeMixer@e24610583b36fdd8c76cc17a8df4e65759a5f460, `models/TimeMixer.py`.
+Title: TimeMixer: Decomposable Multiscale Mixing for Time Series Forecasting
+Authors: Wang et al.
+Venue: International Conference on Learning Representations, 2024
+DOI: none
+Preprint: arXiv:2405.14616v1
+Code: https://github.com/kwuking/TimeMixer/tree/e24610583b36fdd8c76cc17a8df4e65759a5f460
+ID: 3988
+Family: Model > MLP
+Tasks: Forecasting
+
 The paper is published; its defaults are the reference scripts' (three down-samplings by 2, d_model 16, d_ff 32, two blocks).
 
 - Multiscale series: the history and `down_sampling_layers` down-sampled copies (`avg`, `max` or `conv` with window `down_sampling_window`).
@@ -21,7 +30,8 @@ Reference behaviours kept for parity:
   With more than one sample per batch, this pairs series with marks of other samples.
 - The `dft` decomposition zeroes the first sample's spectrum (`freq[0] = 0`) and keeps entries above the batch-wide k-th largest amplitude.
 
-Difference: the `conv` down-sampling is a registered, trained layer; the reference builds a new random convolution on every call."""
+Difference: the `conv` down-sampling is a registered, trained layer; the reference builds a new random convolution on every call.
+"""
 
 from dataclasses import dataclass
 from typing import Any, Literal

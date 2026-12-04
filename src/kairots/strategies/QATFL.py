@@ -1,4 +1,14 @@
-"""QAT-FL (Fang et al., IEEE TMLCN 2026, doi:10.1109/TMLCN.2025.3635050): quantization-aware local training with quantized updates.
+"""Train with quantized weights and send quantized client updates.
+
+Title: Communication Efficient Federated Learning With Quantization-Aware Training Design
+Authors: Fang et al.
+Venue: IEEE Transactions on Machine Learning in Communications and Networking, 2026
+DOI: 10.1109/TMLCN.2025.3635050
+Preprint: none
+Code: none
+ID: 10025
+Family: Quantized > RealQuantized, Quantized > FakeQuantized
+Tasks: Classification
 
 Algorithm 1: each selected client runs `epochs - qat_epochs` plain epochs (tau), then `qat_epochs` epochs (M) with fake-quantized weights (Eq. 21).
 Fake quantization quantizes all trainable parameters as one vector with the upload's quantizer (Section III-C); its gradient is the identity (STE, Eq. 12).
@@ -9,18 +19,20 @@ The paper does not describe the download; it is the full-precision global model,
 `quantizer: "lloyd_max"` is Section III-C: nearest of `2**bits` k-means levels (Eq. 15), billed `d * bits` indices plus a 32-bit codebook entry per level.
 Its G-STE slope (Eq. 14) is read in the code domain of the cited N2UQ, which is the identity once values are dequantized.
 `adaptive_bits: true` sets each round's bits by Eqs. 28 and 31, `ceil(log2(sqrt(f(w_0) / f(w_k)) * 2**bits))`, clamped to 1..16.
-`f(w_k)` is the selected clients' mean training loss of the previous round, sent as one uplink scalar; the bit count costs one downlink byte."""
+`f(w_k)` is the selected clients' mean training loss of the previous round, sent as one uplink scalar; the bit count costs one downlink byte.
+"""
 
 import math
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import Any
 
 import torch
-from torch import Tensor, nn
-from torch.func import functional_call
+from torch import Tensor
 
 from kairots.runtime.contracts import Job, Message, Result
-from kairots.strategies.Quantized import Quantized
+from kairots.strategies.FakeQuantized import FakeQuantized
+from kairots.strategies.RealQuantized import RealQuantized
 
 QUANTIZERS = ("uniform", "lloyd_max")
 MAX_BITS = 16
@@ -28,12 +40,12 @@ MAX_BITS = 16
 BITS_KEY = "QATFL.bits"
 
 
-class QATFL(Quantized):
+class QATFL(RealQuantized, FakeQuantized):
     GROUP = "Federated"
     REQUIRES = {"learner.name": ("Gradient",)}
 
     @dataclass(kw_only=True)
-    class Config(Quantized.Config):
+    class Config(RealQuantized.Config):
         name: str = "QATFL"
         # n_b: bits per quantized value, 2**bits levels; the starting bits under adaptive_bits.
         bits: int = 4
@@ -62,44 +74,6 @@ class QATFL(Quantized):
         if experiment.strategy.qat_epochs > experiment.learner.epochs:
             raise ValueError("QATFL qat_epochs must not exceed learner.epochs")
 
-    @dataclass(kw_only=True)
-    class Client(Quantized.Client):
-        bits: int = 4
-        qat_epochs: int = 1
-        quantizer: str = "uniform"
-        seed: int = 0
-
-        def fit(
-            self,
-            *,
-            learner: Any,
-            model: Any,
-            optimizer: Any,
-            batches: Any,
-            epochs: int,
-            device: Any,
-            loss_function: Any,
-            reference_parameters: dict[str, Tensor],
-        ) -> float:
-            loss = 0.0
-            plain = epochs - self.qat_epochs
-            fake = _FakeQuantized(
-                model=model,
-                bits=self.bits,
-                quantizer=self.quantizer,
-                generator=torch.Generator(device=device).manual_seed(self.seed),
-            )
-            for epoch in range(epochs):
-                loss = learner.fit_epoch(
-                    model=model if epoch < plain else fake,
-                    optimizer=optimizer,
-                    batches=batches,
-                    device=device,
-                    loss_function=loss_function,
-                    regularizer=lambda: torch.zeros((), device=device),
-                )
-            return loss
-
     def build_downlink(
         self, *, global_params: dict[str, Tensor], client_id: int
     ) -> Message:
@@ -113,9 +87,11 @@ class QATFL(Quantized):
 
     def client(self, *, job: Job) -> Any:
         return self.Client(
-            bits=self.config.bits,
-            qat_epochs=self.config.qat_epochs,
-            quantizer=self.config.quantizer,
+            fake_epochs=self.config.qat_epochs,
+            # One codec for the fake-quantized forward pass and the upload (Section III-C).
+            codec=partial(
+                codec, quantizer=self.config.quantizer, bits=self.config.bits
+            ),
             # Separate fake-quantization noise from batch draws and upload rounding.
             seed=job.seed ^ 0x9E3779B9,
         )
@@ -129,7 +105,7 @@ class QATFL(Quantized):
         bits = int(tensors.pop(BITS_KEY))
         job = replace(job, downlink=replace(job.downlink, tensors=tensors))
         this_round = QATFL(config=replace(self.config, bits=bits))
-        result = Quantized.client_update(this_round, worker=worker, job=job)
+        result = RealQuantized.client_update(this_round, worker=worker, job=job)
         uplink = replace(
             result.uplink, scalars={"train_loss": result.metrics["train_loss"]}
         )
@@ -149,9 +125,12 @@ class QATFL(Quantized):
         return super().aggregate(uplinks=uplinks, global_params=global_params)
 
     def quantize(self, *, vector: Tensor, generator: torch.Generator) -> Tensor:
-        if self.config.quantizer == "lloyd_max":
-            return lloyd_max(vector=vector, bits=self.config.bits)
-        return quantize(vector=vector, bits=self.config.bits, generator=generator)
+        return codec(
+            vector=vector,
+            generator=generator,
+            quantizer=self.config.quantizer,
+            bits=self.config.bits,
+        )
 
     def encoded_bytes(self, *, numel: int) -> int | None:
         bits = self.config.bits
@@ -194,38 +173,10 @@ def lloyd_max(*, vector: Tensor, bits: int, iterations: int = 20) -> Tensor:
     return levels[torch.bucketize(vector, (levels[1:] + levels[:-1]) / 2)]
 
 
-class _FakeQuantized(nn.Module):
-    """Runs `model` on fake-quantized trainable parameters; gradients reach the real ones (STE)."""
-
-    def __init__(
-        self,
-        *,
-        model: nn.Module,
-        bits: int,
-        quantizer: str,
-        generator: torch.Generator,
-    ) -> None:
-        super().__init__()
-        self.model = model
-        self.bits = bits
-        self.quantizer = quantizer
-        self.generator = generator
-
-    def forward(self, *, batch_x: Tensor) -> Any:
-        named = [
-            (name, parameter)
-            for name, parameter in self.model.named_parameters()
-            if parameter.requires_grad
-        ]
-        flat = torch.cat([parameter.detach().reshape(-1) for _, parameter in named])
-        if self.quantizer == "lloyd_max":
-            fake = lloyd_max(vector=flat, bits=self.bits)
-        else:
-            fake = quantize(vector=flat, bits=self.bits, generator=self.generator)
-        parameters = {}
-        offset = 0
-        for name, parameter in named:
-            values = fake[offset : offset + parameter.numel()].view_as(parameter)
-            parameters[name] = parameter + (values - parameter).detach()
-            offset += parameter.numel()
-        return functional_call(self.model, parameters, kwargs={"batch_x": batch_x})
+def codec(
+    *, vector: Tensor, generator: torch.Generator, quantizer: str, bits: int
+) -> Tensor:
+    """The configured quantizer: Lloyd-Max (Section III-C) or uniform stochastic rounding (Section III-A)."""
+    if quantizer == "lloyd_max":
+        return lloyd_max(vector=vector, bits=bits)
+    return quantize(vector=vector, bits=bits, generator=generator)

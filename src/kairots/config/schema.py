@@ -293,6 +293,14 @@ class Experiment:
         if not _validate:
             return
         task = self.task.name
+        if self.runtime.device == "multi_cuda" and not (
+            info(category="evaluation", name=self.evaluation.name).get("MULTI_CUDA")
+            and info(category="learners", name=self.learner.name).get("MULTI_CUDA")
+        ):
+            raise ValueError(
+                "runtime.device='multi_cuda' requires Frozen evaluation "
+                "and a Gradient or Estimator learner"
+            )
         selected = tuple(_selected_components(experiment=self))
         for namespace, category, name in selected:
             for path, allowed in (

@@ -1,4 +1,14 @@
-"""TSRBench: 4,125 multiple-choice time-series reasoning questions in 15 tasks, Yu et al. (ICML 2026), arXiv:2601.18744v2.
+"""Load multiple-choice questions about time series.
+
+Title: TSRBench: A Comprehensive Multi-task Multi-modal Time Series Reasoning Benchmark for Generalist Models
+Authors: Yu et al.
+Venue: International Conference on Machine Learning, 2026
+DOI: none
+Preprint: arXiv:2601.18744v2
+Code: none
+ID: 19760
+Family: Reasoning > Benchmark
+Tasks: Time-series reasoning
 
 Reference: the paper and tianyi-lab/TSRBench (text-input open-source path, `inference/text_opensource` and `evaluation/evaluate.py`).
 Data: the released test set `umd-zhou-lab/TSRBench`; there is no training split.
@@ -16,7 +26,8 @@ The released script fails on rows whose fields differ from its template.
 Perception rows have no `choices` or series names: their question already holds the `<ts><ts/>` slots and the options.
 Numerical-reasoning rows have no series names: they get one `'Time Series'` slot.
 Rows with more series than slots fill the slots in order; the official loop raises there.
-These lines are commented `official code fails:`."""
+These lines are commented `official code fails:`.
+"""
 
 import ast
 import json

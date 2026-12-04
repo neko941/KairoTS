@@ -51,6 +51,10 @@ def test_federated_dropout_keeps_one_random_draw_per_width() -> None:
     assert heads == [h * 4 + p for h in range(4) for p in within]
     assert kept("encoder.0.attention.output.weight", 1) == heads
     assert kept("encoder.0.attention_norm.weight", 0, client_id=0) != model
+    # Feed-forward and head widths are drawn per layer; d_model is shared.
+    assert kept("decoder.0.feedforward.expand.weight", 0) != hidden
+    assert kept("decoder.0.self_attention.query.weight", 0) != heads
+    assert kept("decoder.0.feedforward.expand.weight", 1) == model
     strategy.select_clients(client_ids=[0, 1], current_iteration=1, seed=0)
     assert kept("encoder.0.attention_norm.weight", 0) != model
     message = strategy.build_downlink(global_params=global_params, client_id=1)

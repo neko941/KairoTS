@@ -1,4 +1,14 @@
-"""Adaptive Conformal Inference (ACI), Gibbs and Candès (NeurIPS 2021).
+"""Adapt prediction interval coverage as observations arrive.
+
+Title: Adaptive Conformal Inference Under Distribution Shift
+Authors: Gibbs and Candès
+Venue: Conference on Neural Information Processing Systems, 2021
+DOI: none
+Preprint: arXiv:2106.00170v3
+Code: https://github.com/isgibbs/AdaptiveConformal/tree/b7fff0cbd2d3a1e954bc9c426327e355a402d2cd
+ID: 1053093
+Family: Evaluation
+Tasks: Prediction intervals
 
 ACI wraps one frozen point or quantile forecaster.
 It uses held-out validation scores.

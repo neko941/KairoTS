@@ -468,3 +468,29 @@ def test_labeled_partitions_reject_null_sample_ids(partition_type: Any) -> None:
     )
     with pytest.raises(ValueError, match="sample ID for every row"):
         partition_type(config=partition_type.Config()).clients(source=source)
+
+
+def test_labeled_partitions_deal_train_fold_and_split_test_by_held_labels() -> None:
+    # Train fold before test fold, as UEA files load: dealing ignores the test fold.
+    labels = np.arange(120) % 4
+    frame = pl.DataFrame(
+        {
+            "sample": np.arange(120),
+            "label": labels,
+            "step": np.zeros(120, dtype=int),
+            "fold": ["train"] * 80 + ["test"] * 40,
+        }
+    )
+    source = SimpleNamespace(name="toy", clients=[("toy", frame)])
+    clients = ClassPerClient(
+        config=ClassPerClient.Config(num_clients=6, classes_per_client=2, balance=True)
+    ).clients(source=source)
+    tests = []
+    for _, _, part in clients:
+        samples = part.select("sample", "label", "fold").unique()
+        train = samples.filter(pl.col("fold") == "train")
+        test = samples.filter(pl.col("fold") == "test")
+        assert len(train) and len(test)
+        assert set(test["label"]) <= set(train["label"])
+        tests += test["sample"].to_list()
+    assert sorted(tests) == list(range(80, 120))

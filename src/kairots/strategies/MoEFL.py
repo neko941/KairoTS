@@ -1,6 +1,15 @@
-"""Specialized federated learning using a mixture of experts, Zec et al. (2020).
+"""Specialize a global classifier into client-cluster experts.
 
-Reference: arXiv:2010.02056v3 and edvinli/federated-learning-mixture@ddc9e9b3 (MIT).
+Title: Specialized federated learning using a mixture of experts
+Authors: Zec et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2010.02056v3
+Code: https://github.com/edvinli/federated-learning-mixture/tree/ddc9e9b3c6c5213b70bfaefbef3c3450ce136561
+ID: 7121
+Family: Traditional
+Tasks: Classification
+
 Step 1: FedAvg trains the global model on the opt-in clients for every round but the last.
 Step 2 occurs in the last round.
 Every client, including opt-out clients, fine-tunes a copy of its received global model into a local specialist.
@@ -14,7 +23,8 @@ Clients are scored with their mixture as personalization.
 The paper is a preprint.
 The default `reference: "code"` follows the official code where the two disagree.
 `reference: "paper"` follows the paper.
-Lines whose behavior comes from the code are commented `official code:` or `paper vs code:`."""
+Lines whose behavior comes from the code are commented `official code:` or `paper vs code:`.
+"""
 
 import copy
 import math

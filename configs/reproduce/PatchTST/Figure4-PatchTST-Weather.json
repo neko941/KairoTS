@@ -9,7 +9,8 @@
   "data": {
     "source": {
       "name": "JenaWeather",
-      "batch_size": 128
+      "batch_size": 128,
+      "repeated_dates": "keep"
     },
     "partition": {
       "name": "PerFile"
@@ -26,7 +27,8 @@
         42157,
         52696
       ],
-      "output_length": 96
+      "output_length": 96,
+      "continuity": "rows"
     },
     "scaler": {
       "name": "Standard"

@@ -1,6 +1,15 @@
-"""PatchTST (Nie et al., ICLR 2023; arXiv:2211.14730v2), supervised and self-supervised.
+"""Encode patches of each series with a channel-independent transformer.
 
-Reference: yuqinie98/PatchTST@204c21efe0b39603ad6e2ca640ef5896646ab1a9.
+Title: A Time Series is Worth 64 Words: Long-term Forecasting with Transformers
+Authors: Nie et al.
+Venue: International Conference on Learning Representations, 2023
+DOI: none
+Preprint: arXiv:2211.14730v2
+Code: https://github.com/yuqinie98/PatchTST/tree/204c21efe0b39603ad6e2ca640ef5896646ab1a9
+ID: 242
+Family: Model > Transformer
+Tasks: Forecasting
+
 Its `PatchTST_supervised` (models/PatchTST.py, layers/PatchTST_backbone.py) and `PatchTST_self_supervised` (src/models/patchTST.py) are both covered.
 The paper is published, so the defaults follow it; the official code fills the options the paper does not name.
 
@@ -23,7 +32,8 @@ Self-supervised pre-training (paper Sec. 3.2) is the `MaskedPatches` task, whose
 With that task the model skips RevIN and patching and reconstructs every patch with a dropout and a D x P linear head (`reconstruction`).
 Linear probing and fine-tuning are Forecasting runs started from it by the `Pretrained` initializer, with a new head.
 The official self-supervised settings are `padding_patch: "trim_start"` and `stride` equal to `patch_length`.
-They also set `residual_attention: false`, `activation: "relu"` and `dropout_before_head: true`."""
+They also set `residual_attention: false`, `activation: "relu"` and `dropout_before_head: true`.
+"""
 
 import math
 from dataclasses import dataclass

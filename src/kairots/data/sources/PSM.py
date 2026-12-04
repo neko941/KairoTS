@@ -1,7 +1,18 @@
-"""Pooled Server Metrics (Abdulaal et al., KDD 2021), from eBay's RANSynCoders repository.
+"""Load server metrics with per-step anomaly labels.
+
+Title: Practical Approach to Asynchronous Multivariate Time Series Anomaly Detection and Localization
+Authors: Abdulaal et al.
+Venue: ACM SIGKDD Conference on Knowledge Discovery and Data Mining, 2021
+DOI: 10.1145/3447548.3467174
+Preprint: none
+Code: none
+ID: 5110
+Family: Data > Source
+Tasks: Anomaly detection
 
 eBay server-node metrics: 132,481 train and 87,841 test steps of 25 channels; missing values become 0.
-TSLib's copies are byte-identical and serve as the fallback download."""
+TSLib's copies are byte-identical and serve as the fallback download.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

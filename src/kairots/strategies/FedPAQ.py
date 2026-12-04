@@ -1,8 +1,19 @@
-"""FedPAQ (Reisizadeh et al., AISTATS 2020, arXiv:1909.13014v4): periodic local SGD with partial participation and quantized deltas.
+"""Aggregate quantized model updates after periodic local training.
+
+Title: FedPAQ: A Communication-Efficient Federated Learning Method with Periodic Averaging and Quantization
+Authors: Reisizadeh et al.
+Venue: International Conference on Artificial Intelligence and Statistics, 2020
+DOI: none
+Preprint: arXiv:1909.13014v4
+Code: none
+ID: 23
+Family: Quantized > RealQuantized
+Tasks: Classification
 
 `local_steps` sets the length of Algorithm 1's local SGD period.
 `participants` sets the count for uniform client selection.
-KairoTS defines the quantizer's wire layout."""
+KairoTS defines the quantizer's wire layout.
+"""
 
 import math
 import random
@@ -13,10 +24,10 @@ import torch
 from torch import Tensor
 
 from kairots.runtime.contracts import Job, Result
-from kairots.strategies.Quantized import Quantized
+from kairots.strategies.RealQuantized import RealQuantized
 
 
-class FedPAQ(Quantized):
+class FedPAQ(RealQuantized):
     GROUP = "Federated"
     REQUIRES = {
         "learner.name": ("Gradient",),
@@ -25,7 +36,7 @@ class FedPAQ(Quantized):
     }
 
     @dataclass(kw_only=True)
-    class Config(Quantized.Config):
+    class Config(RealQuantized.Config):
         name: str = "FedPAQ"
         levels: int = 8
         # None retains pre-0.0.8 behavior for existing configs.

@@ -1,8 +1,16 @@
-"""CfC: closed-form continuous-time recurrent classification of irregular panels.
+"""Classify irregular multivariate sequences with continuous-time recurrent dynamics.
 
-Hasani et al. wrote "Closed-form Continuous-time Neural Networks".
+Title: Closed-form Continuous-time Neural Models
+Authors: Hasani et al.
+Venue: Nature Machine Intelligence, 2022
+DOI: 10.1038/s42256-022-00556-7
+Preprint: none
+Code: https://github.com/raminmh/CfC/tree/3ebaa0307a280c5a9ee8261fdf733ad9bd5636ad
+ID: 66792
+Family: Model > Recurrent
+Tasks: Classification, Forecasting, Control
+
 It appeared in Nature Machine Intelligence 4, 992-1003 (2022).
-Its identifier is arXiv:2106.13898.
 Original source: raminmh/CfC, `torch_cfc.py`.
 
 Inputs are panels `[B, input_length, input_channels]`.
@@ -19,7 +27,8 @@ CfC is `x = tanh(network_h)·(1 - σ(time_a·t + time_b)) + tanh(network_g)·σ(
 - "CfS" is the closed-form solution: `x = -A·exp(-t·(|w_τ| + |network_h|))·network_h + A`.
 - "mmRNN" runs an LSTM cell first; its output state is the CfC cell's hidden input.
 Trailing rows with NaN in every channel are padding and do not update the state.
-The last hidden state is mapped to class scores."""
+The last hidden state is mapped to class scores.
+"""
 
 from dataclasses import dataclass
 

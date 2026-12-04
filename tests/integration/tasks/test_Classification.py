@@ -77,6 +77,17 @@ def _config(*, root: Path, raw: Path, iterations: int = 2) -> dict[str, Any]:
     return config
 
 
+def test_ts_reader_preserves_unequal_lengths(workspace_tmp_path: Path) -> None:
+    path = workspace_tmp_path / "unequal.ts"
+    path.write_text(
+        "@equalLength false\n@classLabel true a b\n@data\n1,2:3,4:a\n5,6,7:8,9,10:b\n",
+        encoding="utf-8",
+    )
+    classes, samples, labels = UEA.read_ts(path=path)
+    assert classes == labels == ["a", "b"]
+    assert samples == [[[1, 2], [3, 4]], [[5, 6, 7], [8, 9, 10]]]
+
+
 def test_ts_reader_round_trips_labels_and_shapes(workspace_tmp_path: Path) -> None:
     raw = _raw(root=workspace_tmp_path / "raw")
     classes, samples, labels = UEA.read_ts(

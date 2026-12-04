@@ -1,4 +1,14 @@
-"""Loss surfaces and Hessian sharpness for a saved model.
+"""Compute loss surfaces and Hessian sharpness for a saved model.
+
+Title: Visualizing the Loss Landscape of Neural Nets
+Authors: Li et al.
+Venue: Conference on Neural Information Processing Systems, 2018
+DOI: none
+Preprint: arXiv:1712.09913v3
+Code: none
+ID: 8018
+Family: Analysis > Loss landscape
+Tasks: Loss landscape analysis
 
 Directions follow Li et al., "Visualizing the Loss Landscape of Neural Nets" (NeurIPS 2018).
 Sharpness uses PyHessian's Hessian-vector products and Hutchinson estimator (Yao et al., 2020).
@@ -6,7 +16,8 @@ Sharpness uses PyHessian's Hessian-vector products and Hutchinson estimator (Yao
 Hessian estimates use pooled loss from at most `max_windows` windows per client.
 Each client's own loss is used for its per-client sharpness.
 A run that keeps client parameters also gets each client's loss between the global and local models.
-Ditto and LocalOnly keep client parameters in `<checkpoint>_clients.pt`."""
+Ditto and LocalOnly keep client parameters in `<checkpoint>_clients.pt`.
+"""
 
 from __future__ import annotations
 

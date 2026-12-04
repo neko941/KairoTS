@@ -14,16 +14,22 @@ from kairots.runtime.contracts import TrainingBatch, TrainingExample
 
 @dataclass(kw_only=True)
 class Gradient:
+    # Runs under runtime.device="multi_cuda", with a data-parallel model there.
+    MULTI_CUDA = True
+    PARALLEL = True
+
     @dataclass(kw_only=True)
     class Config(Learning.Config, Learner.Config):
         name: str = "Gradient"
         precision: str = "fp32"
-        fused_optimizer: bool = True
+        # PyTorch's default; true runs the fused kernel, faster on CUDA but rounding differently.
+        fused_optimizer: bool = False
         # Gradient 2-norm above which every update is rescaled; 0 never clips.
         max_gradient_norm: float = 0.0
 
-    def __init__(self, *, config: Config) -> None:
+    def __init__(self, *, config: Config, parallel: bool = False) -> None:
         self.config = config
+        self.parallel = parallel
 
     def optimizer(self, *, model: nn.Module) -> torch.optim.Optimizer:
         optimizer_type = get(category="optimizers", name=self.config.optimizer.name)
@@ -48,21 +54,29 @@ class Gradient:
         regularizer: Any,
     ) -> float:
         model.train()
+        autocast = self.config.precision == "bf16" and device.type == "cuda"
+        prediction_model = model
+        if self.parallel:
+            forward = _BFloat16Forward(model=model) if autocast else model
+            prediction_model = nn.DataParallel(forward)
         loss_sum = torch.zeros((), device=device)
         count = 0
         for batch in batches:
             batch_x, batch_y = batch
-            batch_x = batch_x.to(device=device, non_blocking=device.type == "cuda")
-            batch_y = batch_y.to(device=device, non_blocking=device.type == "cuda")
+            if not self.parallel:
+                batch_x = batch_x.to(device=device, non_blocking=device.type == "cuda")
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(
                 device_type=device.type,
                 dtype=torch.bfloat16,
-                enabled=self.config.precision == "bf16" and device.type == "cuda",
+                enabled=autocast,
             ):
-                prediction = model(batch_x=batch_x)
+                prediction = prediction_model(batch_x=batch_x)
+                batch_y = batch_y.to(device=device, non_blocking=device.type == "cuda")
                 # A model may supervise more than the horizon (FITS also backcasts).
                 supervision = getattr(model, "supervision", None)
+                if self.parallel and supervision is not None:
+                    batch_x = batch_x.to(device=device, non_blocking=True)
                 target = (
                     batch_y
                     if supervision is None
@@ -89,3 +103,14 @@ class Gradient:
             loss_sum += loss.detach() * batch_y.numel()
             count += batch_y.numel()
         return float((loss_sum / max(count, 1)).item())
+
+
+class _BFloat16Forward(nn.Module):
+    def __init__(self, *, model: nn.Module) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(self, *, batch_x: torch.Tensor) -> torch.Tensor:
+        # Autocast's dtype is thread-local; set it inside each replica's forward.
+        with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+            return self.model(batch_x=batch_x)

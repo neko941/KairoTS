@@ -1,4 +1,14 @@
-"""TimesNet (Wu et al., ICLR 2023): a frequency-aware body for forecasting, classification and imputation.
+"""Model temporal variation within and across periods.
+
+Title: TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis
+Authors: Wu et al.
+Venue: International Conference on Learning Representations, 2023
+DOI: none
+Preprint: arXiv:2210.02186v3
+Code: https://github.com/thuml/Time-Series-Library/tree/4e938a1767106324dd753b2a44832bf870a0252e
+ID: 227
+Family: Model > Convolutional
+Tasks: Forecasting, Imputation, Classification, Anomaly detection
 
 Wu et al., "TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis," ICLR 2023, arXiv:2210.02186v3, Sections 3.1-3.2 and Appendix A.
 It follows the official implementation in TSLib (thuml/Time-Series-Library@4e938a1767106324dd753b2a44832bf870a0252e).
@@ -16,7 +26,8 @@ Paper to code:
 - Imputation reads `[values | observed mask | calendar]` and normalizes with the mean and spread of observed values only.
 
 Parameters use the native PyTorch initialization unless an initialization policy is selected.
-A fixed-weight comparison with TSLib is no oracle when a selected `T / f` is not an integer, since the periods differ."""
+A fixed-weight comparison with TSLib is no oracle when a selected `T / f` is not an integer, since the periods differ.
+"""
 
 from dataclasses import dataclass
 

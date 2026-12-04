@@ -1,4 +1,14 @@
-"""SCAFFOLD: stochastic controlled averaging, Karimireddy et al. (ICML 2020).
+"""Correct local training drift using client and server control variates.
+
+Title: SCAFFOLD: Stochastic Controlled Averaging for Federated Learning
+Authors: Karimireddy et al.
+Venue: International Conference on Machine Learning, 2020
+DOI: none
+Preprint: arXiv:1910.06378v4
+Code: none
+ID: 24
+Family: Traditional
+Tasks: Classification
 
 The server keeps the model `x` and a control variate `c`; each client keeps its own `c_i`, all zero at the start.
 A selected client receives `(x, c)` and starts from `y = x`.
@@ -11,7 +21,8 @@ It uploads `(y - x, c_i+ - c_i)`.
 The server takes `x <- x + global_step_size * mean(y - x)`.
 It takes `c <- c + sum(c_i+ - c_i) / N`, with `N` the clients it selects from (Algorithm 1).
 Control variates cover the model's parameters, so models with buffers are refused.
-Local steps need the `SGD` optimizer without momentum or weight decay."""
+Local steps need the `SGD` optimizer without momentum or weight decay.
+"""
 
 import math
 from dataclasses import dataclass, field, replace

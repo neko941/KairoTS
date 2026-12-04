@@ -224,7 +224,13 @@ class Worker:
         # The model a client starts the round from; proximal terms anchor on it.
         start = {**job.downlink.tensors, **job.state.model_state}
         model.load_state_dict(start)
-        learner = self.learner_type(config=self.experiment.learner)
+        learner_config = self.experiment.learner
+        learner = (
+            self.learner_type(config=learner_config, parallel=True)
+            if config.device == "multi_cuda"
+            and info(category="learners", name=learner_config.name).get("PARALLEL")
+            else self.learner_type(config=learner_config)
+        )
         optimizer = client.build_optimizer(learner=learner, model=model)
         if job.state.optimizer_state:
             optimizer.load_state_dict(job.state.optimizer_state)

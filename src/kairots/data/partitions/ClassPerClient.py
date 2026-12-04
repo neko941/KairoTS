@@ -1,10 +1,21 @@
-"""PFLlib class-count label skew, Zhang et al., JMLR2025, arXiv:2312.04992v2.
+"""Assign a fixed number of classes to each client.
+
+Title: PFLlib: A Beginner-Friendly and Comprehensive Personalized Federated Learning Library and Benchmark
+Authors: Zhang et al.
+Venue: Journal of Machine Learning Research, 2025
+DOI: none
+Preprint: arXiv:2312.04992v2
+Code: https://github.com/TsingZ0/PFLlib/tree/0169ba7e412c9856a08bb3faefab1e35f538a3c1
+ID: 386
+Family: Data > Partition
+Tasks: Classification
 
 The original pat branch is pinned at 0169ba7e412c9856a08bb3faefab1e35f538a3c1.
 See dataset/utils/dataset_utils.py:separate_data.
 It assigns classes to the first eligible clients and splits each class equally or with random sizes.
 This is distinct from McMahan's equal-shard partition.
-Original batch10/train_ratio0.75 constants define the random-size lower bound only; the split remains independent."""
+Original batch10/train_ratio0.75 constants define the random-size lower bound only; the split remains independent.
+"""
 
 import math
 from dataclasses import dataclass

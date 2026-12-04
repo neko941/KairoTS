@@ -101,6 +101,7 @@ _REVIEWED_HOMES = {
         "kairots.models.Autoformer.Autoformer.Config": "Auto-Correlation heads",
     },
     "decoder_layers": {
+        "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone decoder layers",
         "kairots.models.PiXTime.PiXTime.Config": "Target Decoder layers",
         "kairots.models.TiDE.TiDE.Config": "dense decoder layers",
         "kairots.models.Transformer.Transformer.Config": "decoder layers",
@@ -116,8 +117,10 @@ _REVIEWED_HOMES = {
     "gamma": {
         "kairots.evaluation.ACI.ACI.Config": "step size for adaptive miscoverage",
         "kairots.strategies.FedRidge.FedRidge.Config": "ridge penalty",
+        "kairots.strategies.HASFL.HASFL.Config": "allocation step above the base rate",
     },
     "reference": {
+        "kairots.strategies.HASFL.HASFL.Config": "paper or official-code behavior",
         "kairots.models.TimeKAN.TimeKAN.Config": ("paper or official-code behavior"),
         "kairots.models.SearchCast.SearchCast.Config": "paper or official-code behavior",
         "kairots.strategies.MoEFL.MoEFL.Config": ("paper or official-code behavior"),
@@ -159,6 +162,7 @@ _REVIEWED_HOMES = {
     "beta": {
         "kairots.strategies.FLwF2.FLwF2.Config": "previous-client teacher weight",
         "kairots.strategies.FML.FML.Config": "shared mutual-learning weight",
+        "kairots.strategies.HASFL.HASFL.Config": "heterogeneity moving-average decay",
     },
     "capacity": {
         "kairots.replay.base.Buffer.Config": "buffer window slots",
@@ -293,13 +297,16 @@ _REVIEWED_HOMES = {
         "kairots.models.TimeKAN.TimeKAN.Config": (
             "TimeKAN embedding dimension D, no d_ff"
         ),
+        "kairots.models.LatentTSF.LatentTSF.Config": "latent width",
     },
     "d_ff": {
+        "kairots.models.LatentTSF.LatentTSF.Config": "AutoEncoder hidden width",
         "kairots.models.base.EmbeddingDimensions.Config": (
             "public intermediate dimension"
         ),
     },
     "encoder_layers": {
+        "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone encoder layers",
         "kairots.models.base.EncoderDepth.Config": "public encoder block count",
     },
     "k": {
@@ -309,6 +316,7 @@ _REVIEWED_HOMES = {
         "kairots.models.TimesNet.TimesNet.Config": "public inception branch count",
     },
     "heads": {
+        "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone attention heads",
         "kairots.models.CSDI.CSDI.Config": "attention heads",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "attention heads",
         "kairots.models.STASNN.STASNN.Config": "spiking attention heads",
@@ -332,6 +340,7 @@ _REVIEWED_HOMES = {
         "kairots.models.STASNN.STASNN.Config": "spike firing potential",
     },
     "dropout": {
+        "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone dropout",
         "kairots.models.base.Dropout.Config": "public dropout probability",
     },
     "sampling_factor": {
@@ -374,9 +383,29 @@ _REVIEWED_HOMES = {
         "kairots.models.Transformer.Transformer.Config": "known history steps fed to the decoder",
         "kairots.models.Autoformer.Autoformer.Config": "known history steps fed to the decoder",
     },
+    "stride_seconds": {
+        "kairots.data.sources.CHBMIT.CHBMIT.Config": "seconds between window starts",
+        "kairots.metrics.FalseAlarmRate.FalseAlarmRate.Config": "clock time one scored sample represents",
+    },
     "moving_average": {
         "kairots.models.Autoformer.Autoformer.Config": "series decomposition kernel",
         "kairots.models.TimeMixer.TimeMixer.Config": "series decomposition kernel",
+    },
+    "feedforward": {
+        "kairots.models.EEGFuseFormer.EEGFuseFormer.Config": "fusion encoder feed-forward width",
+        "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "Transformer feed-forward width",
+    },
+    "transformer_layers": {
+        "kairots.models.EEGFuseFormer.EEGFuseFormer.Config": "fusion encoder layers",
+        "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "Transformer encoder layers",
+    },
+    "window": {
+        "kairots.models.EEGFuseFormer.EEGFuseFormer.Config": "STFT window function",
+        "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "STFT window length in samples",
+    },
+    "embedding": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "patch embedding width d",
+        "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "token embedding width",
     },
 }
 

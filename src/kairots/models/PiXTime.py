@@ -1,6 +1,14 @@
-"""PiXTime (arXiv:2601.05613v2): a forecasting model for federated networks whose nodes differ in granularity and variables.
+"""Forecast across nodes that observe different variables and sampling rates.
 
-Reference: WearTheClo/PiXTime@564c6464c31f83076c8f811a81f3a85a6db45dea (models/PiXTime.py, models/PiXTime_No_abs_token.py).
+Title: PiXTime: A Model for Federated Time Series Forecasting with Heterogeneous Data across Nodes
+Authors: Zhou et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2601.05613v2
+Code: https://github.com/WearTheClo/PiXTime/tree/564c6464c31f83076c8f811a81f3a85a6db45dea
+ID: 2456
+Family: Model > Transformer
+Tasks: Forecasting
 
 Paper to code:
 
@@ -27,7 +35,8 @@ Ablations (Table 5, Fig. 4):
 
 - `abstract_token=False` (Abs): every patch token queries the cross-attention; self-attention spans all targets' patches jointly (official code).
 - `head_tokens="all"` (PH): the abstract token also enters the head.
-- `variable_embedding="none"` (NoVE), or `"static"`, the sinusoidal table an official comment names for the VE ablation."""
+- `variable_embedding="none"` (NoVE), or `"static"`, the sinusoidal table an official comment names for the VE ablation.
+"""
 
 from dataclasses import dataclass
 from typing import Literal

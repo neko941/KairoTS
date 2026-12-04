@@ -1,5 +1,74 @@
 # Design notes
 
+## Whole-series scaling for Fed-TREND
+
+Fed-TREND's official `data.py` standardizes each series with the mean and std of the whole series, test period included.
+That leaks the test period into the inputs, and the paper's Table 1 depends on it.
+On ETTh2 with DLinear the paper reports 0.144 and the official code gives 0.145.
+The official code with train-only statistics gives 0.210, and KairoTS with train-only statistics 0.204.
+`data.scaler.whole_series` fits the scaler on every used row, up to the last test target.
+It is off by default; only the Fed-TREND Table 1 configs turn it on, because the official code does so.
+Results with it on are not comparable to train-only results.
+
+## Sub-model statistics, label mask and Scaler
+
+Each mechanism comes from the method's paper or, where the paper is silent, its official code:
+
+| Method | Static batch normalization | Label mask | Scaler |
+|---|---|---|---|
+| HeteroFL | paper (sBN) | paper (Masked Cross-Entropy Loss) | paper |
+| FedRolex | paper (Sec. 4) | official code (`mask` 1) | paper |
+| FedGSE | paper (Sec. VI.B) | paper (Sec. VI.B, Masked Cross-Entropy Loss) | paper (Sec. VI.B) |
+| Federated Dropout | neither: off | neither: off | neither: off |
+
+`Sliced` defaults both to on, and Federated Dropout turns off what its paper lacks.
+For static batch normalization, every training client runs the global model on its train windows after each aggregation.
+The server takes the sample-weighted mean of their statistics.
+The official server reads the clients' data itself; here the clients answer a forward-only query, and both directions are billed.
+The label mask applies only to classification.
+In training, a client zeroes the logits of labels missing from its train windows.
+It marks those classifier rows NaN in its uplink, so the server does not count them as held.
+Federated Dropout's paper has neither; set both on only to match the FedRolex code's comparison, which runs it that way.
+HeteroFL's reference models ("a" to "e") are FedAvg with sBN and the Masked Cross-Entropy Loss: HeteroFL at a single model rate, not our plain FedAvg.
+The Scaler sits on every shrunk linear output, including q, k and v, as in the official code.
+On ETTh1 PatchTST with static batch normalization, it costs forecasting accuracy.
+HeteroFL scored 0.389 with it and 0.373 without, FedRolex 0.393 and 0.372, against 0.373 for HeteroFL at rate 1 alone.
+It stays on as the papers' default; `scale` false is the time-series setting worth comparing.
+Federated Dropout chooses neurons per layer; d_model is the residual stream, so it keeps one choice for every layer.
+
+## Sub-model widths with attention heads
+
+A sub-model's d_model is heads * ceil(rate * d_model / heads), so every head keeps ceil(rate * head width) positions.
+It equals ceil(rate * d_model) whenever that divides into the heads, as in HeteroFL's own Transformer; otherwise the rate was refused before.
+
+## FedGSE gray areas
+
+FedGSE (IEEE TMC 2026) applies to classification because its pseudo labels and masked cross-entropy use class labels.
+The maintainer resolved four implementation questions on 2026-12-03.
+
+- Use the global model to label and score similar data before a client has uploaded its first model (Fig. 1 and Algorithm 4).
+- Draw 128 samples from the public pool as input to Algorithm 1 or 2 (Table III).
+- Send the elementwise product of the global model and the binary mask, w ⊙ M (Sec. IV.C).
+- Use a configurable exponent `p` for the Scaler factor 1/r^(p-1), with default 2 (Sec. VI.B).
+
+FedGSE uses `Masked` to zero pruned weights before the full-shape forward pass and upload only the selected parameter positions.
+The server expands the last client upload with zeros for pseudo-label inference and keeps the global values for unselected positions during aggregation.
+Algorithm 1 can return an empty sample set for SPL, and the paper leaves the resulting mask selection unspecified.
+KairoTS raises an error when SPL retains no samples because the paper gives no mask-selection rule for this case.
+KairoTS also raises when the public pool contains fewer samples than the configured draw size of 128 because the paper gives no rule for a smaller pool.
+The client pool rounds each client's sample quota without bias to preserve the requested fraction in expectation.
+Global batch-normalization refresh merges client statistics by batch count, giving the same cumulative average as querying clients sequentially.
+The InsectWingbeat comparison uses the [archive's equal-length release](https://zenodo.org/records/21871184) with 20 steps and 200 channels.
+InsectWingbeat data rows use lowercase spellings of the class names in the header.
+The UEA reader preserves the sample lengths in raw files.
+
+## FedTREND reproduce configs
+
+The Table 1 configs use `reference: "code"`.
+With the paper's synthetic-data learning rate (3e-4) the synthetic series stay near their random start, and Fed-TREND matches FedAvg.
+The official code learns them at 0.1; its client synthetic data carry most of the gain over FedAvg.
+ETTh1 and ETTh2 use the first 14,400 rows, as the paper's statistics table and the authors' data files do.
+
 ## FedPAQ
 
 FedPAQ samples a fixed number of clients when `strategy.participants` is set.
@@ -328,6 +397,10 @@ Calling an objective does not change its metric accumulators.
 Adam retains zero weight decay; SGD retains zero momentum and weight decay by default.
 Learning rates stay with their caller, and fused construction is requested only when the PyTorch optimizer supports it.
 Ditto's personal SGD and test-time adaptation retain their unfused construction.
+Optimizers are unfused by default (`learner.fused_optimizer: false`), as reference code builds them; fused kernels change rounding.
+Raw values are stored in float64, and the scaler fits and transforms in float64 before training casts to float32.
+That follows scikit-learn's `StandardScaler` in the reference pipelines.
+Deterministic CUDA kernels (`runtime.deterministic`) stay on for repeatable runs, although the reference scripts leave them off.
 
 Optimizer-name strings are not accepted.
 Saved configs using strings need the equivalent nested object before they can resolve.
@@ -687,7 +760,7 @@ The training loss is squared error, not the configured torch loss.
 
 HeteroFL's source is Diao, Ding and Tarokh, ICLR 2021, [arXiv:2010.01264v3](https://arxiv.org/abs/2010.01264v3).
 The official code is diaoenmao/HeteroFL at commit cc40f3e.
-HeteroFL is the first leaf of `Submodel`, the physical-submodel branch of `PartialTraining`.
+HeteroFL is the first leaf of `Sliced`, the physical-submodel branch of `PartialTraining`.
 A client at rate r builds the model with `EmbeddingDimensions` (d_model and d_ff) at ceil(r * width).
 The server compares global and submodel shapes and slices every axis that differs.
 No model declares a layout: the unified layer names say it (see conventions.md, Layer names).
@@ -1398,6 +1471,14 @@ Ratio cuts cannot give these counts, because they keep the rows after row
 
 `view.drop_last` drops the short final batch of each shuffled training epoch, as the source loaders do.
 Evaluation batches are never shortened.
+Several source loaders also drop the last test batch (`drop_last=True` for test), which the FITS README (Important Update, 2023-12-25) reports as a bug.
+It names PatchTST, DLinear (AAAI version), Informer, Autoformer (NeurIPS version) and FEDformer, and its fix scores every test window, as KairoTS does.
+Papers built on those loaders report scores on the kept windows only, so compare against the FITS README's rerun numbers where they exist.
+On small sets the gap is large.
+PatchTST on ILI (H 24 to 60) scores 1.30, 1.66, 1.66 and 1.44 with the official code.
+With the fix it scores 1.99, 2.01, 1.68 and 1.72.
+KairoTS gives 2.18, 1.90, 1.59 and 1.72.
+On Weather the dropped windows are a few out of about 10,000, and the paper and fixed numbers agree.
 `evaluation.patience` stops after that many rounds without a better validation score.
 Setting it to 0 never stops.
 Reported test scores use the best round, equivalent to restoring the best checkpoint.

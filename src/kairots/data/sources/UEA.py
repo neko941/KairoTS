@@ -21,7 +21,13 @@ ZENODO_RECORDS = {
     "Handwriting": 11206227,
     "Heartbeat": 11206229,
     "SelfRegulationSCP1": 11206265,
+    "LSST": 11206243,
+    "PhonemeSpectra": 11206261,
     "SelfRegulationSCP2": 11206269,
+}
+INSECT_EQUAL_MD5 = {
+    "TRAIN": "443d1a16478bb66f0750d8f9320628fd",
+    "TEST": "1b8b70fd7b4aec168b4c6f2379c99d73",
 }
 
 
@@ -127,6 +133,45 @@ class UEA(Panel):
             1152,
             2,
         ),
+        "LSST": (
+            "LSST",
+            {
+                "TRAIN": (
+                    "34cd6eedbf0d555d737a052b1836d024"
+                    + "7a699e254dafc8d2d87522301d6cd7fd"
+                ),
+                "TEST": (
+                    "cfbd8e01f6229dbaf0b9bbdd8bd2d263"
+                    + "c24089ce40688566defac3638eeb4894"
+                ),
+            },
+            tuple(f"channel_{index}" for index in range(6)),
+            36,
+            14,
+        ),
+        "PhonemeSpectra": (
+            "PhonemeSpectra",
+            {
+                "TRAIN": (
+                    "395e370dc1d2e6f34483b5fcf981b1aa"
+                    + "9516772abfeefe5ea16c63919dffd1b7"
+                ),
+                "TEST": (
+                    "24f1f7b85759334501bcf5a96fde497f"
+                    + "aec0c456f1d247c62d850be9329ea261"
+                ),
+            },
+            tuple(f"channel_{index}" for index in range(11)),
+            217,
+            39,
+        ),
+        "InsectWingbeat": (
+            "InsectWingbeat",
+            {},
+            tuple(f"channel_{index}" for index in range(200)),
+            20,
+            10,
+        ),
     }
 
     @dataclass(kw_only=True)
@@ -155,6 +200,18 @@ class UEA(Panel):
     @classmethod
     def remote_files(cls, *, config: Config) -> tuple[RemoteFile, ...]:
         problem, hashes, _, _, _ = cls._variant(config=config)
+        if problem == "InsectWingbeat":
+            return tuple(
+                RemoteFile(
+                    path=f"{problem}/{problem}_{fold}.ts",
+                    urls=(
+                        "https://zenodo.org/api/records/21871184/files/"
+                        f"{problem}_eq_{fold}.ts/content",
+                    ),
+                    md5=INSECT_EQUAL_MD5[fold],
+                )
+                for fold in FOLDS
+            )
         if problem in ZENODO_RECORDS:
             record = ZENODO_RECORDS[problem]
             urls = tuple(
@@ -188,7 +245,7 @@ class UEA(Panel):
 
     @staticmethod
     def read_ts(*, path: Path) -> tuple[list[str], list[list[list[float]]], list[str]]:
-        """Parse an equal-length `.ts` file into (classes, samples, labels).
+        """Parse a `.ts` file into (classes, samples, labels), preserving each series length.
 
         Each data line is `dim_0 values : dim_1 values : ... : label`.
         Values are comma-separated.
@@ -197,24 +254,23 @@ class UEA(Panel):
         samples: list[list[list[float]]] = []
         labels: list[str] = []
         in_data = False
-        for line in path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            if not in_data:
-                header = line.lower()
-                if header.startswith("@classlabel"):
-                    classes = line.split()[2:]
-                elif header.startswith("@equallength") and line.split()[1] != "true":
-                    raise ValueError(f"{path.name}: unequal lengths are not supported")
-                elif header == "@data":
-                    in_data = True
-                continue
-            *dimensions, label = line.split(":")
-            samples.append(
-                [[float(value) for value in part.split(",")] for part in dimensions]
-            )
-            labels.append(label)
+        with path.open(encoding="utf-8") as source:
+            for line in source:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if not in_data:
+                    header = line.lower()
+                    if header.startswith("@classlabel"):
+                        classes = line.split()[2:]
+                    elif header == "@data":
+                        in_data = True
+                    continue
+                *dimensions, label = line.split(":")
+                samples.append(
+                    [[float(value) for value in part.split(",")] for part in dimensions]
+                )
+                labels.append(label)
         return classes, samples, labels
 
     @classmethod
@@ -231,6 +287,11 @@ class UEA(Panel):
         sample_id = 0
         for fold, path in zip(FOLDS, cls.raw_files(config=config), strict=True):
             classes, samples, labels = cls.read_ts(path=path)
+            # The equal-length InsectWingbeat release spells data labels in lowercase.
+            class_ids = {
+                label.casefold() if problem == "InsectWingbeat" else label: index
+                for index, label in enumerate(classes)
+            }
             for dimensions, label in zip(samples, labels, strict=True):
                 if len(dimensions) != len(config.input_channels):
                     raise ValueError(
@@ -238,10 +299,10 @@ class UEA(Panel):
                         f"{len(config.input_channels)} channels"
                     )
                 length = len(dimensions[0])
-                if length != config.input_length:
+                if any(len(series) != config.input_length for series in dimensions):
                     raise ValueError(
-                        f"{path.name}: length {length}, config input_length "
-                        f"{config.input_length}"
+                        f"{path.name}: sample {sample_id} does not have "
+                        f"{config.input_length} values in every channel"
                     )
                 frames.append(
                     pl.DataFrame(
@@ -249,7 +310,7 @@ class UEA(Panel):
                             "sample": [sample_id] * length,
                             "step": list(range(length)),
                             "fold": [fold.lower()] * length,
-                            "label": [classes.index(label)] * length,
+                            "label": [class_ids[label]] * length,
                             **dict(zip(config.input_channels, dimensions, strict=True)),
                         },
                         schema_overrides={

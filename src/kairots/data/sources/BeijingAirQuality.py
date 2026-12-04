@@ -1,4 +1,14 @@
-"""Beijing Multi-Site Air Quality (Zhang et al., 2017; UCI 501), a client per station.
+"""Load hourly air-quality measurements grouped by monitoring station.
+
+Title: Cautionary tales on air-quality improvement in Beijing
+Authors: Zhang et al.
+Venue: Proceedings of the Royal Society A, 2017
+DOI: 10.1098/rspa.2017.0457
+Preprint: none
+Code: none
+ID: none
+Family: Data > Source
+Tasks: Air quality analysis
 
 Twelve national monitoring stations, hourly from 2013-03-01 to 2017-02-28 (35,064 rows each).
 The UCI archive holds a second zip with one CSV per station.
@@ -8,7 +18,8 @@ The 11 numeric channels are used; the categorical wind direction `wd` is dropped
 Missing values (`NA`) stay NaN.
 The source needs `data.scaler.imputation = "masked"`.
 Statistics skip missing values.
-Windows containing a missing value are not formed."""
+Windows containing a missing value are not formed.
+"""
 
 import hashlib
 import io

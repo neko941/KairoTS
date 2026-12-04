@@ -1,4 +1,14 @@
-"""SplitNN vertical federated training (Vepakomma et al., 2018), with the `SplitNN` model.
+"""Coordinate split learning across parties that own different input channels.
+
+Title: Split learning for health: Distributed deep learning without sharing raw patient data
+Authors: Vepakomma et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:1812.00564v1
+Code: none
+ID: 7737
+Family: Centralized
+Tasks: Classification
 
 Parties share one timeline and own different channels.
 There is one client: the aligned table.
@@ -8,7 +18,8 @@ At each training step, every feature party sends its cut-layer activations to th
 Each feature party receives the resulting gradients.
 Both are billed as the round's uplink.
 Parameters never leave their owner, and evaluation-time activations are not billed.
-The simulation holds every party's data in one process, so it makes no privacy claim."""
+The simulation holds every party's data in one process, so it makes no privacy claim.
+"""
 
 from dataclasses import dataclass
 from typing import Any

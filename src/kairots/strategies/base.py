@@ -175,3 +175,17 @@ class Strategy:
     ) -> list[Message]:
         """Messages sent after aggregation, such as a one-shot fitted model."""
         return []
+
+    def refresh(
+        self, *, global_params: dict[str, Tensor], query: Any
+    ) -> dict[str, Tensor]:
+        """The global model after an optional forward-only query of every training client.
+
+        `query(operation=..., tensors=...)` sends `tensors` to each client and returns their `Result`s.
+        `client_update` answers the operation.
+        Both directions are billed.
+        Default: no query."""
+        return global_params
+
+    def prepare_round(self, *, query: Any) -> None:
+        """Optionally query training clients before selecting or training models."""

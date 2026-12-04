@@ -1,13 +1,23 @@
-"""TimeKAN (Huang et al., ICLR 2025), KAN-based frequency decomposition forecasting.
+"""Forecast across frequency scales with learnable mixing.
 
-Reference: huangst21/TimeKAN@3a7c366a9e8547fd8840c5d27f25ee3e30615e33 (Apache-2.0).
+Title: TimeKAN: KAN-based Frequency Decomposition Learning Architecture for Long-term Time Series Forecasting
+Authors: Huang et al.
+Venue: International Conference on Learning Representations, 2025
+DOI: none
+Preprint: none
+Code: https://github.com/huangst21/TimeKAN/tree/3a7c366a9e8547fd8840c5d27f25ee3e30615e33
+ID: none
+Family: Model > KAN
+Tasks: Forecasting
+
 Each variate is forecast independently.
 Average pooling builds `k` levels.
 `encoder_layers` rounds of Cascaded Frequency Decomposition, M-KAN learning, and Frequency Mixing rebuild them.
 Linear layers map the highest level to the horizon.
 `reference: "paper"` follows the published paper where it and the official code disagree.
 `reference: "code"` follows the code used for the paper's tables.
-Lines whose behavior comes from the code are commented `official code:` or `paper vs code:` in this directory."""
+Lines whose behavior comes from the code are commented `official code:` or `paper vs code:` in this directory.
+"""
 
 from dataclasses import dataclass
 

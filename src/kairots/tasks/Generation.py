@@ -1,5 +1,15 @@
 """Unconditional synthesis learns the distribution of `L`-step windows.
 
+Title: Denoising Diffusion Probabilistic Models
+Authors: Ho et al.
+Venue: Conference on Neural Information Processing Systems, 2020
+DOI: none
+Preprint: arXiv:2006.11239v2
+Code: none
+ID: none
+Family: Task
+Tasks: Generation
+
 It samples new windows from noise with a denoising diffusion model (DDPM, Ho et al., 2020).
 The split gives target windows (`input_length = 0`, `output_length = L`).
 `prepare` draws a diffusion step `t` and Gaussian noise per window:

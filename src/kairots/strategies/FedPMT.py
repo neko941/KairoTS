@@ -1,20 +1,31 @@
-"""FedPMT: layer-wise partial model training, Wu et al., arXiv:2311.10002v1.
+"""Train a depth-dependent subset of model parameters on each client.
+
+Title: Straggler-resilient Federated Learning: Tackling Computation Heterogeneity with Layer-wise Partial Model Training in Mobile Edge Network
+Authors: Wu et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2311.10002v1
+Code: none
+ID: 5576
+Family: Heterogeneous > PartialTraining > Masked
+Tasks: Classification
 
 See Section III and Algorithm 1 of the referenced FedPMT paper.
 This framework assigns depths by client index.
 Every client trains a suffix of the model's parameter groups with a full forward pass.
-Client `k` trains the last `depths[k % len(depths)]` groups (default: depths 1, ..., L)."""
+Client `k` trains the last `depths[k % len(depths)]` groups (default: depths 1, ..., L).
+"""
 
 from dataclasses import dataclass
 
-from kairots.strategies.MaskedUpdate import MaskedUpdate
+from kairots.strategies.Masked import Masked
 
 
-class FedPMT(MaskedUpdate):
+class FedPMT(Masked):
     GROUP = "Federated"
 
     @dataclass(kw_only=True)
-    class Config(MaskedUpdate.Config):
+    class Config(Masked.Config):
         name: str = "FedPMT"
         depths: tuple[int, ...] = ()
 

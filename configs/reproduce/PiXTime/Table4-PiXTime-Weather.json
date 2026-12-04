@@ -12,7 +12,8 @@
   "data": {
     "source": {
       "name": "JenaWeather",
-      "batch_size": 32
+      "batch_size": 32,
+      "repeated_dates": "keep"
     },
     "partition": {
       "name": "DealtWindows",
@@ -29,7 +30,8 @@
         36887,
         42157,
         52696
-      ]
+      ],
+      "continuity": "rows"
     },
     "scaler": {
       "name": "Standard"

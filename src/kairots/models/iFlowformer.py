@@ -1,4 +1,14 @@
-"""iFlowformer: the FlowAttention iTransformer variant in Liu et al. (2024).
+"""Apply flow attention over variate tokens for forecasting.
+
+Title: iTransformer: Inverted Transformers Are Effective for Time Series Forecasting
+Authors: Liu et al.
+Venue: International Conference on Learning Representations, 2024
+DOI: none
+Preprint: arXiv:2310.06625v4
+Code: https://github.com/thuml/iTransformer/tree/c2426e68ca13f74aaec08045c5c724d8ad328124
+ID: 4791
+Family: Model > Transformer
+Tasks: Forecasting
 
 It inverts Flowformer attention over variate tokens for forecasting.
 Liu et al., iTransformer (arXiv:2310.06625), Section 5, framework generality.
@@ -7,7 +17,8 @@ Pinned author code: thuml/iTransformer@c2426e68ca13f74aaec08045c5c724d8ad328124,
 `layers/FlowAttention.py` follows the author's FlowAttention: a sigmoid kernel, row and column normalization, refinement, competition and allocation.
 It keeps the additive `1e-6` normalizers and has no attention-probability dropout.
 The paper's core iTransformer algorithm omits a final encoder LayerNorm.
-The pinned variant applies one (`_encoder_norm`), and KairoTS keeps it."""
+The pinned variant applies one (`_encoder_norm`), and KairoTS keeps it.
+"""
 
 from dataclasses import dataclass
 

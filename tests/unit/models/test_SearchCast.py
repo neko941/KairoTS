@@ -114,3 +114,22 @@ def test_local_scaler_appends_scale_without_intercept() -> None:
             [[-3 / root, -2 / root, -1 / root, 1 / root, root]], dtype=torch.float64
         ),
     )
+
+
+def test_batched_fit_matches_one_fit() -> None:
+    train_x, train_y = _windows(series=_series(steps=400, seed=1), context=48, output=8)
+    whole, batched = (SearchCast(config=_config(seed=3)) for _ in range(2))
+    whole.fit(batch_x=train_x, batch_y=train_y)
+    batched.fit_batches(
+        batches=list(zip(train_x.split(97), train_y.split(97), strict=True))
+    )
+    assert torch.equal(
+        whole.forecasting(batch_x=train_x[:5]), batched.forecasting(batch_x=train_x[:5])
+    )
+
+
+def test_windows_out_of_order_across_batches_are_refused() -> None:
+    train_x, train_y = _windows(series=_series(steps=300, seed=2), context=48, output=8)
+    batches = list(zip(train_x.split(50), train_y.split(50), strict=True))
+    with pytest.raises(ValueError, match="chronological"):
+        SearchCast(config=_config()).fit_batches(batches=[batches[1], batches[0]])

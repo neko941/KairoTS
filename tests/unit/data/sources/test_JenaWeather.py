@@ -28,3 +28,7 @@ def test_jena_weather_renames_unit_headers_and_drops_repeated_dates(
     assert name == "weather"
     assert frame.columns == ["date", *channels]
     assert frame.height == 3
+    kept = JenaWeather.load(
+        config=JenaWeather.Config(raw_path=str(raw), repeated_dates="keep")
+    )
+    assert kept.clients[0][1].height == 4

@@ -1,7 +1,18 @@
-"""Secure Water Treatment testbed (Goh et al., CRITIS 2016), as TSLib's SWaT.
+"""Load water-treatment telemetry and attack labels.
+
+Title: A Dataset to Support Research in the Design of Secure Water Treatment Systems
+Authors: Goh et al.
+Venue: International Conference on Critical Information Infrastructures Security, 2016
+DOI: 10.1007/978-3-319-71368-7_8
+Preprint: none
+Code: none
+ID: 4036636
+Family: Data > Source
+Tasks: Anomaly detection
 
 TSLib's `swat_train2.csv` (normal operation) trains and `swat2.csv` (with attacks) tests, with 51 sensor and actuator channels.
-The last column is the label (1 = attack)."""
+The last column is the label (1 = attack).
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

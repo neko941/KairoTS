@@ -28,7 +28,7 @@ _OFFSETS = (1, 1, 0, 0, 0)
 
 def validate_calendar(*, experiment: Any, embedding: str) -> None:
     """`fixed` and `learned` calendar tables need the categorical mark order."""
-    calendar = tuple(experiment.task.calendar)
+    calendar = tuple(getattr(experiment.task, "calendar", ()))
     if (
         embedding != "timeF"
         and calendar

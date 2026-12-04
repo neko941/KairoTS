@@ -1,8 +1,15 @@
-"""TAFAS: test-time adaptation of a frozen forecaster with partially observed targets.
+"""Adapt a frozen forecaster as its forecast targets become available.
 
-Kim et al. wrote "Battling the Non-stationarity in Time Series Forecasting via Test-time Adaptation".
-The paper appeared at AAAI 2025.
-Its identifier is arXiv:2501.04970 (Eqs. 1-7 and Appendix Algorithm 1).
+Title: Battling the Non-stationarity in Time Series Forecasting via Test-time Adaptation
+Authors: Kim et al.
+Venue: AAAI Conference on Artificial Intelligence, 2025
+DOI: none
+Preprint: arXiv:2501.04970v1
+Code: https://github.com/kimanki/TAFAS/tree/139bf980671da4daad728a0fc21d8df508b9203d
+ID: 2280
+Family: Evaluation
+Tasks: Forecasting
+
 Original source: kimanki/TAFAS@139bf980671da4daad728a0fc21d8df508b9203d, `tta/tafas.py`.
 
 The test windows of each client form a stride-1 stream.
@@ -40,7 +47,8 @@ The main text governs the period ceiling, the combined partial and full loss, an
 The Appendix prints floor division, skips the last prediction in its adjustment loop and places `zero_grad` after `backward`.
 The author code also applies the two losses as separate updates.
 A final shortened group is skipped if its partial targets have not arrived.
-The conflicts are in docs/explanation/notes.md (TAFAS adapts through the prequential path)."""
+The conflicts are in docs/explanation/notes.md (TAFAS adapts through the prequential path).
+"""
 
 from dataclasses import dataclass
 from typing import Any

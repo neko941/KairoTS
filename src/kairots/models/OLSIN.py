@@ -1,6 +1,15 @@
-"""OLSIN: OLS+IN of Toner and Darlow (ICML 2024, PMLR v235; arXiv:2403.14587v2), ordinary least squares on instance-normalized windows.
+"""Forecast with closed-form regression on features from normalized windows.
 
-Reference: sir-lab/linear-forecasting@9abf0db2b73ff27ebdaf8b852d9eca0fed660b71, `model.py` (`instance_norm=True`).
+Title: An Analysis of Linear Time Series Forecasting Models
+Authors: Toner and Darlow
+Venue: International Conference on Machine Learning, 2024
+DOI: none
+Preprint: arXiv:2403.14587v2
+Code: https://github.com/sir-lab/linear-forecasting/tree/9abf0db2b73ff27ebdaf8b852d9eca0fed660b71
+ID: 439
+Family: Model > Linear
+Tasks: Forecasting
+
 The paper is published, so the defaults follow it; the official code fills the channel mode and subsampling.
 The plain least-squares row of the same paper is the `OLS` model; both share the solver and options of `layers/LeastSquares.py`.
 
@@ -8,7 +17,8 @@ The plain least-squares row of the same paper is the `OLS` model; both share the
   Each window's context mean is subtracted from its context and target.
   The context standard deviation `sqrt(var + 1e-5)` is appended as a feature, and there is no intercept.
 - OLS+IN+Reg (published Table 3): OLS+IN with Ridge strength `ridge` (the paper's lambda; 25000 on ETTh, 500 elsewhere).
-- `normalization: "mean"` is the appendix closed form of the NLinear class: mean-subtracted windows with a free intercept."""
+- `normalization: "mean"` is the appendix closed form of the NLinear class: mean-subtracted windows with a free intercept.
+"""
 
 from dataclasses import dataclass
 from typing import Literal

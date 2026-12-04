@@ -1,20 +1,17 @@
 """QAT-FL against Fang et al. (IEEE TMLCN 2026), doi:10.1109/TMLCN.2025.3635050: the uniform quantizer (Eqs. 7-10), its bit cost (Eq. 11), fake quantization with STE (Eqs. 12, 21), tau plain then M QAT epochs (Algorithm 1), the unweighted server rule (Eq. 22), the Lloyd-Max quantizer (Eqs. 15-17) and adaptive bits (Eqs. 28, 31)."""
 
 import math
-from typing import Any
+from functools import partial
+from typing import Any, cast
 
 import pytest
 import torch
 from torch import Tensor, nn
 
 from kairots.runtime.contracts import ClientState, Job, Message, Result
-from kairots.strategies.QATFL import (
-    BITS_KEY,
-    QATFL,
-    _FakeQuantized,
-    lloyd_max,
-    quantize,
-)
+from kairots.strategies.FakeQuantized import FakeQuantized, FakeQuantizedForward
+from kairots.strategies.QATFL import BITS_KEY, QATFL, codec, lloyd_max, quantize
+from kairots.strategies.RealQuantized import RealQuantized
 
 
 def _params() -> dict[str, Tensor]:
@@ -102,10 +99,9 @@ def test_fake_quantized_forward_uses_one_quantizer_and_identity_gradient() -> No
             return self.linear(batch_x)
 
     wrapped = Wrapped()
-    fake = _FakeQuantized(
+    fake = FakeQuantizedForward(
         model=wrapped,
-        bits=2,
-        quantizer="uniform",
+        codec=partial(codec, quantizer="uniform", bits=2),
         generator=torch.Generator().manual_seed(1),
     )
     output = fake(batch_x=batch_x)
@@ -129,7 +125,9 @@ def test_client_runs_tau_plain_epochs_then_m_qat_epochs() -> None:
             seen.append(type(model).__name__)
             return 0.0
 
-    client = QATFL.Client(bits=4, qat_epochs=2)
+    client = QATFL.Client(
+        fake_epochs=2, codec=partial(codec, quantizer="uniform", bits=4)
+    )
     client.fit(
         learner=Learner(),
         model=nn.Linear(1, 1),
@@ -140,7 +138,7 @@ def test_client_runs_tau_plain_epochs_then_m_qat_epochs() -> None:
         loss_function=None,
         reference_parameters={},
     )
-    assert seen == ["Linear"] * 3 + ["_FakeQuantized"] * 2
+    assert seen == ["Linear"] * 3 + ["FakeQuantizedForward"] * 2
 
 
 def test_uplink_is_the_whole_quantized_update_billed_by_eq_11() -> None:
@@ -156,7 +154,7 @@ def test_uplink_is_the_whole_quantized_update_billed_by_eq_11() -> None:
     ).uplink
     # Each round starts local training from w_k with a fresh optimizer.
     assert worker.state is not None and worker.state.optimizer_state == {}
-    assert (worker.client.bits, worker.client.qat_epochs) == (3, 1)
+    assert (worker.client.codec.keywords["bits"], worker.client.fake_epochs) == (3, 1)
     flat = torch.cat([delta[name].reshape(-1) for name in params])
     decoded = torch.cat([uplink.tensors[name].reshape(-1) for name in params])
     # One scale for the whole vector: at most 2**3 distinct values.
@@ -234,7 +232,9 @@ def test_adaptive_bits_follow_eqs_28_and_31() -> None:
         uplink = strategy.client_update(worker=worker, job=job).uplink
         # The worker never sees the bit count; the client trains and uploads with it.
         assert worker.downlink is not None and BITS_KEY not in worker.downlink.tensors
-        assert worker.client.bits == int(job.downlink.tensors[BITS_KEY])
+        assert worker.client.codec.keywords["bits"] == int(
+            job.downlink.tensors[BITS_KEY]
+        )
         assert uplink.scalars == {"train_loss": loss}
         strategy.aggregate(uplinks=[uplink], global_params=params)
         return strategy.round_bits
@@ -254,3 +254,11 @@ def test_options_default_off() -> None:
     assert BITS_KEY not in downlink.tensors
     with pytest.raises(ValueError, match="quantizer"):
         QATFL.Config(quantizer="kmeans")
+
+
+def test_qatfl_is_both_real_and_fake_quantized() -> None:
+    assert issubclass(QATFL, RealQuantized) and issubclass(QATFL, FakeQuantized)
+    client = QATFL(config=QATFL.Config(bits=3, qat_epochs=1)).client(
+        job=cast(Job, type("J", (), {"seed": 0})())
+    )
+    assert isinstance(client, FakeQuantized.Client) and client.fake_epochs == 1

@@ -1,10 +1,21 @@
-"""PeMS traffic sensor network datasets: districts 3, 4, 7 and 8, five-minute steps.
+"""Load traffic detector measurements grouped by district.
+
+Title: Spatial-Temporal Synchronous Graph Convolutional Networks: A New Framework for Spatial-Temporal Network Data Forecasting
+Authors: Song et al.
+Venue: AAAI Conference on Artificial Intelligence, 2020
+DOI: 10.1609/aaai.v34i01.5438
+Preprint: none
+Code: none
+ID: 5266
+Family: Data > Source
+Tasks: Forecasting
 
 The files are the ASTGNN repository's copies (Guo et al.), the PEMS03/04/07/08 sets of the STSGCN and Time-Series-Library benchmarks.
 PEMS04 and PEMS08 have flow, occupancy and speed; PEMS03 and PEMS07 have flow only.
 Dates count five-minute steps from each district's first day; the arrays carry no timestamps.
 PEMS07 has 98 days, so its dates end on 2017-08-06, short of the 2017-08-31 its benchmark papers list.
-PEMS03's graph names sensors by station id, mapped to array positions by `PEMS03.txt`."""
+PEMS03's graph names sensors by station id, mapped to array positions by `PEMS03.txt`.
+"""
 
 from csv import DictReader
 from dataclasses import dataclass

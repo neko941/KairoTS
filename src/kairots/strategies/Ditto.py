@@ -1,11 +1,22 @@
-"""Ditto: Fair and Robust Federated Learning Through Personalization.
+"""Train private models with a penalty toward the shared model.
+
+Title: Ditto: Fair and Robust Federated Learning Through Personalization
+Authors: Li et al.
+Venue: International Conference on Machine Learning, 2021
+DOI: none
+Preprint: arXiv:2012.04221v3
+Code: none
+ID: 67
+Family: Personalized
+Tasks: Classification
 
 Reference: Li et al., ICML 2021, arXiv:2012.04221v3, Section 3 and Algorithm 1.
 
 Each round, a selected client first trains its personal model.
 It uses the proximal term `mu / 2 * ||personal - global||^2`.
 Training uses plain SGD at the learner's learning rate for `personal_epochs` epochs.
-The client then trains the global model as FedAvg does."""
+The client then trains the global model as FedAvg does.
+"""
 
 import copy
 from dataclasses import dataclass

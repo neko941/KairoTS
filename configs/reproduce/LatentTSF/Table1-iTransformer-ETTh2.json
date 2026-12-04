@@ -1,0 +1,100 @@
+{
+  "reproduces": {
+    "paper": "ICML 2026, arXiv:2602.00297v2",
+    "code": "https://github.com/Muyiiiii/LatentTSF/tree/7c8ae947ee1220bf4e788ace6bc2f0f122cb26c2"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTh2",
+      "batch_size": 256
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 720,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        8640,
+        11520,
+        14400
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "LatentTSF",
+    "backbone": "iTransformer",
+    "d_model": 64,
+    "d_ff": 128
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0003,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "PredictionAlignment",
+    "patience": 5,
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    },
+    "metric_options": {
+      "PredictionAlignment": {
+        "prediction_weight": 10.0,
+        "alignment_weight": 15.0,
+        "perceptual_weight": 0.0
+      }
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 42
+  },
+  "scheduler": {
+    "name": "Cosine",
+    "minimum_rate": 0.0
+  },
+  "sweep": [
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ]
+    }
+  ]
+}

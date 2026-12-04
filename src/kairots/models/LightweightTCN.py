@@ -1,4 +1,14 @@
-"""Lightweight TCN seizure detector (Pedram et al., Results in Engineering 32, 113259, 2026; doi:10.1016/j.rineng.2026.113259).
+"""Detect seizures with depthwise-separable temporal convolutions.
+
+Title: Pediatric EEG seizure detection using a lightweight temporal convolutional network: recording-case-level spectral insights from the CHB-MIT dataset
+Authors: Pedram et al.
+Venue: Results in Engineering, 2026
+DOI: 10.1016/j.rineng.2026.113259
+Preprint: none
+Code: none
+ID: 4036664
+Family: Model > Convolutional
+Tasks: Classification
 
 Input is a raw window `[B, 2048, 18]`: 8 s of the 18 bipolar CHB-MIT channels at 256 Hz, unfiltered and unscaled.
 A stem Conv1D (64 filters, kernel 11), batch norm, Swish and spatial dropout 0.1 feed five depthwise-separable residual (DS-Res) blocks.
@@ -15,7 +25,8 @@ Unstated, set here: the block's spatial dropout (0.1, as the stem) and the order
 The second separable convolution takes the block's dilation.
 The Keras defaults of the TensorFlow model apply: Glorot-uniform weights, zero biases and "same" padding.
 Batch norm uses momentum 0.01 and epsilon 1e-3 in torch terms.
-`squeeze_excitation` and `dilated` off give the paper's Table 3 ablations."""
+`squeeze_excitation` and `dilated` off give the paper's Table 3 ablations.
+"""
 
 from dataclasses import dataclass
 

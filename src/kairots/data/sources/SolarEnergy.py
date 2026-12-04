@@ -1,10 +1,21 @@
-"""Solar-Energy (LSTNet, Lai et al., SIGIR 2018, arXiv:1703.07015v3).
+"""Load ten-minute solar power measurements across photovoltaic plants.
+
+Title: Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks
+Authors: Lai et al.
+Venue: International ACM SIGIR Conference on Research and Development in Information Retrieval, 2018
+DOI: none
+Preprint: arXiv:1703.07015v3
+Code: none
+ID: 1
+Family: Data > Source
+Tasks: Forecasting
 
 Power output of 137 photovoltaic plants in Alabama in 2006, sampled every 10 minutes.
 It has 52,560 steps.
 The file is LSTNet's `solar_AL.txt.gz`: a headerless CSV with one column per plant and no dates.
 The channels are the plant indices `0` to `136`; dates start at 2006-01-01 00:00.
-One file is one multivariate client; `RowConcat` gives one univariate client per plant."""
+One file is one multivariate client; `RowConcat` gives one univariate client per plant.
+"""
 
 import gzip
 from dataclasses import dataclass

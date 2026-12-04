@@ -1,4 +1,15 @@
-"""Adam optimization with configurable weight decay (Kingma and Ba, ICLR 2015)."""
+"""Scale optimization steps by exponential estimates of the gradient moments.
+
+Title: Adam: A Method for Stochastic Optimization
+Authors: Kingma and Ba
+Venue: International Conference on Learning Representations, 2015
+DOI: none
+Preprint: arXiv:1412.6980v9
+Code: none
+ID: 2773700
+Family: Optimizer
+Tasks: Optimization
+"""
 
 from collections.abc import Iterable
 from dataclasses import dataclass

@@ -1,4 +1,14 @@
-"""TSQA: 48,000 synthetic time-series questions on four features, from ChatTime, Wang et al. (AAAI 2025), arXiv:2412.11376v1.
+"""Load synthetic time-series questions and their reference answers.
+
+Title: ChatTime: A Unified Multimodal Time Series Foundation Model Bridging Numerical and Textual Data
+Authors: Wang et al.
+Venue: AAAI Conference on Artificial Intelligence, 2025
+DOI: none
+Preprint: arXiv:2412.11376v1
+Code: none
+ID: 2421
+Family: Reasoning > Benchmark
+Tasks: Time-series question answering
 
 Reference: the paper and ForestsKing/ChatTime (`model/model.py`, `utils/prompt.py`, `utils/tools.py`).
 Data: `ChengsenWang/TSQA`, one CSV of 3,000 questions per feature (Trend, Volatility, Seasonality, Outliers) and length (64, 128, 256, 512).
@@ -15,7 +25,8 @@ Prompts follow ChatTime's analysis template.
 The series is min-max scaled to [-0.5, 0.5] and snapped to one of 10,000 bins, each value written `###v###` with four decimals.
 ChatTime samples 8 answers (temperature 1, top-k 100, top-p 1, 16 new tokens).
 Each answer is cut at its first period and its first `(a)`, `(b)` or `(c)` is taken; the most common answer wins.
-The official code raises on an answer with no option; here it counts as no answer, and a question with none is wrong."""
+The official code raises on an answer with no option; here it counts as no answer, and a question with none is wrong.
+"""
 
 import json
 import re

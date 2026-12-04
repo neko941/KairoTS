@@ -65,6 +65,7 @@
   },
   "runtime": {
     "name": "Serial",
+    "device": "cpu",
     "seed": 42
   },
   "sweep": {

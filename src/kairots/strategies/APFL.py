@@ -1,4 +1,14 @@
-"""APFL: adaptive personalized federated learning, Deng et al. (2020).
+"""Blend a global model with a private model for each client.
+
+Title: Adaptive Personalized Federated Learning
+Authors: Deng et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2003.13461v3
+Code: https://github.com/MLOPTPSU/FedTorch/tree/ab8068dbc96804a5c1a8b898fd115175cfebfe75
+ID: 1106
+Family: Personalized
+Tasks: Classification
 
 Each client keeps a local model `v` (initialized from the global model) and a mixing weight `alpha`.
 On every batch, a selected client steps the global model `w` as FedAvg does.
@@ -9,7 +19,8 @@ It clips `alpha` to [0, 1] (eq. alpha_gd).
 `v` and `alpha` take plain SGD steps at the learner's learning rate.
 The server takes the unweighted mean of selected clients' `w`.
 Each client is scored with `alpha * v + (1 - alpha) * w`.
-A model with buffers is refused, since the mixed forward pass would update the global model's buffers."""
+A model with buffers is refused, since the mixed forward pass would update the global model's buffers.
+"""
 
 from dataclasses import dataclass
 from typing import Any

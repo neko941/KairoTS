@@ -1,4 +1,14 @@
-"""TimeGrad: autoregressive multivariate diffusion forecasting with lagged LSTM context.
+"""Generate multivariate forecasts autoregressively with diffusion.
+
+Title: Autoregressive Denoising Diffusion Models for Multivariate Probabilistic Time Series Forecasting
+Authors: Rasul et al.
+Venue: International Conference on Machine Learning, 2021
+DOI: none
+Preprint: arXiv:2101.12072v2
+Code: https://github.com/zalandoresearch/pytorch-ts/tree/7860c9693d55b5c086867477cc33c89485ed0167
+ID: 73
+Family: Model > Generative
+Tasks: Forecasting
 
 Rasul et al., ICML 2021, arXiv:2101.12072v2.
 Official code: zalandoresearch/pytorch-ts@7860c9693d55b5c086867477cc33c89485ed0167.
@@ -26,7 +36,8 @@ Paper vs code:
 
 Section 4.1 defines CRPS-sum as the CRPS of the series summed across channels, averaged over the horizon, with no normalization.
 The official notebook reports GluonTS's `m_sum_mean_wQuantileLoss`: quantile losses at 0.05 to 0.95 divided by the summed absolute target.
-`metrics/CRPSSum.py` computes that normalized quantity."""
+`metrics/CRPSSum.py` computes that normalized quantity.
+"""
 
 import math
 from dataclasses import dataclass

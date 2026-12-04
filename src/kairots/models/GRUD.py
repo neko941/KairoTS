@@ -1,11 +1,21 @@
-"""GRU-D classification for multivariate time series with missing values.
+"""Use elapsed time and missingness masks in a recurrent classifier.
 
-Che et al. wrote "Recurrent Neural Networks for Multivariate Time Series with Missing Values".
+Title: Recurrent Neural Networks for Multivariate Time Series with Missing Values
+Authors: Che et al.
+Venue: Scientific Reports, 2018
+DOI: 10.1038/s41598-018-24271-9
+Preprint: none
+Code: none
+ID: none
+Family: Model > Recurrent
+Tasks: Classification
+
 It appeared in Scientific Reports 8, 6085 (2018).
 Inputs are standardized panels `[B, input_length, input_channels]`.
 Channel 0 is time.
 Remaining channels are measurements, with NaN for missing values.
-Trailing rows with NaN in every channel are padding and do not update the hidden state."""
+Trailing rows with NaN in every channel are padding and do not update the hidden state.
+"""
 
 from dataclasses import dataclass
 

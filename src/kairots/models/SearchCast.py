@@ -1,6 +1,15 @@
-"""SearchCast (Huang, Xu and Darlow, 2026; arXiv:2606.27282v2): Ridge regression with a searched preprocessing pipeline.
+"""Search preprocessing settings for a ridge forecaster.
 
-Reference: SakanaAI/SearchCast@9a12b22525d787c0e0f919b2bd5b26fec5d64d03 (Apache-2.0), `optuna_ridge.py`.
+Title: How Good Can Linear Models Be for Time-Series Forecasting?
+Authors: Huang et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:2606.27282v2
+Code: https://github.com/SakanaAI/SearchCast/tree/9a12b22525d787c0e0f919b2bd5b26fec5d64d03
+ID: 10010
+Family: Model > Linear
+Tasks: Forecasting
+
 The paper is a preprint with official code, so the default `reference: "code"` follows the code where the two disagree.
 `reference: "paper"` follows the paper.
 
@@ -27,7 +36,8 @@ Paper vs code:
 
 Both modes take the code's fold layout and its frequency noise (Fourier coefficients scaled by 1 + N(0, sigma)).
 They also take its global normalization: one center and scale over a group's training rows.
-The paper says per variate, and its Table 1 uses local normalization only."""
+The paper says per variate, and its Table 1 uses local normalization only.
+"""
 
 import io
 import math
@@ -161,30 +171,46 @@ class SearchCast(Model):
 
     def fit(self, *, batch_x: Tensor, batch_y: Tensor) -> float:
         """Search and refit every cell on these time-ordered windows; returns the mean best validation MSE."""
+        return self.fit_batches(batches=((batch_x, batch_y),))
+
+    def fit_batches(self, *, batches: Any) -> float:
+        """`fit` on time-ordered batches of windows, read one batch at a time.
+        Only the series they cover is kept, never the windows."""
         import optuna
 
         config = self.config
-        if batch_x.shape[0] == 0 or batch_x.shape[0] != batch_y.shape[0]:
+        firsts: list[Tensor] = []
+        last: tuple[Tensor, Tensor] | None = None
+        for batch_x, batch_y in batches:
+            batch_x, batch_y = batch_x.cpu(), batch_y.cpu()
+            if batch_x.shape[0] == 0 or batch_x.shape[0] != batch_y.shape[0]:
+                raise ValueError("SearchCast requires aligned, nonempty batches")
+            if batch_x.shape[1:] != (config.input_length, config.input_channels):
+                raise ValueError(
+                    "SearchCast input windows do not match its configured shape"
+                )
+            if batch_y.shape[1:] != (config.output_length, config.input_channels):
+                raise ValueError("SearchCast futures do not match its configured shape")
+            if last is not None:
+                batch_x = torch.cat([last[0][None], batch_x])
+                batch_y = torch.cat([last[1][None], batch_y])
+            # Stride-1 windows in time order overlap step by step.
+            if batch_x.shape[0] > 1 and not (
+                torch.equal(batch_x[1:, :-1], batch_x[:-1, 1:])
+                and torch.equal(batch_x[1:, -1], batch_y[:-1, 0])
+            ):
+                raise ValueError(
+                    "SearchCast needs one client's stride-1 windows in time order "
+                    "(learner.chronological)"
+                )
+            firsts.append(batch_x[:-1, 0])
+            last = (batch_x[-1], batch_y[-1])
+        if last is None:
             raise ValueError("SearchCast requires aligned, nonempty batches")
-        if batch_x.shape[1:] != (config.input_length, config.input_channels):
-            raise ValueError(
-                "SearchCast input windows do not match its configured shape"
-            )
-        if batch_y.shape[1:] != (config.output_length, config.input_channels):
-            raise ValueError("SearchCast futures do not match its configured shape")
-        # Stride-1 windows in time order overlap step by step.
-        if batch_x.shape[0] > 1 and not (
-            torch.equal(batch_x[1:, :-1], batch_x[:-1, 1:])
-            and torch.equal(batch_x[1:, -1], batch_y[:-1, 0])
-        ):
-            raise ValueError(
-                "SearchCast needs one client's stride-1 windows in time order "
-                "(learner.chronological)"
-            )
         device = self.state.device
         # [channels, steps] training series.
         series = (
-            torch.cat([batch_x[:, 0], batch_x[-1, 1:], batch_y[-1]])
+            torch.cat([*firsts, last[0], last[1]])
             .T.to(device=device, dtype=torch.float64)
             .contiguous()
         )

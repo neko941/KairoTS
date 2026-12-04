@@ -20,9 +20,12 @@ REFERENCE = ROOT / "tmp" / "TimeKAN"
 def _reference_model() -> type:
     if not (REFERENCE / "models" / "TimeKAN.py").is_file():
         pytest.skip("huangst21/TimeKAN reference checkout is missing")
-    for name in [
-        name for name in sys.modules if name.split(".")[0] in ("models", "layers")
-    ]:
+    previous_modules = {
+        name: module
+        for name, module in sys.modules.items()
+        if name.split(".")[0] in ("models", "layers")
+    }
+    for name in previous_modules:
         del sys.modules[name]
     sys.path.insert(0, str(REFERENCE))
     importlib.invalidate_caches()
@@ -30,6 +33,10 @@ def _reference_model() -> type:
         return importlib.import_module("models.TimeKAN").Model
     finally:
         sys.path.remove(str(REFERENCE))
+        for name in list(sys.modules):
+            if name.split(".")[0] in ("models", "layers"):
+                del sys.modules[name]
+        sys.modules.update(previous_modules)
 
 
 def _official_config(**changes: object) -> SimpleNamespace:

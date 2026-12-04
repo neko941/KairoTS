@@ -1,10 +1,21 @@
-"""Non-private one-shot ridge fusion, Alsulaimawi (2026), arXiv:2601.08216v1.
+"""Combine local ridge statistics in one communication round.
+
+Title: One-Shot Federated Ridge Regression: Exact Recovery via Sufficient Statistic Aggregation
+Authors: Alsulaimawi
+Venue: preprint
+DOI: none
+Preprint: arXiv:2601.08216v1
+Code: none
+ID: 8522
+Family: Traditional
+Tasks: Forecasting
 
 Algorithm 1 and the shared random projection extension.
 Each forecast horizon is an independent ridge problem; channels are observations in one aligned feature space.
 The intercept is fixed at zero, as in the paper's quadratic objective, so the broadcast model is the weight alone.
 Clients send the upper triangle of the Gram and the moment (Theorem 4); the server solves by Cholesky (Remark 5).
-Every value is float32, on the wire and in the solve."""
+Every value is float32, on the wire and in the solve.
+"""
 
 import math
 from dataclasses import dataclass

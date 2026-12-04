@@ -129,3 +129,36 @@ def test_table3_configs_use_the_published_ridge_strengths() -> None:
         for _, run in experiments(path=path, arguments=[]):
             assert run.model.name == "OLSIN" and run.model.normalization == "instance"
             assert run.model.ridge == strength
+
+
+@pytest.mark.parametrize("individual", [False, True])
+def test_batched_fit_matches_one_fit_and_samples_the_same_rows(
+    individual: bool,
+) -> None:
+    from kairots.layers.LeastSquares import _solve
+
+    batch_x, batch_y = _windows()
+    batch_x, batch_y = batch_x.float(), batch_y.float()
+    whole, batched = (
+        _model(max_train_samples=100, individual=individual) for _ in range(2)
+    )
+    torch.manual_seed(1)
+    whole.fit(batch_x=batch_x, batch_y=batch_y)
+    torch.manual_seed(1)
+    batched.fit_batches(
+        batches=list(zip(batch_x.split(50), batch_y.split(50), strict=True))
+    )
+    assert torch.equal(whole.weight, batched.weight)
+    assert torch.equal(whole.bias, batched.bias)
+    if individual:
+        return
+    # The kept rows are those a draw over [channel, window] rows picks, in its order.
+    rows = batch_x.permute(2, 0, 1).reshape(-1, 24).double()
+    futures = batch_y.permute(2, 0, 1).reshape(-1, 6).double()
+    torch.manual_seed(1)
+    keep = torch.randperm(rows.shape[0])[:100]
+    weight, bias = _solve(
+        features=rows[keep], target=futures[keep], ridge=0.0, intercept=True
+    )
+    assert torch.equal(whole.weight[0], weight)
+    assert torch.equal(whole.bias[0], bias)

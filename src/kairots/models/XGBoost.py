@@ -1,4 +1,14 @@
-"""XGBoost-style histogram gradient-boosted trees for multivariate forecasts.
+"""Fit histogram gradient-boosted trees for multivariate forecasts.
+
+Title: XGBoost: A Scalable Tree Boosting System
+Authors: Chen and Guestrin
+Venue: ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016
+DOI: 10.1145/2939672.2939785
+Preprint: arXiv:1603.02754v3
+Code: none
+ID: 2899867
+Family: Model > Tree
+Tasks: Classification, Regression, Ranking
 
 .. rubric:: What
 
@@ -17,7 +27,8 @@ Chen and Guestrin, XGBoost, KDD 2016, doi:10.1145/2939672.2939785.
 
 .. rubric:: Notes
 
-Tree split search uses quantile histograms with at most 256 bins per feature and separate trees per output value."""
+Tree split search uses quantile histograms with at most 256 bins per feature and separate trees per output value.
+"""
 
 import json
 from dataclasses import dataclass

@@ -121,3 +121,17 @@ def test_cosine_decay_iterations_then_holds_minimum() -> None:
     optimizer.step()
     rebuilt.step()
     assert optimizer.param_groups[0]["lr"] == 0.0
+
+
+def test_cosine_warms_up_linearly_then_anneals() -> None:
+    optimizer = _optimizer()
+    scheduler = Cosine(config=Cosine.Config(warmup_iterations=2)).build(
+        optimizer=optimizer, iterations=4
+    )
+    rates = [optimizer.param_groups[0]["lr"]]
+    for _ in range(4):
+        optimizer.step()
+        scheduler.step()
+        rates.append(optimizer.param_groups[0]["lr"])
+    # Base 1.0: half, full, then a cosine over the remaining two steps.
+    assert rates == [0.5, 1.0, 1.0, 0.5, 0.0]

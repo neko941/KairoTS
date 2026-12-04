@@ -1,6 +1,9 @@
 """Decentralized averaging baseline: local training plus gossip over the topology.
 
-This framework composition does not specify a standalone paper benchmark."""
+Title: none
+
+This framework composition does not specify a standalone paper benchmark.
+"""
 
 from dataclasses import dataclass
 

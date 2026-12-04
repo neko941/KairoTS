@@ -1,4 +1,14 @@
-"""Attention-enhanced dual-branch ConvNeXt-BiLSTM seizure detector (arXiv:2609.22141v1, Section III).
+"""Detect seizures by combining recurrent and time-frequency features.
+
+Title: Attention-Enhanced Dual-Branch ConvNeXt-BiLSTM Network for Subject-Independent EEG Seizure Detection
+Authors: Chowdhury and Hossain
+Venue: preprint
+DOI: none
+Preprint: arXiv:2609.22141v1
+Code: none
+ID: 3468708
+Family: Model > Hybrid
+Tasks: Classification
 
 The temporal branch runs a one-layer BiLSTM (`hidden` units each way) over the raw window, then four-head self-attention (MHSA) over its states.
 The spectral branch turns the window into a Morlet CWT scalogram: log magnitude, clipped to its 5th-95th percentiles and scaled to [0, 1].
@@ -14,7 +24,8 @@ The CWT frequencies are `cwt_frequencies` log-spaced from `minimum_frequency` to
 The others are the time-pooling of the attended states (mean), the dropout rate and how layer-wise rates are assigned.
 SE sits on the final feature map, before ConvNeXt's own pooling and norm.
 `attention` "se", "mhsa" or "none" keeps only that attention, the paper's Table IV ablations.
-Needs torchvision (ConvNeXt-Tiny) and matplotlib (Viridis); `pretrained` downloads the torchvision ImageNet weights."""
+Needs torchvision (ConvNeXt-Tiny) and matplotlib (Viridis); `pretrained` downloads the torchvision ImageNet weights.
+"""
 
 import math
 from dataclasses import dataclass

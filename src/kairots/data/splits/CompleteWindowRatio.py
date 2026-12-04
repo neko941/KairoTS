@@ -33,6 +33,10 @@ class CompleteWindowRatio:
         # loaders, which ignore rows after the last border); all 0 is off. Equal first
         # and second rows leave no validation period.
         cut_rows: tuple[int, int, int] = (0, 0, 0)
+        # "dates": a window must lie on an unbroken time grid, so windows across a
+        # gap in the dates are left out. "rows": consecutive rows are consecutive
+        # steps whatever their dates, as in the TSLib loaders.
+        continuity: Literal["dates", "rows"] = "dates"
 
         def __post_init__(self) -> None:
             if self.stride < 1:
@@ -63,10 +67,15 @@ class CompleteWindowRatio:
 
     @classmethod
     def _starts(
-        cls, *, frame: pl.DataFrame, channels: tuple[str, ...], length: int
+        cls,
+        *,
+        frame: pl.DataFrame,
+        channels: tuple[str, ...],
+        length: int,
+        dates: bool = True,
     ) -> np.ndarray:
         """Starts of `length`-row windows have finite values.
-        They lie on an unbroken time grid with the grid's smallest step.
+        With `dates`, they lie on an unbroken time grid with the grid's smallest step.
         Prefix counts of bad rows and bad gaps locate these starts."""
         count = len(frame) - length + 1
         if count <= 0:
@@ -77,7 +86,7 @@ class CompleteWindowRatio:
         )
         starts = np.arange(count)
         complete = bad_rows[starts + length] == bad_rows[starts]
-        grid = cls._grid(dates=frame.get_column("date").to_list())
+        grid = cls._grid(dates=frame.get_column("date").to_list()) if dates else []
         if length >= 2 and len(grid) >= 2:
             differences = [
                 grid[index + 1] - grid[index] for index in range(len(grid) - 1)
@@ -114,6 +123,7 @@ class CompleteWindowRatio:
                     frame=frame,
                     channels=channels,
                     length=input_length + offset_length + output_length,
+                    dates=self.config.continuity == "dates",
                 ).tolist()
             ]
         timestamps.sort(
@@ -155,6 +165,7 @@ class CompleteWindowRatio:
                 frame=frame,
                 channels=channels,
                 length=input_length + offset_length + output_length,
+                dates=self.config.continuity == "dates",
             ).tolist()
         ]
         if any(self.config.cut_rows):

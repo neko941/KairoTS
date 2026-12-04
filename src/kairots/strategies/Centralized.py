@@ -1,9 +1,12 @@
 """Centralized baseline: one model trained on all clients' pooled train data.
 
+Title: none
+
 Nothing crosses the network: the job is addressed from the server to itself.
 Parameters matching a `frozen` pattern keep their values for the first `frozen_rounds` rounds (every round when it is unset).
 PatchTST's linear probing freezes all but the head (`frozen: ["backbone.encoder_embedding.*", "backbone.encoder.*"]`).
-Its fine-tuning sets `frozen_rounds` to the probing rounds, then trains the whole network (Nie et al., ICLR 2023)."""
+Its fine-tuning sets `frozen_rounds` to the probing rounds, then trains the whole network (Nie et al., ICLR 2023).
+"""
 
 from dataclasses import dataclass
 from typing import Any

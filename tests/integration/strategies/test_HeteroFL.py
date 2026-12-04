@@ -10,7 +10,7 @@ def test_heterofl_bills_each_clients_submodel(workspace_tmp_path: Path) -> None:
     from integration.tasks.test_Classification import _config, _raw
     from kairots.registry import get
     from kairots.strategies.HeteroFL import HeteroFL
-    from kairots.strategies.Submodel import _meta
+    from kairots.strategies.Sliced import _meta
 
     raw = _raw(root=workspace_tmp_path / "raw")
     values = _config(root=workspace_tmp_path, raw=raw, iterations=2)

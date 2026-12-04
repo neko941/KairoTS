@@ -4,6 +4,13 @@ import subprocess
 import sys
 
 
+def test_partial_training_family_names() -> None:
+    from kairots._catalog import families
+
+    names = families(category="strategies")
+    assert {"PartialTraining", "Sliced", "Masked"} <= set(names)
+
+
 def test_registry_listing_is_lazy_and_excludes_families() -> None:
     script = """
 import sys
@@ -30,20 +37,30 @@ def test_combined_sources_and_datasets_resolve_by_name() -> None:
 
 def test_category_import_returns_class() -> None:
     import kairots.registry
-    from kairots.models import Linear
 
-    assert isinstance(Linear, type)
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from kairots.models import Linear; assert isinstance(Linear, type)",
+        ],
+        check=True,
+    )
     assert kairots.registry.names(category="models") == (
         "Autoformer",
+        "CGMambaNet",
+        "CNN",
         "CNN3DTransformer",
         "CSDI",
         "CfC",
         "ConvNeXtBiLSTM",
         "DLinear",
         "Denoiser",
+        "EEGFuseFormer",
         "FITS",
         "GRUD",
         "Informer",
+        "LatentTSF",
         "LightweightTCN",
         "Linear",
         "NLinear",
@@ -69,7 +86,7 @@ def test_category_import_returns_class() -> None:
         "iReformer",
         "iTransformer",
     )
-    kairots.registry.get(category="models", name="Linear")
+    linear = kairots.registry.get(category="models", name="Linear")
     from kairots.models import Linear as LinearAgain
 
-    assert LinearAgain is Linear
+    assert LinearAgain is linear

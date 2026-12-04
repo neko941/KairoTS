@@ -107,3 +107,29 @@ def test_python_checker_requires_a_module_summary_and_blank_line(
     path.write_text('"""Summary.\nDetails.\n"""\n', encoding="utf-8")
 
     assert any("blank line" in error for error in check_python(path=path))
+
+
+def test_python_checker_requires_pinned_paper_code(tmp_path: Path) -> None:
+    path = tmp_path / "example.py"
+    commit = "a" * 40
+    source = (
+        '"""Summary.\n\n'
+        "Title: Example paper\n"
+        "Authors: Example\n"
+        "Venue: preprint\n"
+        "DOI: none\n"
+        "Preprint: none\n"
+        f"Code: https://example.org/team/one/tree/{commit}\n"
+        f"Code: https://example.org/team/two/tree/{commit}\n"
+        "ID: none\n"
+        "Family: Example\n"
+        'Tasks: Classification\n"""\n'
+    )
+    path.write_text(source, encoding="utf-8")
+    assert check_python(path=path) == []
+
+    path.write_text(source.replace(commit, "main"), encoding="utf-8")
+    assert any("pinned commit" in error for error in check_python(path=path))
+
+    path.write_text('"""Example cites arXiv:2403.14587v2."""\n', encoding="utf-8")
+    assert any("module paper header" in error for error in check_python(path=path))

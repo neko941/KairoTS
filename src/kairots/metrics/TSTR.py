@@ -1,11 +1,23 @@
-"""Train on synthetic, test on real (Esteban et al., 2017), as a ratio to train on real.
+"""Measure how well a model trained on synthetic series predicts held-out real series.
+
+Title: Real-valued (Medical) Time Series Generation with Recurrent Conditional GANs
+Authors: Esteban et al.
+Venue: preprint
+DOI: none
+Preprint: arXiv:1706.02633v1
+Code: none
+ID: 51764
+Family: Metric
+Tasks: Generation
+
 A one-step linear autoregression uses the previous `LAGS` steps of every channel.
 It is fit by least squares on generated windows and the client's train windows.
 Each model predicts every step of the real held-out windows.
 
 The score is the synthetic fit's MSE over the real fit's.
 A score of 1 means the samples train as good a predictor as the real data.
-Merging adds the squared errors."""
+Merging adds the squared errors.
+"""
 
 from dataclasses import dataclass
 

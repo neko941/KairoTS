@@ -1,9 +1,20 @@
-"""Label-sorted shards, McMahan et al., AISTATS2017, arXiv:1602.05629v4.
+"""Sort examples by label and distribute shards among clients.
+
+Title: Communication-Efficient Learning of Deep Networks from Decentralized Data
+Authors: McMahan et al.
+Venue: International Conference on Artificial Intelligence and Statistics, 2017
+DOI: none
+Preprint: arXiv:1602.05629v4
+Code: none
+ID: 7846
+Family: Data > Partition
+Tasks: Classification, Language modeling
 
 Section3 divides sorted MNIST labels into200 equal shards and randomly gives two to each of100 clients.
 Shard counts generalize through num_clients and shards_per_client.
 Within-label ties preserve source order; randomness uses an isolated default_rng(seed).
-Indivisible sample counts fail rather than lose rows."""
+Indivisible sample counts fail rather than lose rows.
+"""
 
 from dataclasses import dataclass
 from typing import Any

@@ -1,7 +1,16 @@
-"""iTransformer (Liu et al., ICLR 2024): an inverted Transformer for forecasting and sequence classification.
+"""Apply attention over variates to forecast multivariate sequences.
+
+Title: iTransformer: Inverted Transformers Are Effective for Time Series Forecasting
+Authors: Liu et al.
+Venue: International Conference on Learning Representations, 2024
+DOI: none
+Preprint: arXiv:2310.06625v4
+Code: https://github.com/thuml/iTransformer/tree/c2426e68ca13f74aaec08045c5c724d8ad328124
+ID: 4791
+Family: Model > Transformer
+Tasks: Forecasting
 
 Liu et al., "iTransformer: Inverted Transformers Are Effective for Time Series Forecasting", arXiv:2310.06625v4.
-Reference: thuml/iTransformer@c2426e68ca13f74aaec08045c5c724d8ad328124.
 It uses inverted variates, noncausal attention, RevIN, and shared horizon projection.
 Blocks use the paper's two LayerNorms; no final encoder normalization is added.
 
@@ -17,7 +26,8 @@ Paper to code:
 
 The classification head serves the EMixup paper's three-model comparison.
 The paper's optional variate subsampling during training belongs to the training loop, not this model.
-The discrepancies with the official code are in docs/explanation/notes.md (iTransformer source notes)."""
+The discrepancies with the official code are in docs/explanation/notes.md (iTransformer source notes).
+"""
 
 from dataclasses import dataclass
 

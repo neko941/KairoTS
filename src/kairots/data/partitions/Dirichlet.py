@@ -1,4 +1,14 @@
-"""Classwise label skew, Yurochkin et al., ICML2019, arXiv:1905.12022v1.
+"""Allocate each class across clients using a Dirichlet distribution.
+
+Title: Bayesian Nonparametric Federated Learning of Neural Networks
+Authors: Yurochkin et al.
+Venue: International Conference on Machine Learning, 2019
+DOI: none
+Preprint: arXiv:1905.12022v1
+Code: https://github.com/IBM/probabilistic-federated-neural-matching/tree/f44cf4281944fae46cdce1b8bc7cde3e7c44bd70
+ID: 7698
+Family: Data > Partition
+Tasks: Classification
 
 The balancing step follows IBM/probabilistic-federated-neural-matching.
 The pinned revision is f44cf4281944fae46cdce1b8bc7cde3e7c44bd70.
@@ -6,7 +16,8 @@ See experiment.py:partition_data.
 Each label draws client proportions; clients already at the average size are excluded from that label's draw.
 Hsu et al.'s clientwise class-mixture draw is a different partition.
 The minimum client size is configurable (official:10), with at most100 rejection draws.
-Randomness uses an isolated default_rng."""
+Randomness uses an isolated default_rng.
+"""
 
 from dataclasses import dataclass
 from typing import Any

@@ -1,4 +1,14 @@
-"""STASNN: spatio-temporal attention with spiking neural networks for seizure detection.
+"""Detect seizures with spiking temporal and spatial attention.
+
+Title: Spatio-Temporal Attention with Spiking Neural Networks for Seizure Detection from Electroencephalogram Signals
+Authors: Liu and Xiao
+Venue: International Journal of Neural Systems, 2026
+DOI: 10.1142/S0129065726500449
+Preprint: none
+Code: none
+ID: 4036665
+Family: Model > Spiking
+Tasks: Classification
 
 Liu and Xiao, International Journal of Neural Systems 36(12), 2650044, 2026; doi:10.1142/S0129065726500449.
 
@@ -19,7 +29,8 @@ Unstated, set here so the model has the paper's 10.6 K parameters: the convoluti
 The max pool halves time.
 SASNN reduction is 2, with a 64-unit classifier layer (the 64-dimensional t-SNE features) and biases on every linear and convolution layer.
 The MLP has the two layers of Fig. 2(b) (Eq. 17 shows one layer).
-Also unstated: two attention heads, the classifier LIF as one step from rest, and PyTorch default initialization."""
+Also unstated: two attention heads, the classifier LIF as one step from rest, and PyTorch default initialization.
+"""
 
 from dataclasses import dataclass
 from typing import Any

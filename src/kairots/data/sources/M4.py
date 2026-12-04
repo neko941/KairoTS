@@ -1,4 +1,15 @@
-"""M4 competition (Makridakis et al., 2020); CSVs from Mcompetitions/M4-methods."""
+"""Load the forecasting competition series and their official splits.
+
+Title: The M4 Competition: 100,000 time series and 61 forecasting methods
+Authors: Makridakis et al.
+Venue: International Journal of Forecasting, 2020
+DOI: 10.1016/j.ijforecast.2019.04.014
+Preprint: none
+Code: https://github.com/Mcompetitions/M4-methods/tree/6c1067e5a57161249b17289a565178dc7a3fb3ca
+ID: 2303
+Family: Data > Source
+Tasks: Forecasting
+"""
 
 import csv
 from dataclasses import dataclass
