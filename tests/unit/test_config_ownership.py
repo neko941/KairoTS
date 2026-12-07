@@ -127,6 +127,7 @@ _REVIEWED_HOMES = {
         "kairots.strategies.FedTREND.FedTREND.Config": (
             "paper or official-code behavior"
         ),
+        "kairots.models.RWKVTS.RWKVTS.Config": "code or paper RWKV-5 behavior",
     },
     "imputation": {
         "kairots.scalers.Identity.Identity.Config": "accepted; values pass through",
@@ -176,6 +177,7 @@ _REVIEWED_HOMES = {
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
         ),
+        "kairots.layers.Recurrent.Recurrent.Config": ("shared model backbone settings"),
         "kairots.tasks.Forecasting.Forecasting.Config": "channel-role selection",
         "kairots.tasks.ProbabilisticImputation.ProbabilisticImputation.Config": (
             "value/mask channel split"
@@ -193,6 +195,7 @@ _REVIEWED_HOMES = {
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
         ),
+        "kairots.layers.Recurrent.Recurrent.Config": ("shared model backbone settings"),
         "kairots.data.splits.base.Window.Config": "forecast history window",
         "kairots.data.splits.CSDIFiveFold.CSDIFiveFold.Config": (
             "PhysioNet CSDI imputation sequence length"
@@ -207,6 +210,7 @@ _REVIEWED_HOMES = {
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
         ),
+        "kairots.layers.Recurrent.Recurrent.Config": ("shared model backbone settings"),
         "kairots.data.splits.CSDIFiveFold.CSDIFiveFold.Config": (
             "PhysioNet CSDI imputation target length"
         ),
@@ -214,6 +218,7 @@ _REVIEWED_HOMES = {
     },
     "num_classes": {
         "kairots.data.kinds.Panel.Panel.Config": "source label cardinality",
+        "kairots.layers.Recurrent.Recurrent.Config": ("shared model backbone settings"),
         "kairots.models.*": "classifier size derived from source labels",
     },
     "num_quantiles": {
@@ -235,6 +240,7 @@ _REVIEWED_HOMES = {
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model head dispatch"
         ),
+        "kairots.layers.Recurrent.Recurrent.Config": ("shared model backbone settings"),
         "kairots.models.*": "head derived and checked from task HEAD",
     },
     "reconstruct": {"kairots.models.*": "derived from task RECONSTRUCTS"},
@@ -242,6 +248,7 @@ _REVIEWED_HOMES = {
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
         ),
+        "kairots.layers.Recurrent.Recurrent.Config": ("shared model backbone settings"),
         "kairots.models.*": "derived from target channel selection",
     },
     "calendar_channels": {
@@ -271,6 +278,7 @@ _REVIEWED_HOMES = {
     "patch_length": {
         "kairots.models.PiXTime.PiXTime.Config": "time-series patch length",
         "kairots.models.PatchTST.PatchTST.Config": "time-series patch length",
+        "kairots.models.RWKVTS.RWKVTS.Config": "time-series patch length",
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "masked patch length",
     },
     "stride": {
@@ -278,6 +286,7 @@ _REVIEWED_HOMES = {
             "steps between window starts"
         ),
         "kairots.models.PatchTST.PatchTST.Config": "steps between patch starts",
+        "kairots.models.RWKVTS.RWKVTS.Config": "steps between patch starts",
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "steps between masked patch starts",
     },
     "frozen": {
@@ -290,6 +299,7 @@ _REVIEWED_HOMES = {
     },
     "revin": {
         "kairots.models.PatchTST.PatchTST.Config": "instance normalization undone on the forecast",
+        "kairots.models.SegRNN.SegRNN.Config": "instance normalization undone on the forecast",
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "instance normalization of the pre-training window",
     },
     "d_model": {
@@ -298,6 +308,8 @@ _REVIEWED_HOMES = {
             "TimeKAN embedding dimension D, no d_ff"
         ),
         "kairots.models.LatentTSF.LatentTSF.Config": "latent width",
+        "kairots.models.SegRNN.SegRNN.Config": "segment embedding and recurrent hidden width",
+        "kairots.models.RWKVTS.RWKVTS.Config": "RWKV block embedding width",
     },
     "d_ff": {
         "kairots.models.LatentTSF.LatentTSF.Config": "AutoEncoder hidden width",
@@ -320,6 +332,7 @@ _REVIEWED_HOMES = {
         "kairots.models.CSDI.CSDI.Config": "attention heads",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "attention heads",
         "kairots.models.STASNN.STASNN.Config": "spiking attention heads",
+        "kairots.models.RWKVTS.RWKVTS.Config": "WKV attention heads",
     },
     "kernel": {
         "kairots.models.LightweightTCN.LightweightTCN.Config": "convolution width",
@@ -406,6 +419,14 @@ _REVIEWED_HOMES = {
     "embedding": {
         "kairots.models.CGMambaNet.CGMambaNet.Config": "patch embedding width d",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "token embedding width",
+    },
+    "recurrent_layers": {
+        "kairots.layers.Recurrent.Recurrent.Config": "stacked recurrent layers",
+        "kairots.models.TimeGrad.TimeGrad.Config": "stacked recurrent layers",
+    },
+    "cell": {
+        "kairots.models.CfC.CfC.Config": "continuous-time cell architecture",
+        "kairots.models.SegRNN.SegRNN.Config": "recurrent cell type",
     },
 }
 

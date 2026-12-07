@@ -443,3 +443,59 @@ def test_ray_reserved_gpu_runs_and_scores_a_model_on_cuda(
     assert torch.isfinite(
         torch.tensor(result.rounds[-1]["generalization_test_pooled_mse"])
     )
+
+
+def test_ray_init_refreshes_cached_auth_mode_after_import(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib
+    from types import SimpleNamespace
+    from typing import Any
+
+    raylet: Any = importlib.import_module("ray._raylet")
+    ray_module = importlib.import_module("kairots.runtime.executors.Ray")
+    original = os.environ.get("RAY_AUTH_MODE")
+    try:
+        os.environ["RAY_AUTH_MODE"] = "token"
+        raylet.Config.initialize("")
+        assert raylet.get_authentication_mode() == raylet.AuthenticationMode.TOKEN
+        os.environ.pop("RAY_AUTH_MODE", None)
+
+        seen: dict[str, object] = {}
+
+        def fake_init(**kwargs: object) -> None:
+            seen["env"] = os.environ.get("RAY_AUTH_MODE")
+            seen["mode"] = raylet.get_authentication_mode()
+
+        class DummyFactory:
+            def remote(self, **kwargs: object) -> object:
+                return object()
+
+        monkeypatch.setattr(ray_module.ray, "is_initialized", lambda: False)
+        monkeypatch.setattr(ray_module.ray, "init", fake_init)
+        monkeypatch.setattr(
+            ray_module.ray,
+            "remote",
+            lambda **kwargs: lambda cls: DummyFactory(),
+        )
+        experiment = SimpleNamespace(runtime=SimpleNamespace(num_workers=1, num_gpus=0))
+        worker = SimpleNamespace(
+            experiment=experiment,
+            strategy=None,
+            task=None,
+            learner_type=None,
+            loss_function=None,
+            view=None,
+        )
+        ray_module.Ray(experiment=experiment, worker=worker)
+        assert seen == {
+            "env": "disabled",
+            "mode": raylet.AuthenticationMode.DISABLED,
+        }
+    finally:
+        if original is None:
+            os.environ.pop("RAY_AUTH_MODE", None)
+        else:
+            os.environ["RAY_AUTH_MODE"] = original
+        raylet.Config.initialize("")
+        raylet.AuthenticationTokenLoader.instance().reset_cache()

@@ -1,5 +1,22 @@
 # Design notes
 
+## SegRNN
+
+`SegRNN` defaults to the official `gru` cell, parallel `pmf` decoding, `channel_embedding=True`, and `revin=False`, while supporting `rmf` and `revin=True`.
+Its configuration uses full-word parameter names (`segment_length`, `cell`, `decoding`, `channel_embedding`) with a single-layer recurrent block.
+
+## RWKV-TS
+
+`RWKVTS` is scoped to forecasting with channel-independent patched RevIN input and exposes `reference="code"` (default) and `reference="paper"`.
+`reference="code"` matches the official pre-norm RWKV-5 blocks and head-shared WKV operator (`encoder_layers=2`, `heads=2`, `dropout=0.0`).
+`reference="paper"` selects post-norm blocks with per-channel exponential decay and bonus recurrence, and requires `heads >= 2` and `encoder_layers >= 2`.
+
+## Recurrent baselines
+
+`RNN`, `LSTM`, and `GRU` wrap PyTorch's `nn.RNN`, `nn.LSTM`, and `nn.GRU` with default initialization through `layers/Recurrent.py`.
+They read the top layer's final hidden state, concatenating the final forward and backward states when `bidirectional` is enabled.
+Inter-layer dropout applies only when `recurrent_layers > 1`, followed by final-state dropout before `self.head` for Forecasting or Classification.
+
 ## Whole-series scaling for Fed-TREND
 
 Fed-TREND's official `data.py` standardizes each series with the mean and std of the whole series, test period included.

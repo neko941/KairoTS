@@ -40,6 +40,13 @@ class Ray:
         self.initialized_here = not ray.is_initialized()
         if self.initialized_here:
             os.environ.setdefault("RAY_AUTH_MODE", "disabled")
+            raylet = getattr(ray, "_raylet", None)
+            config = getattr(raylet, "Config", None)
+            if config is not None:
+                config.initialize("")
+            loader = getattr(raylet, "AuthenticationTokenLoader", None)
+            if loader is not None:
+                loader.instance().reset_cache()
             ray.init(
                 ignore_reinit_error=True,
                 include_dashboard=False,
