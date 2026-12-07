@@ -15,6 +15,7 @@ pytest_plugins = ["pytester"]
 REFERENCE_FILES = {
     "test_DLinear.py",
     "test_TimesNet.py",
+    "test_XLinear.py",
     "test_iTransformer.py",
     "test_partitions.py",
     "test_runtime.py",

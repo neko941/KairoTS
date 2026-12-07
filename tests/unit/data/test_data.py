@@ -195,3 +195,8 @@ def test_drop_last_drops_only_the_short_training_batch() -> None:
     view = Offline(config=Offline.Config(drop_last=True))
     assert [len(x) for x, _ in view.batches(**options, shuffle=True)] == [4, 4]
     assert [len(x) for x, _ in view.batches(**options, shuffle=False)] == [4, 4, 2]
+    view = Offline(config=Offline.Config(drop_last_evaluation=True))
+    assert [len(x) for x, _ in view.batches(**options, shuffle=True)] == [4, 4, 2]
+    assert [len(x) for x, _ in view.batches(**options, shuffle=False)] == [4, 4]
+    with pytest.raises(ValueError, match="no batch"):
+        list(view.batches(**{**options, "batch_size": 16}, shuffle=False))

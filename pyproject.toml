@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.6.0"
+version = "0.7.0"
 description = "A modular federated time-series learning framework"
 readme = "README.md"
 license = "MIT-0"
@@ -23,17 +23,27 @@ dev = [
 ]
 docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid"]
 analysis = ["matplotlib"]
+# TimeFFM's frozen GPT-2 backbone.
+llm = ["transformers"]
 vllm = ["vllm"]
 # CHB-MIT band-pass (scipy) and the ConvNeXtBiLSTM scalogram branch (torchvision, matplotlib).
 eeg = ["scipy", "torchvision", "matplotlib"]
 # SearchCast's preprocessing search.
 search = ["optuna"]
+triton = [
+    "triton; sys_platform == 'linux'",
+    "triton-windows; sys_platform == 'win32'",
+]
+cuda = ["ninja"]
 
 [project.scripts]
 kairots = "kairots.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+kairots = ["kernels/**/*.cu", "kernels/**/*.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -53,6 +63,7 @@ ignore = ["ANN401", "E501"]
 "src/kairots/models/i*.py" = ["N801", "N999"]
 "tests/**/test_*.py" = ["N999"]
 "src/kairots/models/iReformer.py" = ["ANN", "E501", "I", "N"]
+"src/kairots/kernels/**/triton_kernel.py" = ["ANN", "N803"]
 
 [tool.pyright]
 pythonVersion = "3.14"

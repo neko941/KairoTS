@@ -1,7 +1,7 @@
 """Persistent Ray actor pool with one object reference per client dataset."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import ray  # type: ignore[import-not-found]
@@ -9,7 +9,7 @@ from torch import Tensor
 
 from kairots.config.schema import Experiment
 from kairots.data.contracts import ClientRecord
-from kairots.runtime.contracts import Job, Message, Result
+from kairots.runtime.contracts import Job, Result
 from kairots.runtime.executors.base import Executor
 from kairots.runtime.worker import Worker
 
@@ -79,23 +79,18 @@ class Ray:
         futures = []
         for job in jobs:
             owner = self.owners[job.client_id]
-            light_job = Job(
-                operation_id=job.operation_id,
-                operation=job.operation,
-                # Only tensors that are not the broadcast ones (per-client extras)
-                # travel with the job.
-                downlink=Message(
-                    sender=job.downlink.sender,
-                    receiver=job.downlink.receiver,
+            # Only tensors that are not the broadcast ones (per-client extras) travel
+            # with the job; every other field (scalars, ...) is kept.
+            light_job = replace(
+                job,
+                downlink=replace(
+                    job.downlink,
                     tensors={
                         key: value
                         for key, value in job.downlink.tensors.items()
                         if broadcast.get(key) is not value
                     },
                 ),
-                state=job.state,
-                seed=job.seed,
-                client_id=job.client_id,
             )
             futures.append(
                 self.actors[owner].execute.remote(

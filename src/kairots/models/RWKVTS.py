@@ -26,6 +26,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.kernels.wkv5 import wkv5
+from kairots.kernels.wkv5.reference import chunked_wkv, recurrent_wkv
 from kairots.layers.RevIN import RevIN
 from kairots.models.base import Dropout, EncoderDepth, Model
 
@@ -218,19 +220,14 @@ class _TimeMixing(nn.Module):
         )
         gate_values = functional.silu(self.gate(shifted_gate))
 
-        if self.reference == "paper":
-            mixed = self._recurrent_wkv(
-                receptance=receptance_values,
-                key=key_values,
-                value=value_values,
-            )
-        else:
-            mixed = self._chunked_wkv(
-                receptance=receptance_values,
-                key=key_values.transpose(-2, -1),
-                value=value_values,
-                steps=steps,
-            )
+        mixed = wkv5(
+            receptance=receptance_values,
+            key=key_values,
+            value=value_values,
+            time_decay=self.time_decay,
+            time_first=self.time_first,
+            reference="paper" if self.reference == "paper" else "code",
+        )
 
         mixed = mixed.transpose(1, 2).contiguous().view(batch_size * steps, width)
         mixed = self.group_norm(mixed).view(batch_size, steps, width) * gate_values
@@ -239,85 +236,25 @@ class _TimeMixing(nn.Module):
     def _chunked_wkv(
         self, *, receptance: Tensor, key: Tensor, value: Tensor, steps: int
     ) -> Tensor:
-        batch_size, heads, _, head_width = receptance.shape
-        chunk_size = 256 if steps % 256 == 0 else (128 if steps % 128 == 0 else steps)
-        decay = torch.exp(-torch.exp(self.time_decay.float()))
-        bonus = self.time_first.float()
-        chunk_decay = (
-            decay.pow(chunk_size).view(1, heads, 1, 1).to(dtype=receptance.dtype)
+        return chunked_wkv(
+            receptance=receptance,
+            key=key,
+            value=value,
+            time_decay=self.time_decay,
+            time_first=self.time_first,
+            steps=steps,
         )
-        indices = (
-            torch.arange(chunk_size - 1, -1, -1, device=receptance.device)
-            .unsqueeze(0)
-            .repeat(heads, 1)
-        )
-        powers = decay.repeat(1, chunk_size).pow(indices)
-        key_decay = powers.view(1, heads, 1, chunk_size).to(dtype=receptance.dtype)
-        state_decay = (
-            powers.view(1, heads, 1, chunk_size)
-            .transpose(-2, -1)
-            .flip(2)
-            .to(dtype=receptance.dtype)
-        )
-        padded = functional.pad(
-            torch.cat((powers[:, 1:], bonus), dim=1), (0, chunk_size)
-        )
-        decay_matrix = (
-            torch.tile(padded, [chunk_size])[:, :-chunk_size]
-            .view(-1, chunk_size, 2 * chunk_size - 1)[:, :, chunk_size - 1 :]
-            .view(1, heads, chunk_size, chunk_size)
-            .to(dtype=receptance.dtype)
-        )
-
-        state = torch.zeros(
-            batch_size,
-            heads,
-            head_width,
-            head_width,
-            device=receptance.device,
-            dtype=receptance.dtype,
-        )
-        chunks = []
-        for chunk_start in range(0, steps, chunk_size):
-            chunk_end = chunk_start + chunk_size
-            chunk_r = receptance[:, :, chunk_start:chunk_end, :]
-            chunk_k = key[:, :, :, chunk_start:chunk_end]
-            chunk_v = value[:, :, chunk_start:chunk_end, :]
-            chunks.append(
-                ((chunk_r @ chunk_k) * decay_matrix) @ chunk_v
-                + (chunk_r @ state) * state_decay
-            )
-            state = chunk_decay * state + (chunk_k * key_decay) @ chunk_v
-        return torch.cat(chunks, dim=2)
 
     def _recurrent_wkv(
         self, *, receptance: Tensor, key: Tensor, value: Tensor
     ) -> Tensor:
-        batch_size, heads, steps, head_width = receptance.shape
-        decay = torch.exp(-torch.exp(self.time_decay.float())).to(
-            dtype=receptance.dtype
+        return recurrent_wkv(
+            receptance=receptance,
+            key=key,
+            value=value,
+            time_decay=self.time_decay,
+            time_first=self.time_first,
         )
-        bonus = self.time_first.float().to(dtype=receptance.dtype)
-        decay_column = decay.view(1, heads, head_width, 1)
-        bonus_column = bonus.view(1, heads, head_width, 1)
-        state = torch.zeros(
-            batch_size,
-            heads,
-            head_width,
-            head_width,
-            device=receptance.device,
-            dtype=receptance.dtype,
-        )
-        outputs = []
-        for step_index in range(steps):
-            step_r = receptance[:, :, step_index, :]
-            step_k = key[:, :, step_index, :]
-            step_v = value[:, :, step_index, :]
-            outer = step_k.unsqueeze(-1) * step_v.unsqueeze(-2)
-            wkv_step = state + bonus_column * outer
-            outputs.append(torch.einsum("bha,bhac->bhc", step_r, wkv_step))
-            state = decay_column * state + outer
-        return torch.stack(outputs, dim=2)
 
 
 class _ChannelMixing(nn.Module):

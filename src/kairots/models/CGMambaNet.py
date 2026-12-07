@@ -24,7 +24,7 @@ The encoder is the cited EEGMamba code's: 12 pre-norm Mamba2 blocks with RMSNorm
 Each has d_state 64, head dimension 50, expand 2 and convolution width 4.
 It flips the sequence after every block and ends with a final RMSNorm.
 EEGMamba's Kaiming-normal (fan-out) initialization covers the encoder's Linear and Conv1d weights.
-Mamba2 runs here in plain PyTorch: its selective scan is evaluated exactly in quadratic (attention-like) form, so neither Triton nor CUDA kernels are needed.
+Mamba2 uses an optional Triton selective scan on CUDA and falls back to exact pure-PyTorch quadratic evaluation on CPU or under dispatch modes.
 A two-layer BiLSTM (hidden 128, dropout 0.3 between layers) concatenates its last forward and backward states (Eq 7).
 An MLP 256 -> 64 -> 1 with ReLU and dropout gives the seizure logit (Eq 8), returned as class scores `[0, logit]` for the weighted BCE.
 `components` "baseline" drops the CNN and the GCN, "cnn" drops the GCN, and "full" keeps both (the paper's Table 6 ablation).
@@ -37,6 +37,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.kernels.mamba2 import selective_scan
+from kairots.kernels.mamba2.reference import selective_scan_reference
 from kairots.models.base import Dropout, Model
 
 
@@ -235,7 +237,9 @@ class _Mamba2(nn.Module):
         dt = functional.softplus(dt.float() + self.dt_bias.float())
         decay = dt * -torch.exp(self.A_log.float())
         heads = values.float().view(batch, length, self.heads, self.head_dimension)
-        scanned = _scan(values=heads, dt=dt, decay=decay, b=b.float(), c=c.float())
+        scanned = selective_scan(
+            values=heads, dt=dt, decay=decay, b=b.float(), c=c.float()
+        )
         scanned = (scanned + heads * self.D.float()[:, None]).reshape(
             batch, length, self.inner
         )
@@ -245,14 +249,7 @@ class _Mamba2(nn.Module):
 
 def _scan(*, values: Tensor, dt: Tensor, decay: Tensor, b: Tensor, c: Tensor) -> Tensor:
     """h_t = exp(decay_t) h_{t-1} + dt_t B_t v_t, y_t = C_t h_t, evaluated exactly as y = (L * C B^T) (dt v)."""
-    cumulative = decay.cumsum(dim=1).transpose(1, 2)
-    length = values.shape[1]
-    causal = torch.ones(length, length, dtype=torch.bool, device=values.device).tril()
-    gaps = (cumulative[..., :, None] - cumulative[..., None, :]).masked_fill(
-        ~causal, -torch.inf
-    )
-    weights = gaps.exp() * torch.einsum("bln,bsn->bls", c, b)[:, None]
-    return torch.einsum("bhls,bshp->blhp", weights, values * dt[..., None])
+    return selective_scan_reference(values=values, dt=dt, decay=decay, b=b, c=c)
 
 
 class _Encoder(nn.Module):

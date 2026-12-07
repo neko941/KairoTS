@@ -1,0 +1,143 @@
+{
+  "reproduces": {
+    "paper": "AAAI 2026, doi:10.1609/aaai.v40i24.39121",
+    "code": "https://github.com/Zaiwen/XLinear/tree/8398e656e945da84a79e8b2f64af8f3f68842e19"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTm1",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        34560,
+        46080,
+        57600
+      ],
+      "continuity": "rows",
+      "input_length": 96
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true,
+      "drop_last_evaluation": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "d_model": 512,
+    "embedding_dropout": 0.2
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam",
+      "betas": [
+        0.95,
+        0.999
+      ]
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 30
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2025
+  },
+  "scheduler": {
+    "name": "Exponential",
+    "factor": 0.9,
+    "hold": 3
+  },
+  "sweep": [
+    {
+      "model.name": [
+        "XLinearES",
+        "XLinearGT"
+      ]
+    },
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ],
+      "model.temporal_hidden": [
+        256,
+        1024,
+        512,
+        1024
+      ],
+      "model.variate_hidden": [
+        21,
+        7,
+        7,
+        7
+      ],
+      "model.temporal_dropout": [
+        0.0,
+        0.4,
+        0.3,
+        0.4
+      ],
+      "model.variate_dropout": [
+        0.0,
+        0.1,
+        0.1,
+        0.1
+      ],
+      "model.head_dropout": [
+        0.5,
+        0.6,
+        0.6,
+        0.6
+      ],
+      "learner.learning_rate": [
+        0.0001,
+        0.0001,
+        0.0002,
+        0.0001
+      ],
+      "evaluation.patience": [
+        5,
+        100,
+        100,
+        100
+      ]
+    }
+  ]
+}

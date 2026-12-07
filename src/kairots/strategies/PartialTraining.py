@@ -159,6 +159,9 @@ class PartialTraining(Heterogeneous):
             ),
             num_gpus=runtime.num_gpus,
         )
+        # The pass runs in train mode (dropout active): seed it from the job, as a fit
+        # job is, so the statistics do not depend on which jobs the worker ran before.
+        torch.manual_seed(job.seed)
         model = get(category="models", name=experiment.model.name)(
             config=experiment.model
         )

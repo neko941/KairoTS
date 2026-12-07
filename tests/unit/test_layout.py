@@ -34,6 +34,8 @@ def test_model_helpers_have_their_own_named_files() -> None:
 
 def test_single_dataset_sources_keep_their_families() -> None:
     for name in (
+        "CropYield",
+        "DissolvedOxygen",
         "Electricity",
         "ExchangeRate",
         "GoogleStock",

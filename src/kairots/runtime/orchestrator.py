@@ -96,6 +96,10 @@ def _setting(*, resolved: dict[str, Any]) -> dict[str, Any]:
 
 def _config_hash(*, experiment: Experiment) -> str:
     resolved = json.loads(json.dumps(experiment.to_dict(), default=_json_default))
+    # Keep existing run directories discoverable with the default behavior.
+    for member in (resolved, *resolved.get("groups", ())):
+        if not member["strategy"].get("reset_optimizer_each_round"):
+            member["strategy"].pop("reset_optimizer_each_round", None)
     payload = json.dumps(_setting(resolved=resolved), sort_keys=True).encode()
     return hashlib.sha256(payload).hexdigest()[:8]
 
@@ -311,6 +315,8 @@ def _execute(
         saved = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
         saved = saved["resolved"]
         saved["runtime"]["resume"] = resolved["runtime"]["resume"]
+        for member in (saved, *saved.get("groups", ())):
+            member["strategy"].setdefault("reset_optimizer_each_round", False)
         changed = sorted(key for key in resolved if resolved[key] != saved.get(key))
         if changed:
             raise ValueError(f"resume config differs from the run's in {changed}")

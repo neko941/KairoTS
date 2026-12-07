@@ -12,6 +12,15 @@ Each selectable component has its own page in the [component catalog](catalog.md
 
 .. automodule:: kairots.runtime.orchestrator
    :members: fit, evaluate, run
+
+.. automodule:: kairots.kernels
+   :members:
+
+.. automodule:: kairots.kernels.wkv5
+   :members: wkv5
+
+.. automodule:: kairots.kernels.mamba2
+   :members: selective_scan
 ```
 
 ## Separate source fitting and target evaluation

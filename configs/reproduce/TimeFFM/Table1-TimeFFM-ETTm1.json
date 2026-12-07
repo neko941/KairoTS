@@ -1,0 +1,92 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2405.14252v4",
+    "code": "https://github.com/yuppielqx/Time-FFM/tree/cd9b90c52366100ab91dbbf15861b501ca7fdd26"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTm1",
+      "batch_size": 64
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 96,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        34560,
+        46080,
+        57600
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": false
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "TimeFFM",
+    "patch_length": 16,
+    "stride": 16,
+    "backbone": "gpt2",
+    "encoder_layers": 6,
+    "prototypes": 100,
+    "prompt_tokens": 12,
+    "attention_heads": 8
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "TimeFFM",
+    "iterations": 100,
+    "join_ratio": 1.0,
+    "weighted": false,
+    "personalized_head": true
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 42
+  },
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ]
+  }
+}

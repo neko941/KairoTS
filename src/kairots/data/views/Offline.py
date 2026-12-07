@@ -15,6 +15,10 @@ class Offline:
         # Shuffled (training) batches drop the final short batch, as the benchmark
         # data loaders do; evaluation batches never drop windows.
         drop_last: bool = False
+        # Unshuffled (evaluation) batches drop the final short batch too, as the
+        # TSLib-style validation and test loaders do (`drop_last=True`); every
+        # unshuffled pass is affected.
+        drop_last_evaluation: bool = False
         # Panel training draws windows with replacement, each class equally likely
         # (torch `WeightedRandomSampler` with inverse class-frequency weights).
         class_balanced: bool = False
@@ -51,8 +55,12 @@ class Offline:
             order = torch.arange(len(windows))
         steps = (torch.arange(input_length), torch.arange(output_length))
         count = len(windows)
-        if shuffle and self.config.drop_last:
+        if self.config.drop_last if shuffle else self.config.drop_last_evaluation:
             count -= count % batch_size
+            if count == 0 and not shuffle:
+                raise ValueError(
+                    f"drop_last leaves no batch: {len(windows)} windows < batch_size {batch_size}"
+                )
         for start in range(0, count, batch_size):
             index = order[start : start + batch_size]
             if values.dim() == 3:
