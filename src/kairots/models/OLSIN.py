@@ -9,6 +9,8 @@ Code: https://github.com/sir-lab/linear-forecasting/tree/9abf0db2b73ff27ebdaf8b8
 ID: 439
 Family: Model > Linear
 Tasks: Forecasting
+Published: https://proceedings.mlr.press/v235/toner24a.html
+OpenReview: https://openreview.net/forum?id=xl82CcbYaT
 
 The paper is published, so the defaults follow it; the official code fills the channel mode and subsampling.
 The plain least-squares row of the same paper is the `OLS` model; both share the solver and options of `layers/LeastSquares.py`.

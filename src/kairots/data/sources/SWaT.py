@@ -9,6 +9,9 @@ Code: none
 ID: 4036636
 Family: Data > Source
 Tasks: Anomaly detection
+Variates: 51
+Download: Auto
+Data note: Normal-operation train, attack-labelled test.
 
 TSLib's `swat_train2.csv` (normal operation) trains and `swat2.csv` (with attacks) tests, with 51 sensor and actuator channels.
 The last column is the label (1 = attack).

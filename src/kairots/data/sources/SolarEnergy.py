@@ -9,6 +9,13 @@ Code: none
 ID: 1
 Family: Data > Source
 Tasks: Forecasting
+Granularity: 10 min
+Variates: 137
+Clients: 1 file, or 137 with RowConcat
+Samples: 52,560
+CV: 1.46±0.04 (SoftwareX 2026)
+Span: 2006
+Download: Auto
 
 Power output of 137 photovoltaic plants in Alabama in 2006, sampled every 10 minutes.
 It has 52,560 steps.

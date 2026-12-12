@@ -9,6 +9,7 @@ Code: https://github.com/zalandoresearch/pytorch-ts/tree/7860c9693d55b5c08686747
 ID: 73
 Family: Model > Generative
 Tasks: Forecasting
+Published: https://proceedings.mlr.press/v139/rasul21a.html
 
 Rasul et al., ICML 2021, arXiv:2101.12072v2.
 Official code: zalandoresearch/pytorch-ts@7860c9693d55b5c086867477cc33c89485ed0167.

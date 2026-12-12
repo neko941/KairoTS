@@ -1,4 +1,10 @@
-"""UEA multivariate classification archive: shared `.ts` reader and mirrors."""
+"""UEA multivariate classification archive: shared `.ts` reader and mirrors.
+
+Granularity: Varies
+Variates: Varies (6 for BasicMotions)
+Clients: 9 archives
+Download: Auto
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

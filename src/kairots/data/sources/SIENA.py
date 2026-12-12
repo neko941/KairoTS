@@ -1,5 +1,10 @@
 """Siena Scalp EEG (Detti et al., Processes 2020; PhysioNet siena-scalp-eeg 1.0.0): seizure prediction, one client per patient.
 
+Granularity: 512 Hz
+Variates: 16
+Clients: 14 patients
+Download: Auto
+
 14 adult patients, 512 Hz referential EDF recordings, read with CHB-MIT's windowing, filters, folds and labels (`CHBMIT`).
 Each `montage` pair is the difference of its two referential electrodes, as CG-MambaNet matches the 16 CHB-MIT bipolar pairs on SIENA.
 Electrodes match case-insensitively (some files write `EEG FP2`), with the older names T3, T5, T4 and T6 for T7, P7, T8 and P8.

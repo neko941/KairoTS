@@ -9,6 +9,12 @@ Code: none
 ID: 5266
 Family: Data > Source
 Tasks: Forecasting
+Granularity: 5 min
+Variates: 1 or 3
+Clients: 170 sensors (PEMS08) (SoftwareX 2026)
+Samples: 17,856±0 (PEMS08) (SoftwareX 2026)
+Download: Auto
+Data note: Districts PEMS03, 04, 07, 08; 04 and 08 have flow, occupancy and speed.
 
 The files are the ASTGNN repository's copies (Guo et al.), the PEMS03/04/07/08 sets of the STSGCN and Time-Series-Library benchmarks.
 PEMS04 and PEMS08 have flow, occupancy and speed; PEMS03 and PEMS07 have flow only.

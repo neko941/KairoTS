@@ -9,6 +9,7 @@ Code: https://github.com/diaoenmao/HeteroFL-Computation-and-Communication-Effici
 ID: 957
 Family: Heterogeneous > PartialTraining > Sliced
 Tasks: Classification, Language modeling
+OpenReview: https://openreview.net/forum?id=TNkPBBYFkXg
 
 Each round a client trains the global architecture at a model rate r (Sec. 3, Heterogeneous Models), as in the `Sliced` family.
 HeteroFL keeps the first positions of every shrunk width (the upper-left submatrix, Sec. 3).

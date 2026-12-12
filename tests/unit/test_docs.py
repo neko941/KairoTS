@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from kairots._docs import check_markdown, check_python
+from kairots._docs import check_markdown, check_python, header
 
 
 def test_markdown_checker_rejects_multiple_sentences_on_one_line(
@@ -133,3 +133,24 @@ def test_python_checker_requires_pinned_paper_code(tmp_path: Path) -> None:
 
     path.write_text('"""Example cites arXiv:2403.14587v2."""\n', encoding="utf-8")
     assert any("module paper header" in error for error in check_python(path=path))
+
+
+def test_python_checker_orders_extra_header_fields(tmp_path: Path) -> None:
+    path = tmp_path / "example.py"
+    source = '"""Summary.\n\nTitle: none\nTime complexity: L\nTest steps: 1\n"""\n'
+    path.write_text(source, encoding="utf-8")
+    assert check_python(path=path) == []
+    assert header(docstring=source.strip('"\n')) == [
+        ("Title", "none"),
+        ("Time complexity", "L"),
+        ("Test steps", "1"),
+    ]
+
+    path.write_text(source.replace("Title: none\n", ""), encoding="utf-8")
+    assert check_python(path=path) == []
+
+    swapped = source.replace(
+        "Time complexity: L\nTest steps: 1", "Test steps: 1\nTime complexity: L"
+    )
+    path.write_text(swapped, encoding="utf-8")
+    assert any("extra header fields" in error for error in check_python(path=path))

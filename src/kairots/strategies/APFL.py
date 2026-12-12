@@ -9,6 +9,7 @@ Code: https://github.com/MLOPTPSU/FedTorch/tree/ab8068dbc96804a5c1a8b898fd115175
 ID: 1106
 Family: Personalized
 Tasks: Classification
+OpenReview: https://openreview.net/forum?id=g0a-XYjpQ7r
 
 Each client keeps a local model `v` (initialized from the global model) and a mixing weight `alpha`.
 On every batch, a selected client steps the global model `w` as FedAvg does.

@@ -5,6 +5,7 @@ A modular federated time-series learning framework.
 Start with [Getting started](getting-started.md).
 Each category below lists its components by group and links to one page per component.
 [Paper settings covered](reference/reproductions.md) lists the configs that reproduce published results.
+The [catalogue page](https://neko941.github.io/KairoTS/catalogue/) compares every model, strategy and dataset in one table, built from the docstrings on each push.
 
 ```{include} _categories.md
 ```

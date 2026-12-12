@@ -1,5 +1,11 @@
 """M5 Accuracy competition data and its product-store bottom-level series.
 
+Granularity: 1 day
+Variates: 1
+Clients: 30,490 series
+Samples: 1,941 (SoftwareX 2026)
+Download: Auto
+
 The `M5WRMSSE` metric reuses its pinned raw files and parsing."""
 
 import csv

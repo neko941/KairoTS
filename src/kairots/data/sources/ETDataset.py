@@ -1,4 +1,13 @@
-"""Shared schema and CSV reader for the ETT benchmark family."""
+"""Shared schema and CSV reader for the ETT benchmark family.
+
+Granularity: 1 hour (ETTh) · 15 min (ETTm)
+Variates: 7
+Clients: 2 (default: ETTh1 + ETTh2)
+Samples: 14,400±0 (SoftwareX 2026)
+CV: 0.74±0.29 (SoftwareX 2026)
+Download: Auto
+Data note: Variants ETTh1, ETTh2, ETTm1, ETTm2.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

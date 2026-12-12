@@ -9,6 +9,7 @@ Code: none
 ID: 7767
 Family: Proximal, Traditional
 Tasks: Classification, Language modeling
+Published: https://proceedings.mlsys.org/paper_files/paper/2020/hash/1f5fe83998a09396ebe6477d9475ba0c-Abstract.html
 """
 
 from dataclasses import dataclass

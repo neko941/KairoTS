@@ -1,5 +1,13 @@
 """Traffic (Caltrans PeMS road occupancy), as TSLib's Traffic.
 
+Granularity: 1 hour
+Variates: 862
+Clients: 1
+Samples: 17,544
+CV: 0.81±0.22 (SoftwareX 2026)
+Span: 2016 → 2018
+Download: Auto
+
 Hourly road occupancy rates come from 862 sensors over 17,544 steps (2016-2018).
 This is the multivariate benchmark of LTSF-Linear and TSLib.
 The CSV is TSLib's copy."""

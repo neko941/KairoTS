@@ -9,6 +9,10 @@ Code: https://github.com/thuml/Autoformer/tree/51c7d416ae120b805fd5beef2f4ccf7de
 ID: 100
 Family: Model > Transformer
 Tasks: Forecasting
+OpenReview: https://openreview.net/forum?id=eMglPQVfRZ
+Time complexity: L log L
+Memory complexity: L log L
+Test steps: 1
 
 The paper is published, so the defaults follow it; the official code fills the widths, the calendar embedding and the aggregation details.
 

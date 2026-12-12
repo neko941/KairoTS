@@ -9,6 +9,7 @@ Code: https://github.com/diaoenmao/HeteroFL-Computation-and-Communication-Effici
 ID: 957
 Family: Model > Convolutional
 Tasks: Classification, Language modeling
+OpenReview: https://openreview.net/forum?id=TNkPBBYFkXg
 
 HeteroFL's CNN (Diao, Ding and Tarokh, ICLR 2021, arXiv:2010.01264v3; official src/models/conv.py at commit cc40f3e).
 

@@ -33,7 +33,25 @@ HEADER = (
     "Family",
     "Tasks",
 )
-_HEADER_LINE = re.compile(rf"^(?:{'|'.join(HEADER)}): \S")
+# Optional fields after the paper header (or alone after the description), in this order.
+# The catalogue page (scripts/catalogue.py) and the component pages read them.
+EXTRA = (
+    "Published",
+    "OpenReview",
+    "Slides",
+    "Time complexity",
+    "Memory complexity",
+    "Test steps",
+    "Granularity",
+    "Variates",
+    "Clients",
+    "Samples",
+    "CV",
+    "Span",
+    "Download",
+    "Data note",
+)
+_HEADER_LINE = re.compile(rf"^(?:{'|'.join(HEADER + EXTRA)}): \S")
 _PINNED_CODE = re.compile(r"https://[^\s]+/tree/[0-9a-f]{40}")
 _PAPER_CITATION = re.compile(
     r"\barxiv(?::|\s)+\d{4}\.\d{4,5}(?:v\d+)?\b|arxiv\.org/abs/\d{4}\.\d{4,5}"
@@ -162,9 +180,21 @@ def check_markdown(*, path: Path) -> list[str]:
     return errors
 
 
+def header(*, docstring: str) -> list[tuple[str, str]]:
+    """The header fields after a module docstring's description, as (name, value) pairs."""
+    fields = []
+    for line in docstring.splitlines()[2:]:
+        if not _HEADER_LINE.match(line):
+            break
+        name, value = line.split(": ", 1)
+        fields.append((name, value))
+    return fields
+
+
 def _header_errors(*, lines: list[str], path: Path) -> list[str]:
     """Check paper metadata fields in the module docstring."""
-    if not any(line.startswith("Title:") for line in lines):
+    starts_extra = len(lines) > 2 and _HEADER_LINE.match(lines[2]) is not None
+    if not any(line.startswith("Title:") for line in lines) and not starts_extra:
         if _PAPER_CITATION.search("\n".join(lines)):
             return [f"{path}:1: cited paper requires a module paper header"]
         return []
@@ -175,10 +205,16 @@ def _header_errors(*, lines: list[str], path: Path) -> list[str]:
         if not _HEADER_LINE.match(line):
             return [f"{path}:1: invalid paper header line: {line}"]
         block.append(line.split(": ", 1))
-    if block == [["Title", "none"]]:
+    paper = [field for field in block if field[0] in HEADER]
+    extra = [name for name, _ in block[len(paper) :]]
+    if any(name not in EXTRA for name in extra) or extra != sorted(
+        set(extra), key=EXTRA.index
+    ):
+        return [f"{path}:1: extra header fields must follow: {', '.join(EXTRA)}"]
+    if not paper or paper == [["Title", "none"]]:
         return []
-    names = [name for name, _ in block]
-    code = [value for name, value in block if name == "Code"]
+    names = [name for name, _ in paper]
+    code = [value for name, value in paper if name == "Code"]
     expected: list[str] = list(HEADER)
     code_index = expected.index("Code")
     expected[code_index : code_index + 1] = ["Code"] * max(1, len(code))

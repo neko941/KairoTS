@@ -9,6 +9,7 @@ Code: none
 ID: 7767
 Family: Proximal, Decentralized
 Tasks: Classification, Language modeling
+Published: https://proceedings.mlsys.org/paper_files/paper/2020/hash/1f5fe83998a09396ebe6477d9475ba0c-Abstract.html
 
 The proximal penalty follows Li et al., "Federated Optimization in Heterogeneous Networks," MLSys 2020.
 The paper is arXiv:1812.06127.

@@ -9,6 +9,7 @@ Code: https://github.com/huangst21/TimeKAN/tree/3a7c366a9e8547fd8840c5d27f25ee3e
 ID: none
 Family: Model > KAN
 Tasks: Forecasting
+OpenReview: https://openreview.net/forum?id=ZcK9ydOxHK
 
 Each variate is forecast independently.
 Average pooling builds `k` levels.

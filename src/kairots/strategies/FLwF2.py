@@ -3,7 +3,7 @@
 Title: Federated Continual Learning through distillation in pervasive computing
 Authors: Usmanova et al.
 Venue: IEEE International Conference on Smart Computing, 2022
-DOI: none
+DOI: 10.1109/smartcomp55677.2022.00027
 Preprint: arXiv:2207.08181v1
 Code: none
 ID: 73421

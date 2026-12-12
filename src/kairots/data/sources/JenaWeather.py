@@ -1,5 +1,13 @@
 """Jena weather (Max Planck Institute for Biogeochemistry, 2020), as TSLib's Weather.
 
+Granularity: 10 min
+Variates: 21
+Clients: 1
+Samples: 52,696
+Span: 2020
+Download: Auto
+Data note: Station error codes (-9999) in wind channels are kept.
+
 One rooftop station in Jena, 21 meteorological channels every 10 minutes for 2020 (52,696 steps).
 The CSV is TSLib's copy.
 Its headers carry units (`p (mbar)`).

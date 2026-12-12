@@ -9,6 +9,10 @@ Code: https://github.com/yuqinie98/PatchTST/tree/204c21efe0b39603ad6e2ca640ef589
 ID: 242
 Family: Model > Transformer
 Tasks: Forecasting
+OpenReview: https://openreview.net/forum?id=Jbdc0vTOcol
+Time complexity: L^2
+Memory complexity: L^2
+Test steps: 1
 
 Its `PatchTST_supervised` (models/PatchTST.py, layers/PatchTST_backbone.py) and `PatchTST_self_supervised` (src/models/patchTST.py) are both covered.
 The paper is published, so the defaults follow it; the official code fills the options the paper does not name.

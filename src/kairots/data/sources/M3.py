@@ -1,4 +1,11 @@
-"""The M3 competition's four-frequency collection sources."""
+"""The M3 competition's four-frequency collection sources.
+
+Granularity: Yearly · Quarterly · Monthly · Other
+Variates: 1
+Clients: 3,003 series
+Download: Auto
+Data note: 645 yearly, 756 quarterly, 1,428 monthly, 174 other; horizons 6/8/18/8.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

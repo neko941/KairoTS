@@ -1,5 +1,13 @@
 """TinyWeather5K: a fixed 200-station subset of WEATHER-5K, read from the full set.
 
+Granularity: 1 hour
+Variates: 5
+Clients: 200 stations
+Samples: 87,648
+CV: 0.57±0.22 (SoftwareX 2026)
+Span: 2014 → 2023
+Download: Manual
+
 The files are the unmodified WEATHER-5K CSVs.
 One station is one client."""
 

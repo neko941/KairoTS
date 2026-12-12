@@ -1,5 +1,12 @@
 """TourismLarge: Australian domestic tourism, as Nixtla's hierarchical datasets.
 
+Granularity: 1 month
+Variates: 1
+Clients: 555 series (304 bottom)
+Samples: 228
+Span: 1998-01 → 2016-12
+Download: Auto
+
 Monthly visitor nights span 1998-01 to 2016-12, or 228 steps.
 There are 555 series: the total, 7 states, 27 zones, and 76 regions.
 Each is reported in total (`All`) and by travel purpose (`Hol`, `Vis`, `Bus`, `Oth`).

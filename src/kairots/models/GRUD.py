@@ -4,11 +4,12 @@ Title: Recurrent Neural Networks for Multivariate Time Series with Missing Value
 Authors: Che et al.
 Venue: Scientific Reports, 2018
 DOI: 10.1038/s41598-018-24271-9
-Preprint: none
+Preprint: arXiv:1606.01865
 Code: none
 ID: none
 Family: Model > Recurrent
 Tasks: Classification
+OpenReview: https://openreview.net/forum?id=BJC8LF9ex
 
 It appeared in Scientific Reports 8, 6085 (2018).
 Inputs are standardized panels `[B, input_length, input_channels]`.

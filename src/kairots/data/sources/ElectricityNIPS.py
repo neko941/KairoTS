@@ -9,6 +9,11 @@ Code: none
 ID: 5191
 Family: Data > Source
 Tasks: Forecasting
+Granularity: 1 hour
+Variates: 370
+Samples: 5,833 train steps
+Download: Auto
+Data note: 24-step horizon over 7 rolling dates.
 """
 
 import hashlib

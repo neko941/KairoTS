@@ -73,6 +73,39 @@ Tag each mechanism with the paper's section or equation, an `official code:` fil
 The body never repeats a header field, such as the authors, venue or arXiv id.
 `kairots check docs` checks the fields and their order.
 
+### Extra fields
+
+Optional fields follow the paper header, in this order, and only when known.
+A component without a paper header puts them right after its description and blank line.
+`scripts/catalogue.py` reads them for the catalogue page, and each component page lists them.
+
+```text
+Published: https://proceedings.mlr.press/v235/toner24a.html
+OpenReview: https://openreview.net/forum?id=xl82CcbYaT
+Slides: https://example.org/slides.pdf
+Time complexity: L log L
+Memory complexity: L log L
+Test steps: 1
+Granularity: 1 hour
+Variates: 11
+Clients: 12 stations
+Samples: 35,064 per station
+CV: 0.93±0.03 (SoftwareX 2026)
+Span: 2013-03 → 2017-02
+Download: Auto
+Data note: Missing values (NA) stay NaN; wind direction is dropped.
+```
+
+- Published: the published version's page when it has no DOI; a DOI goes in the `DOI` field instead.
+- OpenReview: the OpenReview forum when `Preprint` is an arXiv id.
+- Slides: the authors' slides.
+- Time complexity, Memory complexity and Test steps: the model's training time, training memory and inference steps in the input length `L`.
+  They are copied from the forecasting-models table of neko941.github.io only (`data/models.csv`, columns TTime, TMem, TSteps), never estimated.
+- Granularity, Variates, Clients, Samples, CV and Span: a data source's raw statistics; CV is the coefficient of variation, mean±std over clients.
+  A value copied from the dataset table of the SoftwareX 2026 paper in the README's Citation section ends with ` (SoftwareX 2026)`.
+- Download: `Auto` when the loader downloads the raw files, `Manual` when they must be fetched by hand.
+- Data note: one line on what the loader keeps or changes.
+
 ### Checking a port when the paper is not on time series
 
 A paper evaluated on images or text has no numbers to compare against, so check the port in five steps.

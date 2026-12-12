@@ -9,6 +9,14 @@ Code: none
 ID: none
 Family: Data > Source
 Tasks: Air quality analysis
+Granularity: 1 hour
+Variates: 11
+Clients: 12 stations
+Samples: 35,064 per station
+CV: 0.93±0.03 (SoftwareX 2026)
+Span: 2013-03 → 2017-02
+Download: Auto
+Data note: Missing values (NA) stay NaN; wind direction is dropped.
 
 Twelve national monitoring stations, hourly from 2013-03-01 to 2017-02-28 (35,064 rows each).
 The UCI archive holds a second zip with one CSV per station.
