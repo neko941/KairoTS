@@ -21,6 +21,7 @@ from typing import Any
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from kairots._catalog import group_names  # noqa: E402
 from kairots._docs import header  # noqa: E402
 from kairots.registry import info, module, names  # noqa: E402
 
@@ -261,6 +262,9 @@ def build() -> dict[str, Any]:
             codes = [value for key, value in pairs if key == "Code" and value != "none"]
             constants = info(category=category, name=name)
             group = constants.get("GROUP", "")
+            if kind == "Model":
+                # A model lists every family it combines; most have one.
+                group = [g for g in group_names(constants=constants) if g]
             row: dict[str, Any] = {
                 "kind": kind,
                 "name": name,

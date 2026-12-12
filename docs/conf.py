@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from kairots import __version__
-from kairots._catalog import groups
+from kairots._catalog import group_names, groups
 from kairots._docs import header
 from kairots.registry import catalog, get, module
 
@@ -107,12 +107,13 @@ def _write_catalog() -> None:
                 rows += [f"## {group}", ""]
             rows += ["| Name | Summary | Uses |", "|---|---|---|"]
             for name, constants in components.items():
-                if constants.get("GROUP", "") != group:
+                if group not in group_names(constants=constants):
                     continue
                 page = _write_component(
                     category=category, name=name, constants=constants
                 )
-                pages.append(Path(page).name)
+                if Path(page).name not in pages:
+                    pages.append(Path(page).name)
                 doc = inspect.getdoc(
                     importlib.import_module(module(category=category, name=name))
                 )

@@ -154,3 +154,16 @@ def test_python_checker_orders_extra_header_fields(tmp_path: Path) -> None:
     )
     path.write_text(swapped, encoding="utf-8")
     assert any("extra header fields" in error for error in check_python(path=path))
+
+
+def test_group_names_reads_one_group_or_a_tuple() -> None:
+    from kairots._catalog import group_names, groups
+
+    assert group_names(constants={"GROUP": "Linear"}) == ("Linear",)
+    assert group_names(constants={"GROUP": ("Convolutional", "Recurrent")}) == (
+        "Convolutional",
+        "Recurrent",
+    )
+    assert group_names(constants={}) == ("",)
+    components = {"A": {"GROUP": ("X", "Y")}, "B": {"GROUP": "X"}}
+    assert groups(components=components) == ["X", "Y"]

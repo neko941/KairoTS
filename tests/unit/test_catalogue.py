@@ -28,3 +28,12 @@ def test_catalogue_fills_every_template_slot(tmp_path: Path) -> None:
     page = catalogue.fill(data=catalogue.build())
     assert "/*@" not in page
     assert page.count("const ALL=[") == 1
+
+
+def test_models_that_combine_families_list_each_one() -> None:
+    rows = {row["name"]: row for row in catalogue.build()["ALL"]}
+    assert rows["CNN3DTransformer"]["family"] == ["Convolutional", "Transformer"]
+    assert rows["Transformer"]["family"] == ["Transformer"]
+    assert all(
+        "Hybrid" not in row["family"] for row in rows.values() if row["kind"] == "Model"
+    )
