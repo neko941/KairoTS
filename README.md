@@ -92,14 +92,14 @@ Each category links to its page in the [documentation](https://neko941.github.io
 | [`evaluation`](https://neko941.github.io/KairoTS/reference/components/evaluation/index.html) | 10 |  |
 | [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 |  |
 | [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 |  |
-| [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 46 |  |
-| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 47 | Transformer, Recurrent, Linear, Convolutional, MLP, Generative, Control, Graph, KAN, Latent, Spiking, Split, StateSpace, Tree |
+| [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 47 |  |
+| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 48 | Transformer, Recurrent, Linear, Convolutional, MLP, Generative, Control, Graph, KAN, Latent, Spiking, Split, StateSpace, Tree |
 | [`optimizers`](https://neko941.github.io/KairoTS/reference/components/optimizers/index.html) | 3 |  |
 | [`replay`](https://neko941.github.io/KairoTS/reference/components/replay/index.html) | 1 |  |
 | [`runtime/executors`](https://neko941.github.io/KairoTS/reference/components/runtime/executors/index.html) | 2 |  |
 | [`scalers`](https://neko941.github.io/KairoTS/reference/components/scalers/index.html) | 3 |  |
 | [`schedulers`](https://neko941.github.io/KairoTS/reference/components/schedulers/index.html) | 7 |  |
-| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 29 | Decentralized, FakeQuantized, Heterogeneous, Masked, NonFederated, PartialTraining, Personalized, Proximal, Quantized, RealQuantized, Sliced, Traditional |
+| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 30 | Decentralized, FakeQuantized, Heterogeneous, Masked, NonFederated, PartialTraining, Personalized, Proximal, Quantized, RealQuantized, Sliced, Traditional |
 | [`tasks`](https://neko941.github.io/KairoTS/reference/components/tasks/index.html) | 12 | Forecasting, Imputation, Classification, Control, Detection, Generation |
 | [`topologies`](https://neko941.github.io/KairoTS/reference/components/topologies/index.html) | 2 |  |
 | [`training`](https://neko941.github.io/KairoTS/reference/components/training/index.html) | 4 |  |

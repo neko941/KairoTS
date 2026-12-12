@@ -367,6 +367,9 @@ def _execute(
     selection_phase = (
         "test" if experiment.evaluation.leaky_test_selection else "validation"
     )
+    selection_average = experiment.evaluation.selection_average
+    if selection_average not in ("pooled", "client"):
+        raise ValueError("evaluation.selection_average must be 'pooled' or 'client'")
     selection_name = (
         experiment.evaluation.selection_metric or experiment.evaluation.loss
     )
@@ -1200,10 +1203,18 @@ def _execute(
                 f"personalization_{suffix}",
                 evaluated.get(f"generalization_{suffix}", {}),
             )
-            score = validation.get(
-                f"pooled_{selection_name.lower()}",
-                validation.get(f"mean_client_{selection_name.lower()}"),
-            )
+            client_key = f"mean_client_{selection_name.lower()}"
+            if selection_average == "client":
+                if validation and client_key not in validation:
+                    raise ValueError(
+                        f"{experiment.evaluation.name} reports no {client_key}: "
+                        "use evaluation.selection_average='pooled'"
+                    )
+                score = validation.get(client_key)
+            else:
+                score = validation.get(
+                    f"pooled_{selection_name.lower()}", validation.get(client_key)
+                )
             # A same-named metric replaces the loss row with its reported quantity.
             if score is not None and selection_direction == "max":
                 score = -score

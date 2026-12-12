@@ -324,12 +324,23 @@ class Parquet:
                     min_windows=data.split.min_windows,
                     cut_dates=cuts,
                 )
+            whole = splits["train"]
             budget = getattr(data.split, "train_windows", 0)
+            fraction = getattr(data.split, "train_fraction", 0.0)
+            if fraction:
+                budget = int(fraction * len(whole))
+                if budget < 1:
+                    raise ValueError(
+                        f"few-shot budget leaves no training window for {entry['name']}"
+                    )
             if budget:
-                splits["train"] = splits["train"][-budget:]
+                first = getattr(data.split, "train_budget_from", "last") == "first"
+                splits["train"] = whole[:budget] if first else whole[-budget:]
             # The scaler fits the series' whole train period, also when a partition
-            # deals its train windows among clients holding the series.
-            fitting = splits["train"]
+            # deals its train windows among clients holding the series; under a budget
+            # it fits the kept windows unless the split asks for the full period.
+            full = getattr(data.split, "train_budget_scaler", "budget") == "full"
+            fitting = whole if full else splits["train"]
             if hasattr(partition_type, "deal"):
                 splits["train"] = partition_type(config=data.partition).deal(
                     windows=splits["train"], client_id=client_id

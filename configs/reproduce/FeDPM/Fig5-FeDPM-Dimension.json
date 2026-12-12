@@ -1,0 +1,243 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2604.04475v1",
+    "code": "https://github.com/LiweiDengDavid/FeDPM/tree/9397431d4f8b894605ef70a88dde5323602da575"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTh1",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 96,
+      "output_length": 96,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        8640,
+        11520,
+        14400
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true,
+      "drop_last_evaluation": false
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "FeDPM",
+    "reference": "paper",
+    "compression_factor": 4,
+    "memory_size": 256,
+    "memory_dimension": 64,
+    "commitment_cost": 0.25,
+    "beta": 0.1,
+    "encoder_type": "transformer",
+    "encoder_hidden": 128,
+    "encoder_heads": 8,
+    "encoder_layers": 2,
+    "encoder_dropout": 0.1,
+    "encoder_residual_layers": 2,
+    "encoder_residual_hidden": 64,
+    "rnn_layers": 2,
+    "decoder_type": "transformer",
+    "decoder_width": 64,
+    "decoder_hidden": 256,
+    "decoder_heads": 4,
+    "decoder_layers": 4,
+    "decoder_dropout": 0.0,
+    "mustd": false,
+    "revin_epsilon": 1e-05
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 5,
+    "learning_rate": 1e-05,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "FeDPM",
+    "reference": "paper",
+    "iterations": 100,
+    "join_ratio": 1.0,
+    "reset_optimizer_each_round": true,
+    "aggregation": "cos_similarity",
+    "similarity_threshold": 0.7,
+    "gamma": 0.95,
+    "memory_fill": "client_personalized",
+    "disable_memory_aggregation": false,
+    "dp_noise": "none",
+    "dp_noise_scale": 1.0
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "SmoothL1",
+    "patience": 10,
+    "selection_average": "client",
+    "metric_options": {
+      "SmoothL1": {
+        "beta": 0.1
+      }
+    },
+    "metrics": {
+      "validation": [
+        "SmoothL1"
+      ],
+      "test": [
+        "SmoothL1"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2025
+  },
+  "groups": [
+    {
+      "data": {
+        "source": {
+          "name": "ETDataset",
+          "variant": "ETTh1",
+          "batch_size": 32
+        },
+        "split": {
+          "cut_rows": [
+            8640,
+            11520,
+            14400
+          ]
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "ETDataset",
+          "variant": "ETTh2",
+          "batch_size": 32
+        },
+        "split": {
+          "cut_rows": [
+            8640,
+            11520,
+            14400
+          ]
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "ETDataset",
+          "variant": "ETTm1",
+          "batch_size": 64
+        },
+        "split": {
+          "cut_rows": [
+            34560,
+            46080,
+            57600
+          ]
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "ETDataset",
+          "variant": "ETTm2",
+          "batch_size": 64
+        },
+        "split": {
+          "cut_rows": [
+            34560,
+            46080,
+            57600
+          ]
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "JenaWeather",
+          "repeated_dates": "keep",
+          "batch_size": 64
+        },
+        "split": {
+          "cut_rows": [
+            36887,
+            42157,
+            52696
+          ],
+          "continuity": "rows"
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "Electricity",
+          "batch_size": 24
+        },
+        "split": {
+          "cut_rows": [
+            18412,
+            21044,
+            26304
+          ]
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "ExchangeRate",
+          "batch_size": 24
+        },
+        "split": {
+          "cut_rows": [
+            5311,
+            6071,
+            7588
+          ]
+        }
+      }
+    }
+  ],
+  "sweep": [
+    {
+      "model.memory_dimension": [
+        32,
+        128,
+        256
+      ]
+    },
+    {
+      "data.split.output_length": [
+        96,
+        192
+      ]
+    }
+  ]
+}

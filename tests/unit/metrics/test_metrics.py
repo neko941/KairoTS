@@ -61,6 +61,7 @@ def test_metrics_and_losses_declare_where_they_apply() -> None:
         "PredictionAlignment",
         "R2",
         "SMAPE",
+        "SmoothL1",
     )
     assert names(category="metrics", task="Classification") == (
         "AUROC",

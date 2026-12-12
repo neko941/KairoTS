@@ -1,7 +1,7 @@
 """Loss and phase scoring selectors shared by evaluation protocols."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 
 class Scoring:
@@ -14,6 +14,9 @@ class Scoring:
         # Metric whose best value picks the checkpoint; empty selects by `loss`. A
         # named metric also keeps the later of equal scores, as TSLib's EarlyStopping.
         selection_metric: str = ""
+        # How clients weigh in that score: "pooled" over every scored value, or "client"
+        # for the plain mean of client scores, where each client counts the same.
+        selection_average: Literal["pooled", "client"] = "pooled"
         # The historical benchmark protocol: pick the checkpoint on the TEST fold
         # instead of validation. The reported test score is then optimistically
         # biased and is no evidence of generalization. Needs a split without

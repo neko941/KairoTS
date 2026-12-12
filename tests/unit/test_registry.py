@@ -58,6 +58,7 @@ def test_category_import_returns_class() -> None:
         "Denoiser",
         "EEGFuseFormer",
         "FITS",
+        "FeDPM",
         "GRU",
         "GRUD",
         "Informer",

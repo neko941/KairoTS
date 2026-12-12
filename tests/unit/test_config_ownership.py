@@ -48,6 +48,14 @@ _SHARED_HOMES = {
 
 # Only derived model fields have a category-wide exception. Other owners are exact.
 _REVIEWED_HOMES = {
+    "encoder_heads": {
+        "kairots.models.FeDPM.FeDPM.Config": "patch encoder attention heads",
+        "kairots.models.Informer.Informer.Config": "encoder attention heads",
+    },
+    "decoder_heads": {
+        "kairots.models.FeDPM.FeDPM.Config": "memory decoder attention heads",
+        "kairots.models.Informer.Informer.Config": "decoder attention heads",
+    },
     "head_dropout": {
         "kairots.layers.GatedTokens.GatedTokens.Config": "dropout before the forecast head",
         "kairots.models.PatchTST.PatchTST.Config": "dropout before the forecast head",
@@ -124,6 +132,7 @@ _REVIEWED_HOMES = {
         "kairots.models.TimeFFM.TimeFFM.Config": "prompt attention heads",
     },
     "decoder_layers": {
+        "kairots.models.FeDPM.FeDPM.Config": "memory decoder layers",
         "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone decoder layers",
         "kairots.models.PiXTime.PiXTime.Config": "Target Decoder layers",
         "kairots.models.TiDE.TiDE.Config": "dense decoder layers",
@@ -140,11 +149,14 @@ _REVIEWED_HOMES = {
         "kairots.models.TimeFFM.TimeFFM.Config": "per-window input normalization",
     },
     "gamma": {
+        "kairots.strategies.FeDPM.FeDPM.Config": "largest share of memory slots filled by clusters",
         "kairots.evaluation.ACI.ACI.Config": "step size for adaptive miscoverage",
         "kairots.strategies.FedRidge.FedRidge.Config": "ridge penalty",
         "kairots.strategies.HASFL.HASFL.Config": "allocation step above the base rate",
     },
     "reference": {
+        "kairots.models.FeDPM.FeDPM.Config": "paper or official training loss",
+        "kairots.strategies.FeDPM.FeDPM.Config": "paper or official server rules",
         "kairots.models.XLinearGT.XLinearGT.Config": "paper or official-code behavior",
         "kairots.strategies.HASFL.HASFL.Config": "paper or official-code behavior",
         "kairots.models.TimeKAN.TimeKAN.Config": ("paper or official-code behavior"),
@@ -187,6 +199,8 @@ _REVIEWED_HOMES = {
         "kairots.models.STASNN.STASNN.Config": "spike surrogate gradient slope",
     },
     "beta": {
+        "kairots.metrics.SmoothL1.SmoothL1.Config": "error at which the loss turns linear",
+        "kairots.models.FeDPM.FeDPM.Config": "Smooth L1 threshold of the training loss",
         "kairots.strategies.FLwF2.FLwF2.Config": "previous-client teacher weight",
         "kairots.strategies.FML.FML.Config": "shared mutual-learning weight",
         "kairots.strategies.HASFL.HASFL.Config": "heterogeneity moving-average decay",
@@ -368,6 +382,7 @@ _REVIEWED_HOMES = {
         "kairots.models.TimeFFM.TimeFFM.Config": "pretrained language-model checkpoint",
     },
     "encoder_layers": {
+        "kairots.models.FeDPM.FeDPM.Config": "patch encoder layers",
         "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone encoder layers",
         "kairots.models.base.EncoderDepth.Config": "public encoder block count",
         "kairots.models.TimeFFM.TimeFFM.Config": "frozen GPT-2 prefix depth",

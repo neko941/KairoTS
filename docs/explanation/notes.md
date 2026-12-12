@@ -1,5 +1,33 @@
 # Design notes
 
+## FeDPM source notes
+
+`FeDPM` (model and strategy) follows arXiv:2604.04475v1; `LiweiDengDavid/FeDPM` at `9397431` fills what the paper leaves open.
+`reference: "paper"` is the default on both components; `reference: "code"` is the official variant where the two differ.
+
+- The paper's objective is SmoothL1 on the de-normalized forecast plus the VQ terms (Sec. 3.4); the official client adds a SmoothL1 on the normalized output.
+  The official MuStd network (`mustd`) and its mean and deviation terms exist only in the code, so they need `reference: "code"`.
+- The paper's completion score subtracts the largest cosine to another domain's unclustered prototype (Eq. 4).
+  The official server subtracts the mean cosine to every prototype of the other domains.
+- The paper sends each domain its own memory for the next round (Algorithm 1); the official server sends every domain the first domain's personalized memory.
+- The paper's Local Memory ablation keeps each memory local across rounds; the official client reloads the never-aggregated initial memory every round.
+- SmoothL1's threshold 0.1, the sample weights of `fedavg`, the zero score of an unused memory and the noise parameterization come from the official code.
+- The configs take the paper's batch sizes (Appendix dataset table: 32, 64, 24 and 64), not the official `get_params` sizes (128 and 32 for Electricity).
+- The paper selects the round with the lowest average validation loss over clients.
+  The configs set `evaluation.selection_average: "client"` for it; the KairoTS default, `"pooled"`, weighs domains by their scored values.
+- The official checkpoint rule saves a round when either the validation MSE or MAE improves.
+  KairoTS keeps the round with the lowest validation loss, as the paper states.
+- Algorithm 1 initializes one memory per domain randomly without saying whether the draws are independent.
+  Every domain starts from the same initial memory, as in the official server.
+- The few-shot runs keep the first share of each domain's training windows (official `Client.py`).
+  The scaler is fitted on the whole training period, as the official data extraction does.
+  The official few-shot loader also keeps the last partial batch.
+  The official scripts leave Exchange out at horizons 336 and 720 (5%) and 720 (10%), so those horizons have their own configs.
+- The official decoder type is read from a key the backbone file never sets, so its runs always use the Transformer decoder.
+  The other decoders are kept as options.
+- `Table2-FeDPM-OfficialCode` runs the official variant: `reference: "code"` on both components, MuStd, and the `get_params` batch sizes.
+  It still selects rounds on the validation loss.
+
 ## XLinear source notes
 
 `XLinear` follows the AAAI 2026 paper; `Zaiwen/XLinear` at `8398e65` fills what the paper leaves open.

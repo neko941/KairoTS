@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import polars as pl
 import pytest
+import torch
 
 from kairots.data.splits.CompleteWindowRatio import CompleteWindowRatio
 
@@ -135,3 +138,46 @@ def test_row_continuity_keeps_windows_across_a_date_gap() -> None:
     assert not any(start <= 14 < start + 7 for start in starts["dates"])
     assert any(start <= 14 < start + 7 for start in starts["rows"])
     assert set(starts["dates"]) < set(starts["rows"])
+
+
+def test_fractional_budget_keeps_the_first_windows_and_the_full_train_scaler(
+    workspace_tmp_path: Path,
+) -> None:
+    from fixtures.synthetic import ett_experiment, write_ett_sources
+
+    from kairots.config.schema import Experiment
+    from kairots.data.stores.Parquet import Parquet
+
+    raw = workspace_tmp_path / "raw"
+    write_ett_sources(path=raw)
+    values = ett_experiment(
+        raw_path=raw, runs_dir=workspace_tmp_path / "runs"
+    ).to_dict()
+
+    def load(
+        **split: object,
+    ) -> list[tuple[torch.Tensor, dict[str, list[tuple[int, int]]]]]:
+        values["data"]["split"].update(split)
+        experiment = Experiment.from_dict(values=values)
+        _, records = Parquet(config=experiment.data.store).prepare(
+            experiment=experiment
+        )
+        return [Parquet.load(record=record) for record in records]
+
+    full = load()
+    few = load(
+        train_fraction=0.1, train_budget_from="first", train_budget_scaler="full"
+    )
+    for (every_values, every), (few_values, kept) in zip(full, few, strict=True):
+        count = int(0.1 * len(every["train"]))
+        assert count and [tuple(window) for window in kept["train"]] == [
+            tuple(window) for window in every["train"][:count]
+        ]
+        assert [tuple(window) for window in kept["test"]] == [
+            tuple(window) for window in every["test"]
+        ]
+        torch.testing.assert_close(few_values, every_values)
+    budget_scaled = load(train_budget_scaler="budget")
+    assert not torch.equal(budget_scaled[0][0], full[0][0])
+    with pytest.raises(ValueError, match="not both"):
+        CompleteWindowRatio.Config(train_windows=5, train_fraction=0.1)
