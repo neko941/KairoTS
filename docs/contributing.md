@@ -67,7 +67,8 @@ Tasks: Classification
 - Code: the authors' official repository pinned to a commit (`/tree/<commit>`), one `Code:` line per repository; `none` without one.
   A third-party reimplementation never goes here.
 - Family: the component's branch, such as `PartialTraining > Sliced`.
-  A component that combines families lists each branch, separated by commas, such as `Model > Convolutional, Model > Transformer`; its `GROUP` is then a tuple of the same names, such as `("Convolutional", "Transformer")`.
+  A component that combines families lists each branch, separated by commas, such as `Model > Convolutional, Model > Transformer`.
+  Its `GROUP` is then a tuple of the same names, such as `("Convolutional", "Transformer")`.
 - Tasks: only the tasks the paper covers.
 
 Tag each mechanism with the paper's section or equation, an `official code:` file and line, or a dated maintainer decision labeled `gray area`.

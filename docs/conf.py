@@ -23,7 +23,7 @@ extensions = [
 ]
 myst_fence_as_directive = ["mermaid"]
 source_suffix = {".md": "markdown"}
-exclude_patterns = ["_build", "_categories.md", "_extra"]
+exclude_patterns = ["_build", "_categories.md", "_extra", "catalogue"]
 # The catalogue page (scripts/catalogue.py) is copied to catalogue/index.html as is.
 html_extra_path = ["_extra"]
 html_theme = "pydata_sphinx_theme"
