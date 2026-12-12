@@ -65,7 +65,7 @@ motion:
 
 ## Colors
 
-Night blues carry the background, and silver carries panels and table headers.
+Night blues carry the background, silver carries panels, and dark glass carries the table header.
 Teal and cyan carry state: the light strips, the active filter, focus rings and links.
 Gold marks values copied from another source.
 Red and green are not used.
@@ -87,7 +87,12 @@ With reduced motion, movement stops and colour changes and fades stay.
 ## Components
 
 - Panels: glass over the night, 1px edge, teal strip on the top edge, small corner marks.
-- Table: silver header row, faint zebra rows, a teal bar on the hovered or keyboard row.
+- Table: a dark glass header that stays in view while the rows scroll, with monospace labels and a teal rule under the sorted column.
+  Rows are quiet zebra stripes with a teal bar on the hovered or keyboard row, and numbers are right-aligned.
+- Dropdowns: a Black Shores panel with the moves of Sakuga VFX's select (MIT).
+  The trigger squashes, a seam slash and shards mark the open, and rows drop in on a smear frame with speed lines.
+  A pick ticks and a ring closes it.
+  Family filters take several values, shown as a count badge, and reduced motion turns the effects off.
 - Controls: every control shows hover, press, focus and disabled states; focus is a 2px cyan ring.
 - Empty result: says which search or filters hid every row, with one button that clears them.
 

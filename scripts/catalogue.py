@@ -270,14 +270,13 @@ def build() -> dict[str, Any]:
     stats: dict[str, dict[str, Any]] = {}
     link_table: dict[str, dict[str, str]] = {}
     for kind, initial, category in KINDS:
-        listed = names(category=category)
-        # Composite sources combine the others, so they come last.
-        listed = sorted(
-            listed,
-            key=lambda name: (
-                info(category=category, name=name).get("GROUP") == "Composition"
-            ),
-        )
+        # Composition sources (RowConcat, ColumnConcat and the like) are settings
+        # that join other datasets, not datasets, so the page leaves them out.
+        listed = [
+            name
+            for name in names(category=category)
+            if info(category=category, name=name).get("GROUP") != "Composition"
+        ]
         for index, name in enumerate(listed, start=1):
             tree, node = parsed(category=category, name=name)
             docstring = ast.get_docstring(tree) or ""

@@ -17,7 +17,16 @@ def test_catalogue_rows_follow_the_registry_and_docstrings() -> None:
     data = catalogue.build()
     for kind, _, category in catalogue.KINDS:
         rows = [row["name"] for row in data["ALL"] if row["kind"] == kind]
-        assert sorted(rows) == sorted(names(category=category))
+        # Composition sources are dataset settings, not datasets, so they are left out.
+        listed = [
+            name
+            for name in names(category=category)
+            if catalogue.info(category=category, name=name).get("GROUP")
+            != "Composition"
+        ]
+        assert sorted(rows) == sorted(listed)
+    for setting in ("ColumnConcat", "RowConcat", "NodeConcat", "FeatureJoin"):
+        assert setting not in {row["name"] for row in data["ALL"]}
     # Complexity comes only from the docstring fields.
     assert data["CX"]["Transformer"] == {"t": "L^2", "m": "L^2", "s": "L"}
     assert "PatchTST" in data["CX"] and "Naive" not in data["CX"]

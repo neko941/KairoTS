@@ -125,7 +125,7 @@ Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.
 [![SoftwareX 2026](https://img.shields.io/badge/SoftwareX_2026-purple)](https://doi.org/10.1016/j.softx.2026.102646) [![FedProC GitHub stars](https://img.shields.io/github/stars/nclabteam/FedProC?style=flat)](https://github.com/nclabteam/FedProC)
 
 <details>
-<summary>FedProC BibTeX</summary>
+<summary></summary>
 
 ```bibtex
 @article{NGUYEN2026102646,
@@ -146,7 +146,7 @@ Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.
 [![FGCS 2027](https://img.shields.io/badge/FGCS_2027-purple)](https://doi.org/10.1016/j.future.2026.108743) [![arXiv 2608.09208](https://img.shields.io/badge/arXiv-2608.09208-b31b1b)](https://arxiv.org/abs/2608.09208) [![FedA2L GitHub stars](https://img.shields.io/github/stars/nclabteam/FedA2L?style=flat)](https://github.com/nclabteam/FedA2L)
 
 <details>
-<summary>FedA2L BibTeX</summary>
+<summary></summary>
 
 ```bibtex
 @article{VO2027108743,
@@ -168,7 +168,7 @@ Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.
 [![IJAIN 2025](https://img.shields.io/badge/IJAIN_2025-purple)](https://doi.org/10.26555/ijain.v11i2.1592)
 
 <details>
-<summary>TS-EMixup BibTeX</summary>
+<summary></summary>
 
 ```bibtex
 @article{Nguyen_2025,
