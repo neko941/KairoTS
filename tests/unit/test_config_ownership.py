@@ -40,7 +40,6 @@ _SHARED_HOMES = {
     "width": {"kairots.models.base.FeatureWidth.Config"},
     "layers": {"kairots.models.base.ResidualStack.Config"},
     "hidden": {"kairots.models.base.HiddenWidth.Config"},
-    "member": {"kairots.data.kinds.base.SingleMember.Config"},
     "raw_path": {"kairots.data.kinds.base.Source.Config"},
     "seasonality": {"kairots.data.kinds.base.Source.Config"},
     "inverse": {"kairots.evaluation.Frozen.Frozen.Config"},
@@ -90,10 +89,6 @@ _REVIEWED_HOMES = {
         "kairots.data.sources.M3.M3.Config": "M3 frequency",
         "kairots.data.sources.M4.M4.Config": "M4 frequency",
         "kairots.data.sources.PeMS.PeMS.Config": "traffic district",
-        "kairots.data.sources.combined.RowConcat.RowConcat.Config": "member source variant",
-        "kairots.data.sources.combined.ColumnConcat.ColumnConcat.Config": (
-            "member source variant"
-        ),
         "kairots.data.sources.SMD.SMD.Config": "SMD group or all-series view",
         "kairots.data.sources.UEA.UEA.Config": "UEA archive problem",
     },
@@ -210,6 +205,9 @@ _REVIEWED_HOMES = {
         "kairots.environments.Battery.Battery.Config": "physical battery energy",
     },
     "input_channels": {
+        "kairots.data.combined.ColumnConcat.ColumnConcat.Config": (
+            "joined names, unknown before reading"
+        ),
         "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.data.kinds.base.Source.Config": "source channel names/order",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
@@ -403,14 +401,6 @@ _REVIEWED_HOMES = {
     "kernel": {
         "kairots.models.LightweightTCN.LightweightTCN.Config": "convolution width",
         "kairots.models.STASNN.STASNN.Config": "backbone convolution width",
-    },
-    "channels": {
-        "kairots.data.sources.combined.RowConcat.RowConcat.Config": (
-            "member channels to split into series"
-        ),
-        "kairots.data.sources.combined.ColumnConcat.ColumnConcat.Config": (
-            "member channels to keep per client"
-        ),
     },
     "filters": {
         "kairots.models.LightweightTCN.LightweightTCN.Config": "channels per block",

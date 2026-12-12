@@ -37,6 +37,10 @@ class M5WRMSSE(WRMSSE):
 
     @classmethod
     def prepare_context(cls, *, experiment: Any) -> M5Context:
+        if getattr(experiment.data.source, "combine", None) is not None:
+            raise ValueError(
+                "M5WRMSSE scores the M5 series themselves; drop source.combine"
+            )
         source = experiment.data.source
         if source.fold not in {"validation", "evaluation"}:
             raise ValueError("M5WRMSSE requires the M5 source and a valid fold")

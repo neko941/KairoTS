@@ -63,21 +63,52 @@ class Parquet:
         """Build or reuse the prepared data; return the run manifest and records."""
         data = experiment.data
         source_type = get(category="data/sources", name=data.source.name)
-        if data.source.download:
-            source_type.download(config=data.source)
-        raw_files = [Path(path) for path in source_type.raw_files(config=data.source)]
+        types = {
+            config.name: get(category="data/sources", name=config.name)
+            for config in data.sources
+        }
+        for config in data.sources:
+            if config.download:
+                types[config.name].download(config=config)
+        raw_files = [
+            Path(path)
+            for config in data.sources
+            for path in types[config.name].raw_files(config=config)
+        ]
         partition_type = get(category="data/partitions", name=data.partition.name)
         # batch_size, download and seasonality live on the source config but do not
         # change the data.
-        source_config = {
-            key: value
-            for key, value in asdict(data.source).items()
-            if key not in {"batch_size", "download", "seasonality"}
-        }
+        source_configs = [
+            {
+                key: value
+                for key, value in asdict(config).items()
+                if key not in {"batch_size", "combine", "download", "seasonality"}
+            }
+            for config in data.sources
+        ]
+        combined = (
+            {}
+            if data.source.combine is None
+            else {
+                "combine": {
+                    key: value
+                    for key, value in asdict(data.source.combine).items()
+                    if key != "join_with"
+                },
+                "sources": source_configs[1:],
+                "combine_code": code(
+                    types=(
+                        get(category="data/combined", name=data.source.combine.name),
+                        *types.values(),
+                    )
+                ),
+            }
+        )
         data_key = _key(
             payload={
                 "format": FORMAT_VERSION,
-                "source": source_config,
+                "source": source_configs[0],
+                **combined,
                 "partition": asdict(data.partition),
                 "code": code(types=(source_type, partition_type, Parquet)),
                 "raw": [
@@ -204,8 +235,7 @@ class Parquet:
         *, experiment: Any, raw_files: list[Path], data_dir: Path
     ) -> None:
         data = experiment.data
-        source_type = get(category="data/sources", name=data.source.name)
-        source = source_type.load(config=data.source)
+        source = data.load()
         partition_type = get(category="data/partitions", name=data.partition.name)
         clients = partition_type(config=data.partition).clients(source=source)
         build = data_dir.with_name(f".{data_dir.name}-{uuid.uuid4().hex[:8]}")
@@ -218,8 +248,7 @@ class Parquet:
                 frame = frame.gather_every(data.source.every)
             # Raw values stay float64, as the reference pipelines read them (pandas, scikit-learn).
             columns = [
-                pl.col(channel).cast(pl.Float64)
-                for channel in data.source.input_channels
+                pl.col(channel).cast(pl.Float64) for channel in data.input_channels
             ]
             if "sample" in frame.columns:
                 frame = frame.sort("sample", "step")
@@ -236,7 +265,7 @@ class Parquet:
             "raw_files": [
                 {"path": str(path), "sha256": _sha256(path=path)} for path in raw_files
             ],
-            "channel_order": list(data.source.input_channels),
+            "channel_order": list(data.input_channels),
             **{
                 key: value
                 for key, value in source.manifest_fields.items()

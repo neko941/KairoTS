@@ -4,20 +4,22 @@
   },
   "data": {
     "source": {
-      "name": "RowConcat",
-      "member": "ETDataset",
+      "name": "ETDataset",
       "variant": "ETTh1",
       "raw_path": "datasets/ETDataset/raw",
-      "channels": [
-        "HUFL",
-        "HULL",
-        "MUFL",
-        "MULL",
-        "LUFL",
-        "LULL",
-        "OT"
-      ],
-      "batch_size": 64
+      "batch_size": 64,
+      "combine": {
+        "name": "RowConcat",
+        "channels": [
+          "HUFL",
+          "HULL",
+          "MUFL",
+          "MULL",
+          "LUFL",
+          "LULL",
+          "OT"
+        ]
+      }
     },
     "partition": {
       "name": "PerFile"

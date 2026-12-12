@@ -11,13 +11,15 @@
   },
   "data": {
     "source": {
-      "name": "NodeConcat",
-      "member": "PeMS",
+      "name": "PeMS",
       "variant": "PEMS03",
-      "channels": [
-        "flow"
-      ],
-      "raw_path": "datasets/PeMS/raw"
+      "raw_path": "datasets/PeMS/raw",
+      "combine": {
+        "name": "NodeConcat",
+        "channels": [
+          "flow"
+        ]
+      }
     },
     "partition": {
       "name": "PerFile"

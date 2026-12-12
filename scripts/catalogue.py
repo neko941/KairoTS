@@ -271,13 +271,6 @@ def build() -> dict[str, Any]:
     link_table: dict[str, dict[str, str]] = {}
     for kind, initial, category in KINDS:
         listed = names(category=category)
-        # Composite sources combine the others, so they come last.
-        listed = sorted(
-            listed,
-            key=lambda name: (
-                info(category=category, name=name).get("GROUP") == "Composition"
-            ),
-        )
         for index, name in enumerate(listed, start=1):
             tree, node = parsed(category=category, name=name)
             docstring = ast.get_docstring(tree) or ""

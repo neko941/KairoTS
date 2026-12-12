@@ -39,6 +39,10 @@ class M4OWA:
 
     @classmethod
     def prepare_context(cls, *, experiment: Any) -> M4Context:
+        if getattr(experiment.data.source, "combine", None) is not None:
+            raise ValueError(
+                "M4OWA scores the M4 series themselves; drop source.combine"
+            )
         source = experiment.data.source
         # The M4 source names its frequency in `variant` (M4 + Hourly).
         baseline = _BASELINES.get(f"{source.name}{getattr(source, 'variant', '')}")

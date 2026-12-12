@@ -965,28 +965,28 @@ The source keeps the first of the two rows.
 The 1 h 40 min gap on 2020-05-29 stays a gap, so windows across it are skipped (TSLib joins them).
 The -9999 wind error codes are kept, as in TSLib, so results stay comparable.
 
-## RowConcat and ColumnConcat are composite sources, not a composition package
+## Combining datasets is a setting, not a dataset
 
-The design sketch places concatenation under `data/composition/`.
-Sources already compose (`Composite`, `ETDatasetHour`).
-The store, cache key and schema resolve one `data.source`.
-Both are sources that wrap one member source.
+`RowConcat`, `ColumnConcat`, `NodeConcat` and `FeatureJoin` hold no data of their own.
+They were sources that wrapped a `member` source until v0.7.1.
+They are now the `combine` setting of `data.source`, so `data.source.name` is always the dataset that is read.
+A config written as `"source": {"name": "RowConcat", "member": "Electricity"}` becomes `"source": {"name": "Electricity", "combine": "RowConcat"}`.
+Everything after loading reads `data.input_channels`, the names after combining.
+A strategy's `SOURCES` is checked against the combination when one is set, because combining changes the structure of the clients.
 `RowConcat` turns each channel into a univariate series and client.
-For an Electricity-style set, this means one household per client.
+For an Electricity-style set, this means one household per client, each with its own cuts and train-fitted scaler.
+`Centralized` trains one univariate model on all of them stacked by rows.
 `ColumnConcat` turns each client into channels of one multivariate client.
 It inner-joins on date with no fill.
 Because model width comes from the config, `ColumnConcat` needs its channel names listed in `input_channels`.
-The multivariate file is the original source.
-`RowConcat` gives a per-household univariate split with one client each.
 
 ## FeatureJoin joins on exact timestamps only
 
-The design sketch places `FeatureJoin` under `data/composition/` with declared entity keys and availability rules.
-It is a composite source like `ColumnConcat`.
+`FeatureJoin` joins `data.source` with the datasets in `join_with`.
 Its only key is `date`.
-Each member must have one client.
-Its declared channels become `<member>/<channel>`.
-Members are inner-joined on exact date matches.
+Each dataset must have one client.
+Its `input_channels` become `<dataset>/<channel>`.
+Datasets are inner-joined on exact date matches.
 Unmatched dates are dropped, and a duplicate date raises an error.
 No nearest-time or as-of matching is done.
 A row never reads an observation from a later timestamp.

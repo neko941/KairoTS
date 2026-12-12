@@ -4,10 +4,10 @@
   },
   "data": {
     "source": {
-      "name": "ColumnConcat",
-      "member": "TinyWeather5K",
+      "name": "TinyWeather5K",
       "raw_path": "datasets/Weather5K/raw",
-      "batch_size": 32
+      "batch_size": 32,
+      "combine": "ColumnConcat"
     },
     "partition": {
       "name": "PerFile"

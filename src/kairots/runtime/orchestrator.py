@@ -345,7 +345,7 @@ def _execute(
     }[permission]
     manifest: dict[str, Any] = {
         "raw_files": [],
-        "channel_order": list(experiment.data.source.input_channels),
+        "channel_order": list(experiment.data.input_channels),
         "clients": [],
         "exclusions": [],
         "data_permissions": {
@@ -471,6 +471,7 @@ def _execute(
             next(iter(families))
             if not experiment.groups
             and len(families) == 1
+            and experiment.data.source.combine is None
             and (not issubclass(source_type, Composite) or members)
             else None
         )

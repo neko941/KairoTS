@@ -4,16 +4,18 @@
   },
   "data": {
     "source": {
-      "name": "RowConcat",
-      "member": "JenaWeather",
+      "name": "JenaWeather",
       "raw_path": "datasets/JenaWeather/raw",
-      "channels": [
-        "p",
-        "T",
-        "rh",
-        "wv"
-      ],
-      "batch_size": 32
+      "batch_size": 32,
+      "combine": {
+        "name": "RowConcat",
+        "channels": [
+          "p",
+          "T",
+          "rh",
+          "wv"
+        ]
+      }
     },
     "partition": {
       "name": "PerFile"

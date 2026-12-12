@@ -4,24 +4,25 @@
   },
   "data": {
     "source": {
-      "name": "FeatureJoin",
-      "members": [
-        "ETDataset",
-        "Electricity"
-      ],
-      "member_variants": [
-        "ETTh1",
-        null
-      ],
-      "raw_paths": [
-        "datasets/ETDataset/raw",
-        "datasets/Electricity/raw"
-      ],
+      "name": "ETDataset",
+      "variant": "ETTh1",
+      "raw_path": "datasets/ETDataset/raw",
       "input_channels": [
-        "ETDataset/OT",
-        "Electricity/OT"
+        "OT"
       ],
-      "batch_size": 32
+      "batch_size": 32,
+      "combine": {
+        "name": "FeatureJoin",
+        "join_with": [
+          {
+            "name": "Electricity",
+            "raw_path": "datasets/Electricity/raw",
+            "input_channels": [
+              "OT"
+            ]
+          }
+        ]
+      }
     },
     "partition": {
       "name": "PerFile"

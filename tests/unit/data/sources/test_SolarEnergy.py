@@ -8,7 +8,7 @@ def test_solar_energy_dates_headerless_plants_every_ten_minutes(
 ) -> None:
     import gzip
 
-    from kairots.data.sources.combined.RowConcat import RowConcat
+    from kairots.config.schema import Experiment
     from kairots.data.sources.SolarEnergy import PLANTS, SolarEnergy
 
     rows = [
@@ -24,7 +24,15 @@ def test_solar_energy_dates_headerless_plants_every_ten_minutes(
     assert name == "solar_AL" and frame.columns[1:] == [str(p) for p in range(PLANTS)]
     assert [d.minute for d in frame["date"]] == [0, 10, 20]
     assert frame["136"].to_list() == [136.0, 1136.0, 2136.0]
-    source = RowConcat.load(
-        config=RowConcat.Config(member="SolarEnergy", raw_path=str(workspace_tmp_path))
+    experiment = Experiment.from_dict(
+        values={
+            "data": {
+                "source": {
+                    "name": "SolarEnergy",
+                    "raw_path": str(workspace_tmp_path),
+                    "combine": "RowConcat",
+                }
+            }
+        }
     )
-    assert len(source.clients) == PLANTS
+    assert len(experiment.data.load().clients) == PLANTS

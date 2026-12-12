@@ -83,8 +83,9 @@ Each category links to its page in the [documentation](https://neko941.github.io
 |---|---|---|
 | [`adaptation`](https://neko941.github.io/KairoTS/reference/components/adaptation/index.html) | 1 |  |
 | [`augmentations`](https://neko941.github.io/KairoTS/reference/components/augmentations/index.html) | 14 |  |
+| [`data/combined`](https://neko941.github.io/KairoTS/reference/components/data/combined/index.html) | 4 |  |
 | [`data/partitions`](https://neko941.github.io/KairoTS/reference/components/data/partitions/index.html) | 8 |  |
-| [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 32 | Weather and air, Anomaly benchmarks, Competitions, Composition, Energy, Health, Finance, Traffic, Classification archives |
+| [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 28 | Weather and air, Anomaly benchmarks, Competitions, Energy, Health, Finance, Traffic, Classification archives |
 | [`data/splits`](https://neko941.github.io/KairoTS/reference/components/data/splits/index.html) | 8 |  |
 | [`data/stores`](https://neko941.github.io/KairoTS/reference/components/data/stores/index.html) | 1 |  |
 | [`data/views`](https://neko941.github.io/KairoTS/reference/components/data/views/index.html) | 3 |  |

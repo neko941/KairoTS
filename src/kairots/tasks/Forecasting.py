@@ -30,7 +30,7 @@ class Forecasting:
         # Channels to forecast; empty forecasts every input channel. The other input
         # channels are past-observed covariates (their history only).
         target_channels: tuple[str, ...] = ()
-        # Source channel order, filled from `data.source.input_channels`.
+        # Source channel order, filled from `data.input_channels`.
         input_channels: tuple[str, ...] = ()
 
     def __init__(self, *, config: Config) -> None:
