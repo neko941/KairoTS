@@ -261,15 +261,18 @@ def build() -> dict[str, Any]:
             fields = {key: value for key, value in pairs if key != "Code"}
             codes = [value for key, value in pairs if key == "Code" and value != "none"]
             constants = info(category=category, name=name)
-            group = constants.get("GROUP", "")
-            if kind == "Model":
-                # A model lists every family it combines; most have one.
-                group = [g for g in group_names(constants=constants) if g]
+            group: str = str(constants.get("GROUP", ""))
+            # A model lists every family it combines; most have one.
+            family: str | list[str] = (
+                [g for g in group_names(constants=constants) if g]
+                if kind == "Model"
+                else group
+            )
             row: dict[str, Any] = {
                 "kind": kind,
                 "name": name,
                 "year": None,
-                "family": group,
+                "family": family,
                 "tasks": list(constants.get("TASKS", ())),
                 "cov": [],
                 "nan": None,
