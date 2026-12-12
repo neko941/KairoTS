@@ -1,5 +1,62 @@
 # Design notes
 
+## FeDPM source notes
+
+`FeDPM` (model and strategy) follows arXiv:2604.04475v1; `LiweiDengDavid/FeDPM` at `9397431` fills what the paper leaves open.
+`reference: "paper"` is the default on both components; `reference: "code"` is the official variant where the two differ.
+
+- The paper's objective is SmoothL1 on the de-normalized forecast plus the VQ terms (Sec. 3.4); the official client adds a SmoothL1 on the normalized output.
+  The official MuStd network (`mustd`) and its mean and deviation terms exist only in the code, so they need `reference: "code"`.
+- The paper's completion score subtracts the largest cosine to another domain's unclustered prototype (Eq. 4).
+  The official server subtracts the mean cosine to every prototype of the other domains.
+- The paper sends each domain its own memory for the next round (Algorithm 1); the official server sends every domain the first domain's personalized memory.
+- The paper's Local Memory ablation keeps each memory local across rounds; the official client reloads the never-aggregated initial memory every round.
+- SmoothL1's threshold 0.1, the sample weights of `fedavg`, the zero score of an unused memory and the noise parameterization come from the official code.
+- The configs take the paper's batch sizes (Appendix dataset table: 32, 64, 24 and 64), not the official `get_params` sizes (128 and 32 for Electricity).
+- The paper selects the round with the lowest average validation loss over clients.
+  The configs set `evaluation.selection_average: "client"` for it; the KairoTS default, `"pooled"`, weighs domains by their scored values.
+- The official checkpoint rule saves a round when either the validation MSE or MAE improves.
+  KairoTS keeps the round with the lowest validation loss, as the paper states.
+- Algorithm 1 initializes one memory per domain randomly without saying whether the draws are independent.
+  Every domain starts from the same initial memory, as in the official server.
+- The few-shot runs keep the first share of each domain's training windows (official `Client.py`).
+  The scaler is fitted on the whole training period, as the official data extraction does.
+  The official few-shot loader also keeps the last partial batch.
+  The official scripts leave Exchange out at horizons 336 and 720 (5%) and 720 (10%), so those horizons have their own configs.
+- The official decoder type is read from a key the backbone file never sets, so its runs always use the Transformer decoder.
+  The other decoders are kept as options.
+- `Table2-FeDPM-OfficialCode` runs the official variant: `reference: "code"` on both components, MuStd, and the `get_params` batch sizes.
+  It still selects rounds on the validation loss.
+
+## XLinear source notes
+
+`XLinear` follows the AAAI 2026 paper; `Zaiwen/XLinear` at `8398e65` fills what the paper leaves open.
+The ablations are their own models: `XLinearES` (endogenous sequence only) and `XLinearGT` (global tokens only).
+
+- KairoTS puts the targets first and the official loaders put the target last, so the model moves the targets last before its backbone.
+- The paper's equations allow several endogenous variables next to exogenous ones; the official code only has one, so that case has no reference.
+- Both modes follow the target and channel counts: forecasting every channel is the paper's multivariate forecasting.
+- With exogenous inputs the official `XLinear_GT.py` treats every channel as endogenous and scores the last one.
+  The paper's GT keeps XLinear's backbone, which is the default; `reference: "code"` is the official variant.
+- `activation` is the arXiv supplement's ablation, which has no official code.
+- The rate schedule is the paper's formula, `Exponential` with `factor` 0.9 and `hold` 3.
+- The official training loop also builds a `OneCycleLR` it never steps.
+  It leaves Adam's first beta at 0.95, which the paper does not state, so the configs set `betas` [0.95, 0.999].
+  It also runs the first epoch at 1/25 of the rate, which contradicts the paper's formula, so the configs do not.
+- The official loaders drop the last short test batch and average validation loss over batches; KairoTS scores every window (see ETT benchmark borders).
+
+The configs in `configs/reproduce/XLinear/` take their settings from the official scripts.
+`Table9-*` is the activation ablation of arXiv:2601.09237v1, and `Fig7-Weather` leaves out look-back 96, which is `Table4-Weather`.
+Table 3 uses the `CropYield` and `DissolvedOxygen` sources the official repository ships.
+The GTD part of Table 7 has no config because KairoTS has no GTD source.
+Table 5 has none either: `PeMS` has one row per sensor and step, while the official runs read every sensor as a channel.
+
+## GPU kernels
+
+`src/kairots/kernels` provides optional Triton GPU kernels for `RWKVTS` (`wkv5`) and `CGMambaNet` (`mamba2`) with zero required GPU build dependencies.
+When `nvcc`, `ninja`, and a C++ compiler exist, `wkv5` also supports the verbatim upstream `bfloat16` CUDA JIT kernel (`backend="cuda"`).
+Both operators fall back to exact pure-PyTorch references on CPU, when GPU backends are absent, or while a dispatch mode such as `FlopCounterMode` is active.
+
 ## SegRNN
 
 `SegRNN` defaults to the official `gru` cell, parallel `pmf` decoding, `channel_embedding=True`, and `revin=False`, while supporting `rmf` and `revin=True`.
@@ -721,6 +778,11 @@ With `span` "round", the schedule restarts at every client update.
 It steps after each optimizer step across that update's epochs and batches.
 No scheduler state is kept.
 A strategy's extra optimizers, such as Ditto's and FML's personal optimizers, are not scheduled within the round.
+
+Set `strategy.reset_optimizer_each_round` to `true` to start each federated client update with fresh state for the main optimizer.
+This includes Adam's moments and step counters.
+The worker still restores parameter groups and follows the configured scheduler span.
+The option defaults to `false`; strategy-managed auxiliary optimizers follow their own rules.
 
 ## Initialization policies run once, on the server model
 
@@ -1737,3 +1799,15 @@ The scaler fits the whole train period, and every client is tested on the full t
 `source.every` keeps every n-th step, for the coarse (`syn`) nodes of Table 4.
 The official code tests after the last epoch, so the reproduce configs set `evaluation.interval` to the round count.
 The official repository has no federated driver; the federated configs assume 10 rounds and no learning-rate decay.
+
+## TimeFFM source notes
+
+TimeFFM (arXiv:2405.14252v4) aligns patches per channel and adapts GPT-2 with text prototypes.
+The paper links no code; the unofficial `yuppielqx/Time-FFM` repository was used only to cross-check the prompt attention.
+Its global modules sit under `shared.` (alignment, prototype projection, prompt attention), and the `TimeFFM` strategy sends only those.
+The GPT-2 backbone is frozen and excluded from the state dict, so it is never sent or averaged.
+It is reloaded per process, and loading tolerates its absent keys because PyTorch still descends into the frozen submodule.
+Each node keeps its own prediction head (`head.`), drawn from `runtime.seed + client_id`.
+The paper's orientation has the prototypes query the patches, while the unofficial code swaps the roles; KairoTS follows the paper.
+The reproduce configs use one client per dataset because KairoTS sources do not yet concatenate the eight domains into one federation.
+The paper's cross-domain oversampling ratios and its cumulative-batch schedule are not implemented.

@@ -48,6 +48,31 @@ _SHARED_HOMES = {
 
 # Only derived model fields have a category-wide exception. Other owners are exact.
 _REVIEWED_HOMES = {
+    "encoder_heads": {
+        "kairots.models.FeDPM.FeDPM.Config": "patch encoder attention heads",
+        "kairots.models.Informer.Informer.Config": "encoder attention heads",
+    },
+    "decoder_heads": {
+        "kairots.models.FeDPM.FeDPM.Config": "memory decoder attention heads",
+        "kairots.models.Informer.Informer.Config": "decoder attention heads",
+    },
+    "head_dropout": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "dropout before the forecast head",
+        "kairots.models.PatchTST.PatchTST.Config": "dropout before the forecast head",
+        "kairots.models.TimeFFM.TimeFFM.Config": "dropout before the forecast head",
+    },
+    "embedding_dropout": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "dropout on the patch embeddings",
+        "kairots.models.TimeFFM.TimeFFM.Config": "dropout on the aligned patch tokens",
+    },
+    "attention_dropout": {
+        "kairots.models.PatchTST.PatchTST.Config": "dropout on the patch attention weights",
+        "kairots.models.TimeFFM.TimeFFM.Config": "dropout on the prompt attention weights",
+    },
+    "temporal_hidden": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "time-wise gating hidden width",
+        "kairots.models.TiDE.TiDE.Config": "temporal decoder hidden width",
+    },
     "factor": {
         "kairots.schedulers.Exponential.Exponential.Config": "rate multiplier after every update",
         "kairots.schedulers.MultiStep.MultiStep.Config": "rate multiplier at each milestone",
@@ -61,10 +86,14 @@ _REVIEWED_HOMES = {
         "kairots.data.sources.ETDataset.ETDataset.Config": (
             "ETT frequency or hourly composite"
         ),
+        "kairots.data.sources.DissolvedOxygen.DissolvedOxygen.Config": "river station",
         "kairots.data.sources.M3.M3.Config": "M3 frequency",
         "kairots.data.sources.M4.M4.Config": "M4 frequency",
         "kairots.data.sources.PeMS.PeMS.Config": "traffic district",
         "kairots.data.sources.combined.RowConcat.RowConcat.Config": "member source variant",
+        "kairots.data.sources.combined.ColumnConcat.ColumnConcat.Config": (
+            "member source variant"
+        ),
         "kairots.data.sources.SMD.SMD.Config": "SMD group or all-series view",
         "kairots.data.sources.UEA.UEA.Config": "UEA archive problem",
     },
@@ -81,6 +110,7 @@ _REVIEWED_HOMES = {
         ),
     },
     "activation": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "gating-module weight activation",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "encoder feedforward activation"
         ),
@@ -99,8 +129,10 @@ _REVIEWED_HOMES = {
         "kairots.models.PatchTST.PatchTST.Config": "patch attention heads",
         "kairots.models.Transformer.Transformer.Config": "encoder and decoder attention heads",
         "kairots.models.Autoformer.Autoformer.Config": "Auto-Correlation heads",
+        "kairots.models.TimeFFM.TimeFFM.Config": "prompt attention heads",
     },
     "decoder_layers": {
+        "kairots.models.FeDPM.FeDPM.Config": "memory decoder layers",
         "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone decoder layers",
         "kairots.models.PiXTime.PiXTime.Config": "Target Decoder layers",
         "kairots.models.TiDE.TiDE.Config": "dense decoder layers",
@@ -108,18 +140,24 @@ _REVIEWED_HOMES = {
         "kairots.models.Autoformer.Autoformer.Config": "decomposition decoder layers",
     },
     "use_normalization": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "per-window input normalization",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "per-window input normalization"
         ),
         "kairots.models.PiXTime.PiXTime.Config": "per-window input normalization",
         "kairots.models.TimeMixer.TimeMixer.Config": "per-scale input normalization",
+        "kairots.models.TimeFFM.TimeFFM.Config": "per-window input normalization",
     },
     "gamma": {
+        "kairots.strategies.FeDPM.FeDPM.Config": "largest share of memory slots filled by clusters",
         "kairots.evaluation.ACI.ACI.Config": "step size for adaptive miscoverage",
         "kairots.strategies.FedRidge.FedRidge.Config": "ridge penalty",
         "kairots.strategies.HASFL.HASFL.Config": "allocation step above the base rate",
     },
     "reference": {
+        "kairots.models.FeDPM.FeDPM.Config": "paper or official training loss",
+        "kairots.strategies.FeDPM.FeDPM.Config": "paper or official server rules",
+        "kairots.models.XLinearGT.XLinearGT.Config": "paper or official-code behavior",
         "kairots.strategies.HASFL.HASFL.Config": "paper or official-code behavior",
         "kairots.models.TimeKAN.TimeKAN.Config": ("paper or official-code behavior"),
         "kairots.models.SearchCast.SearchCast.Config": "paper or official-code behavior",
@@ -161,6 +199,8 @@ _REVIEWED_HOMES = {
         "kairots.models.STASNN.STASNN.Config": "spike surrogate gradient slope",
     },
     "beta": {
+        "kairots.metrics.SmoothL1.SmoothL1.Config": "error at which the loss turns linear",
+        "kairots.models.FeDPM.FeDPM.Config": "Smooth L1 threshold of the training loss",
         "kairots.strategies.FLwF2.FLwF2.Config": "previous-client teacher weight",
         "kairots.strategies.FML.FML.Config": "shared mutual-learning weight",
         "kairots.strategies.HASFL.HASFL.Config": "heterogeneity moving-average decay",
@@ -170,6 +210,7 @@ _REVIEWED_HOMES = {
         "kairots.environments.Battery.Battery.Config": "physical battery energy",
     },
     "input_channels": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.data.kinds.base.Source.Config": "source channel names/order",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
@@ -188,6 +229,7 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "model width filled and checked from data/task",
     },
     "input_length": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
         ),
@@ -203,6 +245,7 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "model history dimension derived from data/task",
     },
     "output_length": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
         ),
@@ -234,6 +277,7 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "conditioning pattern derived and checked from task",
     },
     "head": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
         ),
@@ -245,6 +289,7 @@ _REVIEWED_HOMES = {
     },
     "reconstruct": {"kairots.models.*": "derived from task RECONSTRUCTS"},
     "output_channels": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "shared model backbone settings"
         ),
@@ -279,6 +324,7 @@ _REVIEWED_HOMES = {
         "kairots.models.PiXTime.PiXTime.Config": "time-series patch length",
         "kairots.models.PatchTST.PatchTST.Config": "time-series patch length",
         "kairots.models.RWKVTS.RWKVTS.Config": "time-series patch length",
+        "kairots.models.TimeFFM.TimeFFM.Config": "time-series patch length",
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "masked patch length",
     },
     "stride": {
@@ -287,11 +333,23 @@ _REVIEWED_HOMES = {
         ),
         "kairots.models.PatchTST.PatchTST.Config": "steps between patch starts",
         "kairots.models.RWKVTS.RWKVTS.Config": "steps between patch starts",
+        "kairots.models.TimeFFM.TimeFFM.Config": "steps between patch starts",
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "steps between masked patch starts",
     },
     "frozen": {
         "kairots.strategies.Centralized.Centralized.Config": "parameter patterns kept fixed (linear probing)",
         "kairots.strategies.Transfer.Transfer.Config": "parameter patterns kept fixed on the target",
+    },
+    "communicate": {
+        "kairots.strategies.PiXTime.PiXTime.Config": "share the model across nodes",
+        "kairots.strategies.TimeFFM.TimeFFM.Config": "share the encoder across nodes",
+    },
+    "personalized_head": {
+        "kairots.strategies.TimeFFM.TimeFFM.Config": "keep the forecast head local",
+    },
+    "weighted": {
+        "kairots.strategies.PiXTime.PiXTime.Config": "average by training windows",
+        "kairots.strategies.TimeFFM.TimeFFM.Config": "average by training windows",
     },
     "mask_ratio": {
         "kairots.tasks.Imputation.Imputation.Config": "share of observed values hidden",
@@ -303,6 +361,7 @@ _REVIEWED_HOMES = {
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "instance normalization of the pre-training window",
     },
     "d_model": {
+        "kairots.layers.GatedTokens.GatedTokens.Config": "variate embedding width, no d_ff",
         "kairots.models.base.EmbeddingDimensions.Config": "public embedding dimension",
         "kairots.models.TimeKAN.TimeKAN.Config": (
             "TimeKAN embedding dimension D, no d_ff"
@@ -310,6 +369,7 @@ _REVIEWED_HOMES = {
         "kairots.models.LatentTSF.LatentTSF.Config": "latent width",
         "kairots.models.SegRNN.SegRNN.Config": "segment embedding and recurrent hidden width",
         "kairots.models.RWKVTS.RWKVTS.Config": "RWKV block embedding width",
+        "kairots.models.TimeFFM.TimeFFM.Config": "aligned patch and backbone width",
     },
     "d_ff": {
         "kairots.models.LatentTSF.LatentTSF.Config": "AutoEncoder hidden width",
@@ -317,9 +377,15 @@ _REVIEWED_HOMES = {
             "public intermediate dimension"
         ),
     },
+    "backbone": {
+        "kairots.models.LatentTSF.LatentTSF.Config": "registered forecasting backbone",
+        "kairots.models.TimeFFM.TimeFFM.Config": "pretrained language-model checkpoint",
+    },
     "encoder_layers": {
+        "kairots.models.FeDPM.FeDPM.Config": "patch encoder layers",
         "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone encoder layers",
         "kairots.models.base.EncoderDepth.Config": "public encoder block count",
+        "kairots.models.TimeFFM.TimeFFM.Config": "frozen GPT-2 prefix depth",
     },
     "k": {
         "kairots.models.TimesNet.TimesNet.Config": "public frequency count",
@@ -337,6 +403,14 @@ _REVIEWED_HOMES = {
     "kernel": {
         "kairots.models.LightweightTCN.LightweightTCN.Config": "convolution width",
         "kairots.models.STASNN.STASNN.Config": "backbone convolution width",
+    },
+    "channels": {
+        "kairots.data.sources.combined.RowConcat.RowConcat.Config": (
+            "member channels to split into series"
+        ),
+        "kairots.data.sources.combined.ColumnConcat.ColumnConcat.Config": (
+            "member channels to keep per client"
+        ),
     },
     "filters": {
         "kairots.models.LightweightTCN.LightweightTCN.Config": "channels per block",

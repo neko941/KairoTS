@@ -50,14 +50,18 @@ def test_metrics_and_losses_declare_where_they_apply() -> None:
         if "metric" in constants["ROLES"]:
             assert constants.get("DIRECTION") in {"min", "max"}, name
     assert names(category="metrics", task="Forecasting") == (
+        "KGE",
         "M4OWA",
         "M5WRMSSE",
         "MAE",
+        "MAPE",
         "MASE",
         "MSE",
+        "NSE",
         "PredictionAlignment",
         "R2",
         "SMAPE",
+        "SmoothL1",
     )
     assert names(category="metrics", task="Classification") == (
         "AUROC",

@@ -13,6 +13,41 @@ from kairots.runtime.executors.Serial import Serial
 from kairots.runtime.orchestrator import run
 
 
+@pytest.mark.parametrize("reset", [False, True])
+def test_client_optimizer_state_between_rounds(
+    workspace_tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reset: bool
+) -> None:
+    raw = workspace_tmp_path / "raw"
+    write_ett_sources(path=raw)
+    values = ett_experiment(
+        raw_path=raw,
+        runs_dir=workspace_tmp_path / "runs",
+        strategy="FedAvg",
+        iterations=2,
+        optimizer="Adam",
+    ).to_dict()
+    values["strategy"]["reset_optimizer_each_round"] = reset
+    steps: dict[int, list[int]] = {}
+    execute = Serial.execute
+
+    def record(
+        self: Serial, *, jobs: list[Job], broadcast: dict[str, Tensor]
+    ) -> list[Result]:  # positional: self.
+        results = execute(self, jobs=jobs, broadcast=broadcast)
+        for result in results:
+            if result.operation_id[2] == "fit":
+                state = next(iter(result.state.optimizer_state["state"].values()))
+                steps.setdefault(result.operation_id[1], []).append(int(state["step"]))
+        return results
+
+    monkeypatch.setattr(Serial, "execute", record)
+    run(experiment=Experiment.from_dict(values=values))
+    assert steps
+    for first, second in steps.values():
+        assert first > 0
+        assert second == first * (1 if reset else 2)
+
+
 def _online_replay(
     *, raw: Path, runs_dir: Path, strategy: str, resume: str = ""
 ) -> Experiment:
@@ -79,7 +114,11 @@ def test_resumed_online_replay_run_matches_an_uninterrupted_one(
     (run_dir,) = (workspace_tmp_path / "cut").glob("*/*")
     assert (run_dir / "checkpoints" / "resume.pt").is_file()
     # Another config, or data prepared differently, is refused before any write.
-    original = (run_dir / "config.json").read_text(encoding="utf-8")
+    config_path = run_dir / "config.json"
+    old_config = json.loads(config_path.read_text(encoding="utf-8"))
+    old_config["resolved"]["strategy"].pop("reset_optimizer_each_round")
+    original = json.dumps(old_config)
+    config_path.write_text(original, encoding="utf-8")
     changed = _online_replay(
         raw=raw, runs_dir=workspace_tmp_path / "cut", strategy=strategy
     ).to_dict()

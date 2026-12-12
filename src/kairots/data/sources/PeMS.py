@@ -44,6 +44,7 @@ THREE = ("flow", "occupancy", "speed")
 @dataclass(frozen=True)
 class Variant:
     start: datetime
+    nodes: int
     channels: tuple[str, ...]
     # sha256 per file suffix.
     files: dict[str, str]
@@ -55,6 +56,7 @@ class PeMS(SpatioTemporal):
     TASKS = ("Forecasting",)
     VARIANTS: ClassVar[dict[str, Variant]] = {
         "PEMS03": Variant(
+            nodes=358,
             start=datetime(2018, 9, 1),
             channels=FLOW,
             files={
@@ -64,6 +66,7 @@ class PeMS(SpatioTemporal):
             },
         ),
         "PEMS04": Variant(
+            nodes=307,
             start=datetime(2018, 1, 1),
             channels=THREE,
             files={
@@ -72,6 +75,7 @@ class PeMS(SpatioTemporal):
             },
         ),
         "PEMS07": Variant(
+            nodes=883,
             start=datetime(2017, 5, 1),
             channels=FLOW,
             files={
@@ -80,6 +84,7 @@ class PeMS(SpatioTemporal):
             },
         ),
         "PEMS08": Variant(
+            nodes=170,
             start=datetime(2016, 7, 1),
             channels=THREE,
             files={
@@ -120,6 +125,11 @@ class PeMS(SpatioTemporal):
             )
             for suffix, sha256 in cls.VARIANTS[config.variant].files.items()
         )
+
+    @classmethod
+    def node_count(cls, *, config: Config) -> int:
+        """The district's sensor count, known without reading its files."""
+        return cls.VARIANTS[config.variant].nodes
 
     @classmethod
     def load(cls, *, config: Config) -> PeMS:

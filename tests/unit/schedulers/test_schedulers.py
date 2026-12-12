@@ -135,3 +135,29 @@ def test_cosine_warms_up_linearly_then_anneals() -> None:
         rates.append(optimizer.param_groups[0]["lr"])
     # Base 1.0: half, full, then a cosine over the remaining two steps.
     assert rates == [0.5, 1.0, 1.0, 0.5, 0.0]
+
+
+def test_exponential_first_factor_matches_an_unstepped_one_cycle_then_type3() -> None:
+    from torch.optim.lr_scheduler import OneCycleLR
+
+    from kairots.schedulers.Exponential import Exponential
+
+    rate, epochs = 0.001, 8
+    official = torch.optim.Adam([torch.nn.Parameter(torch.zeros(1))], lr=rate)
+    OneCycleLR(official, max_lr=rate, epochs=epochs, steps_per_epoch=10, pct_start=0.3)
+    expected = []
+    for epoch in range(1, epochs + 1):
+        expected.append(official.param_groups[0]["lr"])
+        # XLinear utils/tools.py, lradj "type3", applied after each epoch.
+        new = rate if epoch < 3 else rate * 0.9 ** (epoch - 3)
+        official.param_groups[0]["lr"] = new
+    assert official.param_groups[0]["betas"] == (0.95, 0.999)
+    ours = torch.optim.Adam([torch.nn.Parameter(torch.zeros(1))], lr=rate)
+    scheduler = Exponential(
+        config=Exponential.Config(factor=0.9, hold=3, first_factor=0.04)
+    ).build(optimizer=ours, iterations=epochs)
+    rates = []
+    for _ in range(epochs):
+        rates.append(ours.param_groups[0]["lr"])
+        scheduler.step()
+    assert rates == pytest.approx(expected, rel=1e-12)

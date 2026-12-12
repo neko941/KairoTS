@@ -364,6 +364,56 @@ def test_scaffold_serial_matches_ray(workspace_tmp_path: Path) -> None:
     )
 
 
+def test_heterofl_serial_matches_ray(
+    workspace_tmp_path: Path,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from kairots.config.schema import Experiment
+
+    # HeteroFL sends each client its model rate as a downlink scalar.
+    threads = torch.get_num_threads()
+    request.addfinalizer(lambda: torch.set_num_threads(threads))
+    torch.set_num_threads(1)
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
+    monkeypatch.setenv("MKL_NUM_THREADS", "1")
+    raw = workspace_tmp_path / "raw"
+    write_ett_sources(path=raw)
+    checkpoints = []
+    for executor in ("Serial", "Ray"):
+        values = ett_experiment(
+            raw_path=raw,
+            runs_dir=workspace_tmp_path / executor,
+            executor=executor,
+            iterations=2,
+            save_checkpoints=True,
+        ).to_dict()
+        values["strategy"] = {
+            "name": "HeteroFL",
+            "model_rates": [1.0, 0.5],
+            "assignment": "fix",
+            "iterations": 2,
+        }
+        # Batch norm and dropout: static batch normalization runs a statistics pass
+        # in train mode, which must not depend on the jobs a worker ran before.
+        values["model"] = {
+            "name": "PatchTST",
+            "d_model": 8,
+            "d_ff": 16,
+            "attention_heads": 2,
+            "encoder_layers": 1,
+            "patch_length": 4,
+            "stride": 2,
+        }
+        result = run(experiment=Experiment.from_dict(values=values))
+        checkpoints.append(
+            torch.load(Path(result.run_dir) / "checkpoints/final.pt", weights_only=True)
+        )
+    assert checkpoints[0].keys() == checkpoints[1].keys()
+    for name, value in checkpoints[0].items():
+        assert torch.equal(value, checkpoints[1][name]), name
+
+
 def test_ray_puts_client_metadata_once_and_shares_the_reference(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

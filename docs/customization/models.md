@@ -63,9 +63,10 @@ Each file holds one class named after the block.
 Its docstring cites the paper.
 Until a second model needs it, a block stays in its own model's file.
 `layers/PositionalEmbedding.py` serves `TimesNet` and `Informer`.
+`layers/Recurrent.py` serves `RNN`, `LSTM`, and `GRU`.
 `layers/TemporalLinear.py` serves `Linear` and `NLinear`.
 
-`layers/RevIN.py` serves `TiDE`, `TimeKAN` and the inverted-attention backbone.
+`layers/RevIN.py` serves `TiDE`, `TimeKAN`, `PatchTST`, `SegRNN`, `RWKVTS`, and the inverted-attention backbone.
 TiDE uses the TSLib variant with an epsilon-stabilized scale.
 Gradients flow through the scale, and it has no learned affine parameters.
 The shared layer saves the history statistics during normalization and uses them to restore the forecast scale.
@@ -95,6 +96,15 @@ A port renames its source's variables (`seq_len` to `input_length`, `enc_in` to 
 
 Compare a forward pass against the reference implementation's math on a fixed input.
 See the DLinear tests in `tests/unit/models/test_DLinear.py`.
+
+## Optional GPU kernels
+
+Sequence scans that cannot be expressed cleanly via cuBLAS or cuDNN live in `src/kairots/kernels/<op>/`.
+Each directory holds a pure-PyTorch `reference.py` oracle alongside `triton_kernel.py`.
+Optional verbatim upstream `.cu`/`.cpp` sources sit in the same directory and load through `cuda_kernel.py`.
+Runtime dispatch checks `HAS_TRITON`, `has_cuda_toolchain()`, and `dispatch_mode_active()`.
+Kernels fall back automatically to PyTorch on CPU, missing backends, or active dispatch modes such as `FlopCounterMode`.
+Parity tests in `tests/unit/kernels/` compare forward outputs and autograd gradients against `reference.py`.
 
 ## Initialization policies
 

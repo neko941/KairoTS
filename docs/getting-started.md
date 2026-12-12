@@ -6,9 +6,14 @@ KairoTS needs Python 3.14.
 From the repository root:
 
 ```bash
-pip install -e ".[dev,docs]"   # dev: pytest, ruff, pyright; docs: Sphinx
+pip install -e ".[dev,docs]"     # dev: pytest, ruff, pyright; docs: Sphinx
+pip install -e ".[analysis]"     # matplotlib for loss landscapes
+pip install -e ".[triton,cuda]"  # optional GPU Triton and CUDA JIT kernels
+pip install -e ".[eeg,search]"   # optional EEG loaders and SearchCast Optuna search
 ```
 
+`triton` selects `triton` on Linux and `triton-windows` on Windows.
+`cuda` installs `ninja` for compiling verbatim CUDA kernels and still requires `nvcc` and a host C++ compiler.
 Install the PyTorch build that matches your hardware first if the default wheel does not.
 
 ## Data

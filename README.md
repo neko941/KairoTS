@@ -14,6 +14,7 @@ The APIs change without notice.
 ```bash
 pip install -e ".[dev,docs]"
 pip install -e ".[analysis]"     # optional: matplotlib for loss landscapes
+pip install -e ".[triton,cuda]"  # optional: GPU Triton and CUDA JIT kernels
 ```
 
 KairoTS needs Python 3.14.

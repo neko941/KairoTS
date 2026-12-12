@@ -9,6 +9,8 @@ Code: none
 ID: 2773700
 Family: Optimizer
 Tasks: Optimization
+
+`betas` defaults to the paper's (0.9, 0.999); a port sets it when its source trains with others.
 """
 
 from collections.abc import Iterable
@@ -26,6 +28,11 @@ class Adam:
     @dataclass(kw_only=True)
     class Config(OptimizerSettings.Config):
         name: str = "Adam"
+        betas: tuple[float, float] = (0.9, 0.999)
+
+        def __post_init__(self) -> None:
+            if len(self.betas) != 2 or not all(0 <= beta < 1 for beta in self.betas):
+                raise ValueError("Adam betas are two values in [0, 1)")
 
     def __init__(self, *, config: Config) -> None:
         self.config = config
@@ -35,6 +42,7 @@ class Adam:
     ) -> Optimizer:
         options: dict[str, Any] = {
             "lr": learning_rate,
+            "betas": tuple(self.config.betas),
             "weight_decay": self.config.weight_decay,
         }
         if fused and "fused" in TorchAdam.__init__.__code__.co_varnames:

@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+import pytest
 from fixtures.paths import ROOT
 
 from kairots.config.schema import Experiment
@@ -64,3 +65,26 @@ def test_pems03_maps_station_ids_and_keeps_its_one_channel(
     frame = dataset.clients[0][1]
     assert frame.columns == ["date", "node", "flow"]
     assert str(frame["date"][0]) == "2018-09-01 00:00:00"
+
+
+def test_node_concat_makes_every_node_a_flow_channel(
+    workspace_tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from kairots.data.sources.combined.NodeConcat import NodeConcat
+    from kairots.data.sources.PeMS import PeMS
+
+    raw = workspace_tmp_path / "raw" / "PEMS08"
+    raw.mkdir(parents=True)
+    values = np.arange(5 * 3 * 3, dtype=np.float32).reshape(5, 3, 3)
+    np.savez(raw / "PEMS08.npz", data=values)
+    (raw / "PEMS08.csv").write_text("from,to,cost\n0,1,1.0\n", encoding="utf-8")
+    monkeypatch.setattr(PeMS, "node_count", classmethod(lambda cls, *, config: 3))
+    config = NodeConcat.Config(
+        variant="PEMS08", raw_path=str(workspace_tmp_path / "raw")
+    )
+    assert config.input_channels == ("0/flow", "1/flow", "2/flow")
+    ((_, frame),) = NodeConcat.load(config=config).clients
+    # Rows are time steps; column n is node n's flow, as TSLib's `data[:, :, 0]`.
+    assert frame.drop("date").to_numpy().tolist() == values[:, :, 0].tolist()
+    with pytest.raises(ValueError, match="derived from the member"):
+        NodeConcat.Config(variant="PEMS08", input_channels=("0/flow",))

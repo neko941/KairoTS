@@ -1,1 +1,1 @@
-"""Sources built from other sources: `RowConcat`, `ColumnConcat` and `FeatureJoin`."""
+"""Sources built from other sources: `RowConcat`, `ColumnConcat`, `NodeConcat` and `FeatureJoin`."""

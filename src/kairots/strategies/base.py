@@ -60,6 +60,7 @@ class Strategy:
     class Config:
         name: str = ""
         iterations: int = 3
+        reset_optimizer_each_round: bool = False
 
     @dataclass(kw_only=True)
     class Client:

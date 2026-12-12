@@ -62,13 +62,14 @@ class Traditional(Strategy):
         keys = tuple(uplinks[0].tensors)
         if any(tuple(message.tensors) != keys for message in uplinks):
             raise ValueError("client parameter keys differ")
-        return {
-            key: sum(
-                (
-                    message.tensors[key] * (count / total)
-                    for count, message in zip(counts, uplinks, strict=True)
-                ),
-                torch.zeros_like(uplinks[0].tensors[key]),
+        # One fused multiply and add per client over every tensor, not one call per
+        # tensor; same rounding order as summing each weighted tensor from zero.
+        totals: list[Tensor] = []
+        for count, message in zip(counts, uplinks, strict=True):
+            products = torch._foreach_mul(  # pyright: ignore[reportPrivateImportUsage]
+                [message.tensors[key] for key in keys], count / total
             )
-            for key in keys
-        }
+            if not totals:
+                totals = [torch.zeros_like(product) for product in products]
+            torch._foreach_add_(totals, products)  # pyright: ignore[reportPrivateImportUsage]
+        return dict(zip(keys, totals, strict=True))

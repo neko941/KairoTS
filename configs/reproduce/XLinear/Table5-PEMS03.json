@@ -1,0 +1,162 @@
+{
+  "reproduces": {
+    "paper": "AAAI 2026, doi:10.1609/aaai.v40i24.39121",
+    "code": "https://github.com/Zaiwen/XLinear/tree/8398e656e945da84a79e8b2f64af8f3f68842e19"
+  },
+  "task": {
+    "name": "Forecasting",
+    "target_channels": [
+      "357/flow"
+    ]
+  },
+  "data": {
+    "source": {
+      "name": "NodeConcat",
+      "member": "PeMS",
+      "variant": "PEMS03",
+      "channels": [
+        "flow"
+      ],
+      "raw_path": "datasets/PeMS/raw"
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": false,
+      "min_windows": 1,
+      "cut_rows": [
+        15724,
+        20966,
+        26208
+      ],
+      "continuity": "rows",
+      "input_length": 96
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true,
+      "drop_last_evaluation": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "XLinear",
+    "temporal_dropout": 0
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam",
+      "betas": [
+        0.95,
+        0.999
+      ]
+    },
+    "learning_rate": 0.0001
+  },
+  "strategy": {
+    "name": "Centralized"
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    },
+    "patience": 3
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2025
+  },
+  "scheduler": {
+    "name": "Exponential",
+    "factor": 0.9,
+    "hold": 3
+  },
+  "sweep": {
+    "data.split.output_length": [
+      12,
+      24,
+      48,
+      96
+    ],
+    "data.source.batch_size": [
+      32,
+      32,
+      128,
+      32
+    ],
+    "model.d_model": [
+      1024,
+      1024,
+      512,
+      512
+    ],
+    "model.temporal_hidden": [
+      128,
+      256,
+      128,
+      128
+    ],
+    "model.variate_hidden": [
+      256,
+      256,
+      256,
+      358
+    ],
+    "model.variate_dropout": [
+      0,
+      0,
+      0.4,
+      0.5
+    ],
+    "model.head_dropout": [
+      0.2,
+      0.2,
+      0.3,
+      0.3
+    ],
+    "model.embedding_dropout": [
+      0,
+      0,
+      0.2,
+      0.2
+    ],
+    "learner.learning_rate": [
+      0.001,
+      0.001,
+      0.002,
+      0.001
+    ],
+    "strategy.iterations": [
+      20,
+      20,
+      20,
+      30
+    ],
+    "evaluation.patience": [
+      3,
+      3,
+      3,
+      10
+    ]
+  }
+}

@@ -260,26 +260,36 @@ def check_source(*, source: str, filename: str = "<source>") -> list[str]:
                     "or REQUIRES"
                 )
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            positional = [
-                arg for arg in node.args.args if arg.arg not in {"self", "cls"}
-            ]
-            exception = "# positional:" in lines[node.lineno - 1]
-            if positional and not exception:
-                errors.append(
-                    f"{filename}:{node.lineno}: K1 positional parameters need "
-                    "keyword-only or # positional: reason"
-                )
-            arguments = node.args
-            for arg in (*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs):
-                if arg.arg not in {"self", "cls"} and arg.annotation is None:
+            is_triton_jit = any(
+                ast.unparse(decorator).endswith("triton.jit")
+                or ast.unparse(decorator) == "jit"
+                for decorator in node.decorator_list
+            )
+            if not is_triton_jit:
+                positional = [
+                    arg for arg in node.args.args if arg.arg not in {"self", "cls"}
+                ]
+                exception = "# positional:" in lines[node.lineno - 1]
+                if positional and not exception:
                     errors.append(
-                        f"{filename}:{node.lineno}: "
-                        f"A1 parameter {arg.arg} lacks annotation"
+                        f"{filename}:{node.lineno}: K1 positional parameters need "
+                        "keyword-only or # positional: reason"
                     )
-            if node.returns is None:
-                errors.append(
-                    f"{filename}:{node.lineno}: A1 return annotation is missing"
-                )
+                arguments = node.args
+                for arg in (
+                    *arguments.posonlyargs,
+                    *arguments.args,
+                    *arguments.kwonlyargs,
+                ):
+                    if arg.arg not in {"self", "cls"} and arg.annotation is None:
+                        errors.append(
+                            f"{filename}:{node.lineno}: "
+                            f"A1 parameter {arg.arg} lacks annotation"
+                        )
+                if node.returns is None:
+                    errors.append(
+                        f"{filename}:{node.lineno}: A1 return annotation is missing"
+                    )
         if isinstance(node, ast.arg) and node.arg in DENY:
             errors.append(
                 f"{filename}:{node.lineno}: D1 deny-listed parameter {node.arg}"

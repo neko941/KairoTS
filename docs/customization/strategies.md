@@ -116,6 +116,7 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
 | `QATFL` | global model | encoded update (`encoded_bytes`) | |
 | `FedTREND` | global model, plus `D_ct` (`client_synthetic_size × (input + output)` floats) once after each construction | model (+ sample count with `reference: "paper"`) | |
 | `FedRidge` | fitted weight, after aggregation (`broadcast`) | Gram triangle + moment | |
+| `FeDPM` | the domain's memory (none for a kept-local memory) | memory + usage counts (`cos_similarity`) or memory + sample count (`fedavg`) | |
 | `SplitNN` | | cut-layer activations and gradients (`encoded_bytes`) | |
 | `DFedAvg`, `DFedProx` | | | full model per directed edge |
 | `LocalOnly`, `Transfer`, `Centralized`, `ZeroShot` | | | |

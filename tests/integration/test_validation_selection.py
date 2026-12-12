@@ -141,3 +141,41 @@ def test_interval_scores_every_nth_round_and_the_last(
         if "generalization_val_pooled_mse" in row
     ]
     assert scored == [1, 3, 4]
+
+
+@pytest.mark.parametrize(("average", "best"), [("pooled", 0), ("client", 1)])
+def test_selection_average_picks_the_score_that_chooses_the_round(
+    workspace_tmp_path: Path, monkeypatch: pytest.MonkeyPatch, average: str, best: int
+) -> None:
+    raw = workspace_tmp_path / "raw"
+    write_ett_sources(path=raw)
+    values = ett_experiment(
+        raw_path=raw, runs_dir=workspace_tmp_path / "runs", iterations=2
+    ).to_dict()
+    values["evaluation"] = {"selection_average": average}
+    scores = iter([(0.1, 0.9), (0.2, 0.8)])
+
+    def evaluate(
+        self: Frozen, *, phase: str, clients: list[Any], **kwargs: Any
+    ) -> tuple[dict[str, float], list[dict[str, float]]]:
+        pooled, mean = next(scores) if phase == "validation" else (0.0, 0.0)
+        return (
+            {"pooled_mse": pooled, "mean_client_mse": mean},
+            [{"mse": mean} for _ in clients],
+        )
+
+    monkeypatch.setattr(Frozen, "evaluate", evaluate)
+    result = run(experiment=Experiment.from_dict(values=values))
+    summary = json.loads((Path(result.run_dir) / "summary.json").read_text())
+    assert summary["best_val_round"] == best
+
+
+def test_selection_average_must_be_known(workspace_tmp_path: Path) -> None:
+    raw = workspace_tmp_path / "raw"
+    write_ett_sources(path=raw)
+    values = ett_experiment(
+        raw_path=raw, runs_dir=workspace_tmp_path / "runs", iterations=1
+    ).to_dict()
+    values["evaluation"] = {"selection_average": "median"}
+    with pytest.raises(ValueError, match="selection_average"):
+        run(experiment=Experiment.from_dict(values=values))

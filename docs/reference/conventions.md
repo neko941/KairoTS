@@ -17,7 +17,7 @@ Add a rule here and to the checker together.
 
 A component category is a package whose `__init__.py` exposes the registry surface.
 The surface is `get, names, __getattr__, __dir__ = surface(package=__name__)`.
-N2 applies inside categories; `runtime/` and `config/` hold infrastructure.
+N2 applies inside categories; `runtime/`, `config/`, and `kernels/` hold infrastructure.
 Category packages define only that registry surface [C2].
 Each selectable choice with settings has its own component file and nested `Config`.
 
@@ -72,6 +72,7 @@ class _Helper(nn.Module):
 
 - Every parameter is keyword-only and annotated, and every function has a return annotation [K1, A1].
   A positional exception needs `# positional: <reason>`.
+  GPU kernel functions decorated with `@triton.jit` are exempt from K1 and A1 because Triton rejects runtime annotations on parameters.
 - Retained component settings keep their concrete `Config` type, including settings passed into a strategy client [A2].
   Do not widen these to `Any`; pyright must reject access to undeclared options.
   Stateless components need no stored config.

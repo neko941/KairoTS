@@ -37,3 +37,34 @@ def test_fedavg_is_exact_sample_weighted_mean() -> None:
         strategy.aggregate(
             uplinks=[result.uplink for result in results], global_params={}
         )
+
+
+def test_fedavg_matches_summing_each_weighted_tensor_bit_for_bit() -> None:
+    generator = torch.Generator().manual_seed(0)
+    counts = (7, 3, 11)
+    uplinks = [
+        Message(
+            sender="client",
+            receiver="server",
+            tensors={
+                "weight": torch.randn(5, 4, generator=generator),
+                "double": torch.randn(3, generator=generator, dtype=torch.float64),
+                "num_batches_tracked": torch.tensor(index + 2),
+            },
+            scalars={"train_samples": float(count)},
+        )
+        for index, count in enumerate(counts)
+    ]
+    merged = FedAvg(config=FedAvg.Config()).aggregate(uplinks=uplinks, global_params={})
+    total = sum(counts)
+    for key, value in merged.items():
+        # The summation the batched path replaces.
+        expected = sum(
+            (
+                message.tensors[key] * (count / total)
+                for count, message in zip(counts, uplinks, strict=True)
+            ),
+            torch.zeros_like(uplinks[0].tensors[key]),
+        )
+        assert value.dtype == expected.dtype
+        assert torch.equal(value, expected)

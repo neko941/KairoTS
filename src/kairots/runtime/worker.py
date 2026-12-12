@@ -232,8 +232,16 @@ class Worker:
             else self.learner_type(config=learner_config)
         )
         optimizer = client.build_optimizer(learner=learner, model=model)
-        if job.state.optimizer_state:
-            optimizer.load_state_dict(job.state.optimizer_state)
+        reset_optimizer = (
+            job.operation == "fit"
+            and self.experiment.strategy.reset_optimizer_each_round
+        )
+        optimizer_state = job.state.optimizer_state
+        if optimizer_state:
+            # Keep parameter groups so a run-span scheduler retains its learning rate.
+            if reset_optimizer:
+                optimizer_state = {**optimizer_state, "state": {}}
+            optimizer.load_state_dict(optimizer_state)
         input_length, output_length, offset_length = experiment.lengths()
         task, view, augmentation = self.components(client_id=job.client_id)
         batch_size = experiment.data.source.batch_size
