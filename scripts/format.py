@@ -78,9 +78,6 @@ def main() -> int:
             )
         )
     codes.append(run(args=["scripts/check_style.py"]))
-    codes.append(
-        run(args=["-m", "kairots", "catalog", *(["--check"] if check else [])])
-    )
     if check:
         codes.append(run(args=["-m", "kairots", "check", "docs"]))
     return max(codes)

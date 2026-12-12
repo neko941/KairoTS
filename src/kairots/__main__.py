@@ -12,7 +12,6 @@ from math import prod
 from pathlib import Path
 from typing import Any, get_args, get_type_hints
 
-from kairots._catalog import write as write_catalog
 from kairots._docs import check_docs
 from kairots.analysis.landscape import Config as LandscapeConfig
 from kairots.analysis.landscape import landscape
@@ -80,21 +79,6 @@ def _check(*, arguments: list[str]) -> int:
         print("\n".join(errors), file=sys.stderr)
         return 1
     print("documentation style passed")
-    return 0
-
-
-def _catalog(*, arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(
-        prog="python -m kairots catalog",
-        description="Rewrite the README coverage table from the registry.",
-    )
-    parser.add_argument("--check", action="store_true", help="report stale files only")
-    check = parser.parse_args(arguments).check
-    stale = write_catalog(check=check)
-    if check and stale:
-        print("stale README coverage, run `python -m kairots catalog`")
-        return 1
-    print("README coverage " + ("rewritten" if stale and not check else "up to date"))
     return 0
 
 
@@ -373,8 +357,6 @@ def _reason(*, arguments: list[str]) -> None:
 def main() -> None:
     if sys.argv[1:2] == ["check"]:
         raise SystemExit(_check(arguments=sys.argv[2:]))
-    if sys.argv[1:2] == ["catalog"]:
-        raise SystemExit(_catalog(arguments=sys.argv[2:]))
     if sys.argv[1:2] == ["reason"]:
         _reason(arguments=sys.argv[2:])
         return
@@ -392,7 +374,7 @@ def main() -> None:
         sys.argv.pop(1)
     parser = argparse.ArgumentParser(
         usage=(
-            "python -m kairots [prepare|list|catalog|report|landscape] "
+            "python -m kairots [prepare|list|report|landscape] "
             "--config FILE [--namespace.field VALUE]"
         )
     )

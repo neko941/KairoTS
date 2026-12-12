@@ -1,4 +1,4 @@
-# KairoTS
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/kairots-mark-light.svg"><img src="docs/assets/kairots-mark-dark.svg" alt="" height="30"></picture> KairoTS
 
 [![Latest tag](https://img.shields.io/github/v/tag/neko941/KairoTS?sort=semver&label=version&color=blue)](https://github.com/neko941/KairoTS/tags) [![Tests](https://img.shields.io/github/actions/workflow/status/neko941/KairoTS/tests.yml?branch=main&label=tests)](https://github.com/neko941/KairoTS/actions/workflows/tests.yml) [![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml) [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-green)](LICENSE) [![Stars](https://img.shields.io/github/stars/neko941/KairoTS?style=flat)](https://github.com/neko941/KairoTS/stargazers)
 
@@ -71,39 +71,11 @@ For example, `"sweep": [{"model.name": ["Linear", "DLinear"]}, {...}]` gives `DL
 The documentation's "Paper settings covered" page is generated from the config metadata.
 Known differences from each paper are recorded in the [design notes](docs/explanation/notes.md).
 
-## Coverage
+## Catalogue
 
-Each category links to its page in the [documentation](https://neko941.github.io/KairoTS/), which lists every component by group.
-`python -m kairots list` prints the same catalog.
-
-<!-- catalog:start -->
-
-| Category | Count | Families |
-|---|---|---|
-| [`adaptation`](https://neko941.github.io/KairoTS/reference/components/adaptation/index.html) | 1 |  |
-| [`augmentations`](https://neko941.github.io/KairoTS/reference/components/augmentations/index.html) | 14 |  |
-| [`data/partitions`](https://neko941.github.io/KairoTS/reference/components/data/partitions/index.html) | 8 |  |
-| [`data/sources`](https://neko941.github.io/KairoTS/reference/components/data/sources/index.html) | 29 | Anomaly benchmarks, Competitions, Energy, Health, Weather and air, Composition, Finance, Traffic, Classification archives |
-| [`data/splits`](https://neko941.github.io/KairoTS/reference/components/data/splits/index.html) | 8 |  |
-| [`data/stores`](https://neko941.github.io/KairoTS/reference/components/data/stores/index.html) | 1 |  |
-| [`data/views`](https://neko941.github.io/KairoTS/reference/components/data/views/index.html) | 3 |  |
-| [`environments`](https://neko941.github.io/KairoTS/reference/components/environments/index.html) | 1 |  |
-| [`evaluation`](https://neko941.github.io/KairoTS/reference/components/evaluation/index.html) | 10 |  |
-| [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 |  |
-| [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 |  |
-| [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 43 |  |
-| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 43 | Transformer, Recurrent, Linear, Convolutional, Generative, MLP, Control, Graph, KAN, Latent, Spiking, Split, StateSpace, Tree |
-| [`optimizers`](https://neko941.github.io/KairoTS/reference/components/optimizers/index.html) | 3 |  |
-| [`replay`](https://neko941.github.io/KairoTS/reference/components/replay/index.html) | 1 |  |
-| [`runtime/executors`](https://neko941.github.io/KairoTS/reference/components/runtime/executors/index.html) | 2 |  |
-| [`scalers`](https://neko941.github.io/KairoTS/reference/components/scalers/index.html) | 3 |  |
-| [`schedulers`](https://neko941.github.io/KairoTS/reference/components/schedulers/index.html) | 7 |  |
-| [`strategies`](https://neko941.github.io/KairoTS/reference/components/strategies/index.html) | 28 | Decentralized, FakeQuantized, Heterogeneous, Masked, NonFederated, PartialTraining, Personalized, Proximal, Quantized, RealQuantized, Sliced, Traditional |
-| [`tasks`](https://neko941.github.io/KairoTS/reference/components/tasks/index.html) | 12 | Forecasting, Imputation, Classification, Control, Detection, Generation |
-| [`topologies`](https://neko941.github.io/KairoTS/reference/components/topologies/index.html) | 2 |  |
-| [`training`](https://neko941.github.io/KairoTS/reference/components/training/index.html) | 4 |  |
-
-<!-- catalog:end -->
+The [catalogue](https://neko941.github.io/KairoTS/catalogue/) lists every model, federated strategy, dataset and metric, with charts, filters and paper links.
+It is built from the code on each push to main.
+The [documentation](https://neko941.github.io/KairoTS/) has a page for every component, and `python -m kairots list` prints them in the terminal.
 
 `python -m kairots landscape RUN_DIR --dimensions 2` plots a saved run's loss surface (needs the `analysis` extra).
 
@@ -143,7 +115,6 @@ Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.
     title = {KairoTS: A modular federated time-series learning framework},
     author = {Khoa Nguyen},
     year = {2026},
-    version = {0.4.0},
     url = {https://github.com/neko941/KairoTS},
 }
 ```
