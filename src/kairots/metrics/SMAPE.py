@@ -1,4 +1,10 @@
 """Mergeable symmetric mean absolute percentage error follows TSLib `utils/m4_summary.py` `smape_2`.
+
+Error type: Percentage
+Symmetry: Asymmetric despite its name; underestimates cost more, so it can favour slight over-forecasts.
+Caveat: Needs a meaningful zero, and it is criticised as hard to interpret.
+Error source: https://arxiv.org/abs/2203.10716 Eq. 20
+
 It is `200 * |prediction - target| / (|target| + |prediction|)`.
 A zero denominator counts as 1.
 The score is pooled over scored positions (TSLib takes the mean over every element of the group).

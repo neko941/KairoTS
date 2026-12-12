@@ -1,4 +1,4 @@
-"""The catalogue page holds one row per registered model, strategy and data source."""
+"""The catalogue page holds one row per registered model, strategy, data source and metric."""
 
 import importlib.util
 from pathlib import Path
@@ -37,3 +37,16 @@ def test_models_that_combine_families_list_each_one() -> None:
     assert all(
         "Hybrid" not in row["family"] for row in rows.values() if row["kind"] == "Model"
     )
+
+
+def test_metrics_carry_the_review_paper_fields_only_where_it_covers_them() -> None:
+    rows = {
+        row["name"]: row for row in catalogue.build()["ALL"] if row["kind"] == "Metric"
+    }
+    assert rows["MASE"]["err"]["type"] == "Scaled"
+    assert rows["MASE"]["err"]["src"].startswith("https://arxiv.org/abs/2203.10716")
+    assert rows["MSE"]["err"]["opt"] == "Mean"
+    assert rows["MSE"]["family"] == ["Point forecast"]
+    assert rows["MSE"]["dir"] == "min"
+    # The paper covers point-forecast error measures only, so R2 stays blank.
+    assert not rows["R2"]["err"]

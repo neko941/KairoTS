@@ -1,4 +1,4 @@
-"""Build the catalogue page (models, strategies, datasets) from the code and its docstrings.
+"""Build the catalogue page (models, strategies, datasets, metrics) from the code and its docstrings.
 
 Usage: python scripts/catalogue.py [--out PATH] [--json].
 Without --out it writes docs/_build/html/catalogue/index.html.
@@ -31,6 +31,7 @@ KINDS = (
     ("Model", "M", "models"),
     ("Strategy", "S", "strategies"),
     ("Dataset", "D", "data/sources"),
+    ("Metric", "E", "metrics"),
 )
 # Config fields every model shares; the page lists only the rest as settings.
 SHARED = {
@@ -67,6 +68,25 @@ STATS = (
     ("dl", "Download"),
     ("x", "Data note"),
 )
+# A metric's error fields, from its docstring (the paper each Error source names).
+ERROR = (
+    ("type", "Error type"),
+    ("sym", "Symmetry"),
+    ("opt", "Optimal for"),
+    ("cav", "Caveat"),
+    ("src", "Error source"),
+)
+# What a metric reads from the run, named for the page.
+READS = {
+    "point_prediction": "Point forecast",
+    "quantile_prediction": "Quantiles",
+    "gaussian_prediction": "Gaussian",
+    "samples": "Samples",
+    "latent_prediction": "Latent",
+    "labels": "Labels",
+    "scores": "Scores",
+    "anomaly_predictions": "Anomaly flags",
+}
 # Values copied from the dataset table of the SoftwareX 2026 paper cited in the README.
 TABLE = " (SoftwareX 2026)"
 
@@ -130,7 +150,7 @@ def class_constant(*, node: ast.ClassDef, name: str, category: str) -> Any:
 
 
 def config_uses() -> dict[tuple[str, str], int]:
-    """How many configs select each component: model (also as a sweep value), strategy and data source."""
+    """How many configs select each component: model (also as a sweep value), strategy, data source, metric."""
     found: dict[tuple[str, str], set[str]] = {}
 
     def walk(
@@ -156,6 +176,10 @@ def config_uses() -> dict[tuple[str, str], int]:
                 if joined == "strategy/name"
                 else "D"
                 if joined == "data/source/name"
+                else "E"
+                if re.fullmatch(
+                    r"evaluation/(metrics/\w+/\[\]|selection_metric)", joined
+                )
                 else None
             )
             if kind and isinstance(value, str):
@@ -348,6 +372,16 @@ def build() -> dict[str, Any]:
                     path=path,
                     tlimit=tasks,
                     mlimit=models,
+                )
+            elif kind == "Metric":
+                needs = list(constants.get("NEEDS", ()))
+                row.update(
+                    family=[READS[need] for need in needs if need in READS],
+                    needs=needs,
+                    roles=list(constants.get("ROLES", ())),
+                    dir=constants.get("DIRECTION", ""),
+                    test=tuple(constants.get("PHASES", ())) == ("test",),
+                    err={key: fields[field] for key, field in ERROR if field in fields},
                 )
             else:
                 fields_seen = own_fields(node=node)

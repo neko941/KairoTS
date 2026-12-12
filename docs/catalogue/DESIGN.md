@@ -90,3 +90,17 @@ With reduced motion, movement stops and colour changes and fades stay.
 - Table: silver header row, faint zebra rows, a teal bar on the hovered or keyboard row.
 - Controls: every control shows hover, press, focus and disabled states; focus is a 2px cyan ring.
 - Empty result: says which search or filters hid every row, with one button that clears them.
+
+## Sizes
+
+The page changes layout at four widths, read again when the window is resized or turned.
+
+- Phone, under 700px: the four tabs sit in a 2 by 2 grid, the charts become a swipeable row with dots, and each table row becomes a card.
+  Filters, sorting and the column picker open as bottom sheets, and every target is at least 44px.
+  A row opens its details in a bottom sheet that closes by Close, Escape or a drag down.
+- Tablet, 700px to 1099px: the table keeps fewer columns, the charts sit two across, and details open under the row.
+- Desktop, 1100px to 1599px: every column shows, the charts sit three or four across, and details open under the row.
+- Wide, 1600px and up: the charts sit four across and details open in a side panel beside the table.
+
+The Columns button picks the visible columns for the current size and remembers the choice for that size.
+A phone held sideways, with a height under 500px, gets the tablet layout with a toolbar that scrolls away.

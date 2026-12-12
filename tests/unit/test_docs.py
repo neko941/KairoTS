@@ -156,6 +156,21 @@ def test_python_checker_orders_extra_header_fields(tmp_path: Path) -> None:
     assert any("extra header fields" in error for error in check_python(path=path))
 
 
+def test_python_checker_orders_metric_review_fields(tmp_path: Path) -> None:
+    path = tmp_path / "metric.py"
+    source = (
+        '"""Summary.\n\nError type: Scaled\nOptimal for: Median\nError source: x\n"""\n'
+    )
+    path.write_text(source, encoding="utf-8")
+    assert check_python(path=path) == []
+    swapped = source.replace(
+        "Error type: Scaled\nOptimal for: Median",
+        "Optimal for: Median\nError type: Scaled",
+    )
+    path.write_text(swapped, encoding="utf-8")
+    assert any("extra header fields" in error for error in check_python(path=path))
+
+
 def test_group_names_reads_one_group_or_a_tuple() -> None:
     from kairots._catalog import group_names, groups
 

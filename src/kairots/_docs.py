@@ -50,6 +50,11 @@ EXTRA = (
     "Span",
     "Download",
     "Data note",
+    "Error type",
+    "Symmetry",
+    "Optimal for",
+    "Caveat",
+    "Error source",
 )
 _HEADER_LINE = re.compile(rf"^(?:{'|'.join(HEADER + EXTRA)}): \S")
 _PINNED_CODE = re.compile(r"https://[^\s]+/tree/[0-9a-f]{40}")

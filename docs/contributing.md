@@ -96,6 +96,11 @@ CV: 0.93±0.03 (SoftwareX 2026)
 Span: 2013-03 → 2017-02
 Download: Auto
 Data note: Missing values (NA) stay NaN; wind direction is dropped.
+Error type: Scaled
+Symmetry: Symmetric; over- and under-forecasts count the same.
+Optimal for: Median
+Caveat: Below 1 beats the in-sample naive benchmark.
+Error source: https://arxiv.org/abs/2203.10716 Eqs. 46-47
 ```
 
 - Published: the published version's page when it has no DOI; a DOI goes in the `DOI` field instead.
@@ -107,6 +112,10 @@ Data note: Missing values (NA) stay NaN; wind direction is dropped.
   A value copied from the dataset table of the SoftwareX 2026 paper in the README's Citation section ends with ` (SoftwareX 2026)`.
 - Download: `Auto` when the loader downloads the raw files, `Manual` when they must be fetched by hand.
 - Data note: one line on what the loader keeps or changes.
+- Error type, Symmetry, Optimal for, Caveat and Error source: what Hewamalage, Ackermann and Bergmeir (arXiv 2203.10716) say about a metric.
+  Error type is the paper's group (Scale-dependent, Percentage, Scaled).
+  Optimal for is the statistic the measure rewards (Mean or Median), and Caveat is the paper's main warning.
+  Error source is the paper's link and equation numbers, and a metric the paper does not cover leaves all five out.
 
 ### Checking a port when the paper is not on time series
 
