@@ -99,7 +99,7 @@ Profile overrides keep their method's defaults.
 | Calendar selection | `tasks/base.py::Timed.Config` |
 | Partition counts, class coverage and concentration | `data/partitions/_labeled.py` |
 | Window lengths, minimum counts and stride | `data/splits/base.py` |
-| Single-source transform selection | `data/sources/base.py::SingleMember.Config` |
+| Channel selection before combining | `data/combined/base.py::Selecting.Config` |
 | Network widths, residual depth, dropout and embedding dimensions | `models/base.py` |
 
 The ownership test scans all Config declarations.

@@ -8,10 +8,10 @@
   },
   "data": {
     "source": {
-      "name": "RowConcat",
-      "member": "Traffic",
+      "name": "Traffic",
       "raw_path": "datasets/Traffic/raw",
-      "batch_size": 64
+      "batch_size": 64,
+      "combine": "RowConcat"
     },
     "partition": {
       "name": "PerFile"

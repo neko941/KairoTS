@@ -26,6 +26,9 @@ class Source:
         # Keep every `every`-th step of each series from its first (interval
         # resampling to a coarser granularity); 1 keeps all.
         every: int = 1
+        # Optional: reshape this dataset or join others to it before clients are
+        # formed: a `data/combined` name, or an object with that setting's fields.
+        combine: Any = None
 
     name: str
     input_channels: tuple[str, ...]
@@ -53,10 +56,3 @@ class Source:
             raise FileNotFoundError(
                 f"{cls.__name__} raw files are missing and have no download: {missing}"
             )
-
-
-class SingleMember:
-    @dataclass(kw_only=True)
-    class Config(Source.Config):
-        name: str = "SingleMember"
-        member: str = ""

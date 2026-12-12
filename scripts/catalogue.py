@@ -270,13 +270,7 @@ def build() -> dict[str, Any]:
     stats: dict[str, dict[str, Any]] = {}
     link_table: dict[str, dict[str, str]] = {}
     for kind, initial, category in KINDS:
-        # Composition sources (RowConcat, ColumnConcat and the like) are settings
-        # that join other datasets, not datasets, so the page leaves them out.
-        listed = [
-            name
-            for name in names(category=category)
-            if info(category=category, name=name).get("GROUP") != "Composition"
-        ]
+        listed = names(category=category)
         for index, name in enumerate(listed, start=1):
             tree, node = parsed(category=category, name=name)
             docstring = ast.get_docstring(tree) or ""
@@ -407,12 +401,28 @@ def build() -> dict[str, Any]:
                 f"https://github.com/{repository}/blob/main/{relative}"
             )
             rows.append(row)
+    # Combining (RowConcat, ColumnConcat and the like) is a setting of each
+    # dataset, `data.source.combine`, so the page shows it on every dataset.
+    combine = []
+    for name in names(category="data/combined"):
+        tree, _ = parsed(category="data/combined", name=name)
+        summary = (ast.get_docstring(tree) or "").split("\n", 1)[0].replace("`", "")
+        about = summary.split(": ", 1)[-1]
+        relative = source(category="data/combined", name=name).relative_to(ROOT)
+        combine.append(
+            {
+                "name": name,
+                "about": about[:1].upper() + about[1:],
+                "src": f"https://github.com/{repository}/blob/main/{relative.as_posix()}",
+            }
+        )
     return {
         "ALL": rows,
         "SRC": sources,
         "CX": complexity,
         "DS": stats,
         "LK": link_table,
+        "COMB": combine,
     }
 
 

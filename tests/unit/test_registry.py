@@ -26,13 +26,14 @@ assert 'torch' not in sys.modules
     subprocess.run([sys.executable, "-c", script], check=True)
 
 
-def test_combined_sources_and_datasets_resolve_by_name() -> None:
-    from kairots.data.sources import get
-    from kairots.data.sources.combined.RowConcat import RowConcat
+def test_combinations_are_not_datasets() -> None:
+    from kairots.data import combined, sources
+    from kairots.data.combined.RowConcat import RowConcat
     from kairots.data.sources.ETDataset import ETDataset
 
-    assert get(name="RowConcat") is RowConcat
-    assert get(name="ETDataset") is ETDataset
+    assert combined.get(name="RowConcat") is RowConcat
+    assert sources.get(name="ETDataset") is ETDataset
+    assert not set(combined.names()) & set(sources.names())
 
 
 def test_category_import_returns_class() -> None:

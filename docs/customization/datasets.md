@@ -16,9 +16,6 @@ Source (base.py)
     TinyWeather5K       a fixed 200 of those stations, read from the full set
     Electricity         TSLib's ECL: 321 households as channels, hourly
     SolarEnergy         LSTNet's Solar-Energy: 137 PV plants as channels, 10-minute
-    RowConcat           each channel of a member source as its own univariate client
-    ColumnConcat        a member source's clients as channels of one client, joined on date
-    FeatureJoin         one-client sources joined on exact dates as one client's channels
     Hierarchical        every series of a hierarchy as channels, with its summing matrix
       TourismLarge      555 monthly Australian tourism series, 304 at the bottom level
   Collection            differently sized univariate series, one client each
@@ -37,6 +34,29 @@ Source (base.py)
 
 A series source returns frames with `date` and the channels.
 A panel source returns one row per sample and step: `sample, step, fold, label` and the channels.
+
+## Combine datasets
+
+`data.source.combine` rearranges the chosen dataset or joins others to it; it is off unless set.
+
+| Name | Result |
+|---|---|
+| `RowConcat` | each channel of each client as its own univariate client |
+| `ColumnConcat` | all clients as channels of one client, joined on date; list the joined names in `input_channels` |
+| `NodeConcat` | every node of a sensor network as a channel of one client |
+| `FeatureJoin` | `data.source` and the datasets in `join_with`, joined on exact dates as one client |
+
+```json
+"source": {"name": "Electricity", "raw_path": "datasets/Electricity/raw", "combine": "RowConcat"}
+```
+
+Use an object to set options:
+
+```json
+"combine": {"name": "RowConcat", "channels": ["0", "1"]}
+```
+
+A new combination is one file in `src/kairots/data/combined/` that subclasses `Combine` and defines `channels` and `apply`.
 
 ## Contract
 

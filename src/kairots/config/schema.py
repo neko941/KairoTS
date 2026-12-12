@@ -9,6 +9,7 @@ from dataclasses import InitVar, asdict, dataclass, fields, is_dataclass
 from functools import partial
 from typing import Any
 
+from kairots.data.kinds.base import Source
 from kairots.data.kinds.Irregular import Irregular
 from kairots.registry import get, info, require
 
@@ -23,6 +24,34 @@ class DataConfig:
     store: Any
     # Optional: training-input augmentation, off unless configured.
     augmentation: Any = None
+
+    @property
+    def input_channels(self) -> tuple[str, ...]:
+        """Channel names the pipeline sees: the combined ones when `combine` is set."""
+        if self.source.combine is None:
+            return tuple(self.source.input_channels)
+        return get(category="data/combined", name=self.source.combine.name).channels(
+            config=self.source.combine, source=self.source
+        )
+
+    @property
+    def sources(self) -> tuple[Any, ...]:
+        """Configs of every dataset read."""
+        if self.source.combine is None:
+            return (self.source,)
+        combined = get(category="data/combined", name=self.source.combine.name)
+        return (self.source, *combined.sources(config=self.source.combine))
+
+    def load(self) -> Source:
+        """Read the dataset, combined when `combine` is set."""
+        loaded = get(category="data/sources", name=self.source.name).load(
+            config=self.source
+        )
+        if self.source.combine is None:
+            return loaded
+        return get(category="data/combined", name=self.source.combine.name).apply(
+            config=self.source.combine, source=self.source, loaded=loaded
+        )
 
 
 @dataclass(kw_only=True)
@@ -190,21 +219,21 @@ class Experiment:
             raise TypeError("groups must be a list of objects")
         task_type = get(category="tasks", name=task.name)
         if hasattr(task, "input_channels") and not task.input_channels:
-            task.input_channels = tuple(data.source.input_channels)
+            task.input_channels = data.input_channels
         input_length, output_length, _ = _lengths(data=data)
         derived = {
             # A reconstruction task feeds the model the (masked) target window.
             "input_length": output_length if task_type.RECONSTRUCTS else input_length,
             "output_length": output_length,
-            "input_channels": len(data.source.input_channels),
+            "input_channels": len(data.input_channels),
             "output_channels": len(getattr(task, "target_channels", ()))
-            or len(data.source.input_channels),
+            or len(data.input_channels),
             # Input channel names in model order: targets, then the other channels.
             "channel_names": (
                 *getattr(task, "target_channels", ()),
                 *(
                     name
-                    for name in data.source.input_channels
+                    for name in data.input_channels
                     if name not in getattr(task, "target_channels", ())
                 ),
             ),
@@ -365,13 +394,18 @@ class Experiment:
                 f"not {self.model.name!r}"
             )
         sources = strategy.get("SOURCES")
+        # Combining changes a dataset's structure, so the combination is what counts.
+        category, data = (
+            ("data/sources", self.data.source)
+            if self.data.source.combine is None
+            else ("data/combined", self.data.source.combine)
+        )
         if sources is not None and not _named(
-            component=get(category="data/sources", name=self.data.source.name),
-            names=sources,
+            component=get(category=category, name=data.name), names=sources
         ):
             raise ValueError(
                 f"strategy {self.strategy.name!r} supports sources {sources}, "
-                f"not {self.data.source.name!r}"
+                f"not {data.name!r}"
             )
         models = info(category="initializers", name=self.initialization.name).get(
             "MODELS"
@@ -614,6 +648,7 @@ _CATEGORIES = {
     "data.scaler": "scalers",
     "data.view": "data/views",
     "data.store": "data/stores",
+    "data.source.combine": "data/combined",
     "data.augmentation": "augmentations",
     "model": "models",
     "learner": "learners",
@@ -632,8 +667,7 @@ _COMPONENT_FIELDS = {
     "adaptation": "adaptation",
     "topology": "topologies",
     "replay": "replay",
-    "member": "data/sources",
-    "members": "data/sources",
+    "join_with": "data/sources",
     "loss": "metrics",
     "metrics": "metrics",
 }
@@ -646,6 +680,7 @@ _DEFAULTS = {
     "data.scaler": "Standard",
     "data.view": "Offline",
     "data.store": "Parquet",
+    "data.source.combine": "RowConcat",
     "data.augmentation": "Jitter",
     "model": "Linear",
     "learner": "Gradient",
@@ -682,6 +717,12 @@ def _resolve(*, namespace: str, raw: Any) -> Any:
     if "optimizer" in {item.name for item in fields(config_type)}:
         values["optimizer"] = _resolve(
             namespace=f"{namespace}.optimizer", raw=values.get("optimizer", {})
+        )
+    if namespace == "data.source" and values.get("combine") is not None:
+        combine = values["combine"]
+        values["combine"] = _resolve(
+            namespace="data.source.combine",
+            raw={"name": combine} if isinstance(combine, str) else combine,
         )
     if isinstance(values.get("metrics"), dict):
         values["metrics"] = {

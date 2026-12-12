@@ -282,6 +282,9 @@ def _overlay(*, values: dict[str, Any], arguments: list[str]) -> Experiment:
             namespace_parts = namespace.split(".")
             parent: dict[str, Any] = values
             for part in namespace_parts:
+                # `"combine": "RowConcat"` is short for an object with that name.
+                if isinstance(parent.get(part), str):
+                    parent[part] = {"name": parent[part]}
                 parent = parent.setdefault(part, {})
                 if not isinstance(parent, dict):
                     raise ValueError(

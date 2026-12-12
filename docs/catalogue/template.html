@@ -3327,7 +3327,7 @@ const SRC=/*@SRC*/null;
 const vt=r=>!r.venue?"No paper":r.venue==="Preprint"?"Preprint":"Published";
 const mu=(s="–")=>`<span class="mu">${s}</span>`,ok='<span class="ok">✓</span>';
 // shared cells
-const CX=/*@CX*/null,DS=/*@DS*/null,LK=/*@LK*/null;
+const CX=/*@CX*/null,DS=/*@DS*/null,LK=/*@LK*/null,COMB=/*@COMB*/null;
 const mx=v=>v?`<span class="mx">${esc(v).replace(/\^(\d+)/g,"<sup>$1</sup>")}</span>`:mu();
 const LT=[["pre","paper","Preprint",u=>{const m=/arxiv\.org\/abs\/(\S+)/.exec(u);return m?"arXiv "+m[1]:host(u)}],["pub","pub","Published",u=>{const m=/doi\.org\/(.+)/.exec(u);return m?"DOI "+m[1]:host(u)}],["rev","review","OpenReview",u=>"OpenReview"],["code","code","Code",u=>{const m=/github\.com\/([^/]+\/[^/]+)/.exec(u);return m?m[1]:host(u)}],["sl","slides","Slides",u=>host(u)]];
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}};
@@ -3347,7 +3347,8 @@ function detail(r){const k=r.kind,lk=lkOf(r),cx=CX[r.name],ds=DS[r.name];
  if(k==="Dataset")facts=dl([["Domain",esc(r.family)],["Tasks",esc((r.tasks||[]).join(", "))],["Variants",r.variants?"Yes":"No"]]);
  let side="";
  if(k==="Model")side=sec("Complexity",cx?dl([["Training time",mx(cx.t)],["Training memory",mx(cx.m)],["Test steps",mx(cx.s)]])+`<div class="note">From the neko941.github.io model table. L is the sequence length, k the convolution kernel size.</div>`:`<div class="note">Not listed in the neko941.github.io model table.</div>`);
- if(k==="Dataset")side=sec("Raw stats",ds?dl([["Granularity",dsv(r,"g")],["Variates",dsv(r,"v")],["Clients / series",dsv(r,"c")],["Length",dsv(r,"n")],["CV (mean±std)",dsv(r,"cv")],["Span",dsv(r,"span")],["Download",dsv(r,"dl")]])+(ds.x?`<div class="note">${esc(ds.x)}</div>`:"")+`<div class="note">Read from the kairots loader code; <i class="fp">F</i> marks values from the FedProC dataset table. Not computed from the files.</div>`:`<div class="note">${r.name.endsWith("Concat")||r.name==="FeatureJoin"?"Combines other datasets, so it has no stats of its own.":"No stats found in the loader code."}</div>`);
+ if(k==="Dataset")side=sec("Raw stats",ds?dl([["Granularity",dsv(r,"g")],["Variates",dsv(r,"v")],["Clients / series",dsv(r,"c")],["Length",dsv(r,"n")],["CV (mean±std)",dsv(r,"cv")],["Span",dsv(r,"span")],["Download",dsv(r,"dl")]])+(ds.x?`<div class="note">${esc(ds.x)}</div>`:"")+`<div class="note">Read from the kairots loader code; <i class="fp">F</i> marks values from the FedProC dataset table. Not computed from the files.</div>`:`<div class="note">No stats found in the loader code.</div>`);
+ if(k==="Dataset"&&COMB&&COMB.length)side+=sec("Combine setting",`<div class="note">Set <code>data.source.combine</code> to reshape this dataset before training.</div>`+dl(COMB.map(c=>[`<a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.name)}</a>`,esc(c.about)])));
  if(k==="Metric"){const e=r.err,m=/^(https:\/\/arxiv\.org\/abs\/[\w.]+)\s*(.*)$/.exec(e.src||"");side=sec("From the paper",e.type?dl([["Error type",esc(e.type)],["Symmetry",esc(e.sym||"")||mu("Not stated")],["Optimal for",esc(e.opt||"")||mu("Not stated")],["Caveat",esc(e.cav||"")]])+(m?`<div class="lks"><a href="${esc(m[1])}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-paper"/></svg><span><b>Source</b> ${esc(EP)} ${esc(m[2])}</span></a></div>`:""):`<div class="note">${esc(EP)} does not cover this metric, so these fields are blank.</div>`)}
  side+=sec(`Settings <em>${r.knobs.length}</em>`,r.knobs.length?`<div class="kn">${r.knobs.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:"");
  side+=sec("Configs",`<p>${r.configs?`Used in <b>${r.configs}</b> config file${r.configs>1?"s":""}.`:"Not used in any config file yet."}</p>`);

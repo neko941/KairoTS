@@ -26,7 +26,6 @@ from torch import Tensor, nn
 
 from kairots.data.kinds.Hierarchical import Hierarchical
 from kairots.evaluation.Frozen import Frozen
-from kairots.registry import get
 
 
 @dataclass(kw_only=True)
@@ -66,14 +65,13 @@ class BottomUp(Frozen):
         if scales is None:
             raise ValueError("BottomUp needs each client's scaler; keep inverse on")
         if not self.matrix.numel():
-            source = experiment.data.source
-            loaded = get(category="data/sources", name=source.name).load(config=source)
+            loaded = experiment.data.load()
             if not isinstance(loaded, Hierarchical):
                 raise ValueError(
-                    f"BottomUp needs a Hierarchical source, not {source.name!r}"
+                    f"BottomUp needs a Hierarchical source, not {loaded.name!r}"
                 )
             fields = loaded.manifest_fields
-            channels = list(source.input_channels)
+            channels = list(loaded.input_channels)
             bottom = fields["bottom"]
             self.matrix = torch.tensor(
                 [

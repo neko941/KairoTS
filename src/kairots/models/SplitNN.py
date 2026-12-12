@@ -15,7 +15,7 @@ It follows Vepakomma et al., "Split learning for health", arXiv:1812.00564, 2018
 The input channels are owned by parties.
 The label party owns the target channels, including their history and future values.
 Each feature party owns a contiguous block of past-observed covariates.
-The blocks use `party_channels` in the order of `data.source.input_channels`, without the targets.
+The blocks use `party_channels` in the order of `data.input_channels`, without the targets.
 Every party has a bottom model that maps only its own history to an `embedding_dimension` cut-layer activation.
 The label party's top model reads the concatenated activations and emits the forecast.
 It also adds a linear map of its own target history.

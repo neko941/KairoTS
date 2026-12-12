@@ -4,10 +4,10 @@
   },
   "data": {
     "source": {
-      "name": "RowConcat",
-      "member": "Electricity",
+      "name": "Electricity",
       "raw_path": "datasets/Electricity/raw",
-      "batch_size": 64
+      "batch_size": 64,
+      "combine": "RowConcat"
     },
     "partition": {
       "name": "PerFile"
