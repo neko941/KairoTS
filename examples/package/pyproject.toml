@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kairots-example"
+version = "0.1.0"
+description = "A model and a strategy for KairoTS, shipped as their own package"
+requires-python = ">=3.14"
+dependencies = ["kairots"]
+
+# One group per category; each entry is `ClassName = "module:ClassName"`.
+# After `pip install .`, KairoTS lists and runs them like its own, CLI included.
+[project.entry-points."kairots.models"]
+ResidualMLP = "kairots_example.components:ResidualMLP"
+
+[project.entry-points."kairots.strategies"]
+FedTrimmedMean = "kairots_example.components:FedTrimmedMean"
+
+[tool.setuptools.packages.find]
+where = ["src"]

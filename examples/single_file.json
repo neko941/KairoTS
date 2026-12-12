@@ -1,0 +1,10 @@
+{
+  "task": {"name": "Forecasting"},
+  "data": {
+    "source": {"name": "ETDataset", "variant": "hourly", "raw_path": "datasets/ETDataset/raw", "batch_size": 32},
+    "split": {"input_length": 96, "output_length": 24}
+  },
+  "model": {"name": "TinyMLP", "hidden": 32},
+  "strategy": {"name": "FedMedian", "iterations": 3},
+  "runtime": {"device": "cpu"}
+}

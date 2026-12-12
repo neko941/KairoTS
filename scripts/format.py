@@ -24,7 +24,8 @@ def run(*, args: list[str], executable: str = sys.executable) -> int:
         return subprocess.call([executable, *args], cwd=ROOT)
     except FileNotFoundError:
         print(
-            f"Missing {Path(executable).name}. Install the dev extra.", file=sys.stderr
+            f"Missing {Path(executable).name}. Install the dev extra and the tools group.",
+            file=sys.stderr,
         )
         return 1
 

@@ -357,24 +357,28 @@ def _reason(*, arguments: list[str]) -> None:
     print(json.dumps(result, indent=2))
 
 
-def main() -> None:
-    if sys.argv[1:2] == ["check"]:
-        raise SystemExit(_check(arguments=sys.argv[2:]))
-    if sys.argv[1:2] == ["reason"]:
-        _reason(arguments=sys.argv[2:])
+def main(*, arguments: list[str] | None = None) -> None:
+    """The `python -m kairots` command line; `arguments` defaults to `sys.argv[1:]`.
+
+    A script can call it after registering its own components, so `python my_script.py --config FILE` runs them with every CLI feature."""
+    argv = list(sys.argv[1:] if arguments is None else arguments)
+    if argv[:1] == ["check"]:
+        raise SystemExit(_check(arguments=argv[1:]))
+    if argv[:1] == ["reason"]:
+        _reason(arguments=argv[1:])
         return
-    if sys.argv[1:2] == ["list"]:
-        _list(arguments=sys.argv[2:])
+    if argv[:1] == ["list"]:
+        _list(arguments=argv[1:])
         return
-    if sys.argv[1:2] == ["report"]:
-        _report(arguments=sys.argv[2:])
+    if argv[:1] == ["report"]:
+        _report(arguments=argv[1:])
         return
-    if sys.argv[1:2] == ["landscape"]:
-        _landscape(arguments=sys.argv[2:])
+    if argv[:1] == ["landscape"]:
+        _landscape(arguments=argv[1:])
         return
-    prepare_only = sys.argv[1:2] == ["prepare"]
+    prepare_only = argv[:1] == ["prepare"]
     if prepare_only:
-        sys.argv.pop(1)
+        argv.pop(0)
     parser = argparse.ArgumentParser(
         usage=(
             "python -m kairots [prepare|list|report|landscape] "
@@ -389,7 +393,7 @@ def main() -> None:
         action="store_true",
         help="run again when a completed run has the same config (named with -2, -3, ...)",
     )
-    known, unknown = parser.parse_known_args()
+    known, unknown = parser.parse_known_args(argv)
     try:
         selected = _expand(
             path=known.config, arguments=unknown, run=known.run, seed=known.seed

@@ -20,3 +20,4 @@ docs/reference/components/
 .pytest-temp/
 pytest-temp-*/
 docs/_extra/
+examples/package/build/

@@ -11,14 +11,42 @@ The APIs change without notice.
 
 ## Install
 
+As a library, to use or extend it from your own project:
+
 ```bash
-pip install -e ".[dev,docs]"
+pip install git+https://github.com/neko941/KairoTS
+```
+
+To work on KairoTS itself, from a clone:
+
+```bash
+pip install -e ".[dev,docs]" --group tools
 pip install -e ".[analysis]"     # optional: matplotlib for loss landscapes
 pip install -e ".[triton,cuda]"  # optional: GPU Triton and CUDA JIT kernels
 ```
 
 KairoTS needs Python 3.14.
 Raw data downloads on first use into `datasets/`.
+
+## Your own models and strategies
+
+Write a component in your own file, register it, and select it by name like a built-in one.
+
+```python
+import kairots
+from kairots.strategies.FedAvg import FedAvg
+
+
+@kairots.register(category="strategies")
+class FedMedian(FedAvg):
+    ...  # aggregate with a median instead of a mean
+
+
+if __name__ == "__main__":
+    kairots.main()  # python my_method.py --config my_config.json --strategy.name FedMedian
+```
+
+[Outside KairoTS](docs/customization/outside.md) covers one file, two files and a package of your own, and `examples/` has runnable versions.
 
 ## Quickstart
 

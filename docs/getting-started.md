@@ -3,10 +3,16 @@
 ## Install
 
 KairoTS needs Python 3.14.
-From the repository root:
+To use it as a library in your own project:
 
 ```bash
-pip install -e ".[dev,docs]"     # dev: pytest, ruff, pyright; docs: Sphinx
+pip install git+https://github.com/neko941/KairoTS
+```
+
+To work on KairoTS itself, from the repository root:
+
+```bash
+pip install -e ".[dev,docs]" --group tools  # dev: pytest, ruff, pyright; docs: Sphinx; tools: requirements-check
 pip install -e ".[analysis]"     # matplotlib for loss landscapes
 pip install -e ".[triton,cuda]"  # optional GPU Triton and CUDA JIT kernels
 pip install -e ".[eeg,search]"   # optional EEG loaders and SearchCast Optuna search
