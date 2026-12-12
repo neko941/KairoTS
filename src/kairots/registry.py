@@ -1,15 +1,41 @@
-"""AST-only lazy component discovery."""
+"""AST-only lazy component discovery.
+
+Components come from three places, all selectable by name in the same way:
+
+1. Files inside the package (`kairots/models/Linear.py`), read with `ast`.
+2. Entry points of installed packages, one group per category (`kairots.models`, `kairots.data.sources`, ...), read with `ast` too, so listing imports nothing.
+3. Classes passed to `register` at run time, such as a model defined in a script.
+
+A name is defined once; a clash between these places is an error."""
 
 from __future__ import annotations
 
 import ast
 import functools
 import importlib
+import importlib.metadata
+import importlib.util
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, overload
 
 PACKAGE_ROOT = Path(__file__).parent
+ENTRY_POINT_PREFIX = "kairots."
+# Constant values a class may declare at run time, the same kinds `ast.literal_eval` reads.
+_LITERAL = (str, bytes, int, float, complex, bool, type(None), tuple, list, dict, set)
+_HEADS = {
+    "Forecasting": "forecasting",
+    "Classification": "classification",
+    "Quantile": "quantile",
+    "Gaussian": "gaussian",
+    "Imputation": "imputation",
+    "Samples": "samples",
+    "Control": "control",
+    "Generation": "generation",
+}
+# category -> name -> class, for classes registered at run time.
+_REGISTERED: dict[str, dict[str, type]] = {}
 
 
 def _constants(*, node: ast.ClassDef) -> dict[str, Any]:
@@ -48,8 +74,51 @@ def _model_tasks() -> dict[str, str]:
     return tasks
 
 
+def _tasks_from_methods(*, methods: set[str]) -> tuple[str, ...]:
+    """Tasks whose head method (`forecasting`, ...) a model defines in its own body."""
+    return tuple(
+        task for task, head in _model_tasks().items() if _HEADS.get(head) in methods
+    )
+
+
+def _class_constants(
+    *, category: str, node: ast.ClassDef | None = None, component: type | None = None
+) -> dict[str, Any]:
+    """A class's own constants, with `TASKS` inferred for a direct `Model` subclass.
+
+    Only the class body counts, not inherited values, for a file and a live class alike."""
+    if node is not None:
+        constants = _constants(node=node)
+        bases = {base.id for base in node.bases if isinstance(base, ast.Name)}
+        methods = {
+            statement.name
+            for statement in node.body
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+    elif component is not None:
+        constants = {
+            key: value
+            for key, value in vars(component).items()
+            if key.isupper() and isinstance(value, _LITERAL)
+        }
+        bases = {base.__name__ for base in component.__bases__}
+        methods = {key for key, value in vars(component).items() if callable(value)}
+    else:
+        raise TypeError("pass node or component")
+    if category == "models" and "TASKS" not in constants and "Model" in bases:
+        constants["TASKS"] = _tasks_from_methods(methods=methods)
+    return constants
+
+
+def _category(*, category: str) -> None:
+    if not (PACKAGE_ROOT / category).is_dir():
+        raise KeyError(f"unknown component category {category!r}")
+
+
 @functools.cache
-def _components(*, category: str) -> dict[str, tuple[str, dict[str, Any]]]:
+def _builtin(*, category: str) -> dict[str, tuple[str, dict[str, Any]]]:
+    """Components defined by files inside the package: name -> (module, constants)."""
+    _category(category=category)
     directory = PACKAGE_ROOT / category
     if not directory.is_dir():
         raise KeyError(f"unknown component category {category!r}")
@@ -83,44 +152,174 @@ def _components(*, category: str) -> dict[str, tuple[str, dict[str, Any]]]:
         )
         if selected is None:
             continue
-        constants = _constants(node=selected)
-        if (
-            category == "models"
-            and "TASKS" not in constants
-            and any(
-                isinstance(base, ast.Name) and base.id == "Model"
-                for base in selected.bases
-            )
-        ):
-            methods = {
-                node.name
-                for node in selected.body
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            }
-            constants["TASKS"] = tuple(
-                task
-                for task, head in _model_tasks().items()
-                if {
-                    "Forecasting": "forecasting",
-                    "Classification": "classification",
-                    "Quantile": "quantile",
-                    "Gaussian": "gaussian",
-                    "Imputation": "imputation",
-                    "Samples": "samples",
-                    "Control": "control",
-                    "Generation": "generation",
-                }.get(head)
-                in methods
-            )
+        constants = _class_constants(category=category, node=selected)
         if constants.get("ABSTRACT") is True:
             continue
+        module_name = "kairots." + ".".join(module_parts)
         if component_name in found:
             raise ValueError(
                 f"{category} component {component_name!r} is defined twice: "
-                f"{found[component_name][0]} and {'.'.join(module_parts)}"
+                f"{found[component_name][0]} and {module_name}"
             )
-        found[component_name] = (".".join(module_parts), constants)
+        found[component_name] = (module_name, constants)
     return found
+
+
+def entry_point_group(*, category: str) -> str:
+    """The entry-point group an installed package uses for a category (`kairots.data.sources`)."""
+    return ENTRY_POINT_PREFIX + category.replace("/", ".")
+
+
+def _source_class(*, module_name: str, name: str) -> ast.ClassDef | None:
+    """Find a class in a module's source without importing the module itself.
+
+    Finding a submodule imports its parent packages, as Python always does.
+    None means the module has no readable source (a compiled module)."""
+    spec = importlib.util.find_spec(module_name)
+    if spec is None:
+        raise ModuleNotFoundError(
+            f"entry point module {module_name!r} is not installed"
+        )
+    if spec.origin is None or not spec.origin.endswith(".py"):
+        return None
+    path = Path(spec.origin)
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    node = next(
+        (
+            node
+            for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == name
+        ),
+        None,
+    )
+    if node is None:
+        raise ValueError(f"{module_name} defines no top-level class {name!r}")
+    return node
+
+
+@functools.cache
+def _installed(*, category: str) -> dict[str, tuple[str, dict[str, Any]]]:
+    """Components that installed packages declare as entry points: name -> (module, constants).
+
+    An entry point is `Name = "package.module:Name"`; its name and class name are the same."""
+    _category(category=category)
+    found: dict[str, tuple[str, dict[str, Any]]] = {}
+    group = entry_point_group(category=category)
+    for entry in importlib.metadata.entry_points(group=group):
+        module_name, _, attribute = entry.value.partition(":")
+        module_name, attribute = module_name.strip(), attribute.strip()
+        where = f"entry point {entry.name!r} in group {group!r}"
+        if attribute != entry.name:
+            raise ValueError(
+                f"{where} must name its class the same as the entry point: "
+                f'{entry.name} = "{module_name}:{entry.name}", got {entry.value!r}'
+            )
+        if entry.name in found and found[entry.name][0] != module_name:
+            raise ValueError(
+                f"{category} component {entry.name!r} is defined twice: "
+                f"{found[entry.name][0]} and {module_name}"
+            )
+        node = _source_class(module_name=module_name, name=attribute)
+        if node is not None:
+            constants = _class_constants(category=category, node=node)
+        else:
+            # No readable source (a compiled module): import it to read the class.
+            component = getattr(importlib.import_module(module_name), attribute)
+            constants = _class_constants(category=category, component=component)
+        if constants.get("ABSTRACT") is True:
+            continue
+        found[entry.name] = (module_name, constants)
+    return found
+
+
+def _components(*, category: str) -> dict[str, tuple[str, dict[str, Any]]]:
+    """Every selectable component of a category: name -> (module, constants)."""
+    found = dict(_builtin(category=category))
+    for name, entry in _installed(category=category).items():
+        if name in found:
+            raise ValueError(
+                f"{category} component {name!r} is defined twice: "
+                f"{found[name][0]} and {entry[0]} (an installed entry point)"
+            )
+        found[name] = entry
+    for name, component in _REGISTERED.get(category, {}).items():
+        found[name] = (
+            component.__module__,
+            _class_constants(category=category, component=component),
+        )
+    return found
+
+
+def _same_class(*, first: type, second: type) -> bool:
+    """True when both are one class, or one class defined again (a re-run script or cell)."""
+    return first is second or (
+        first.__module__ == second.__module__
+        and first.__qualname__ == second.__qualname__
+    )
+
+
+@overload
+def register[T: type](*, category: str, component: T) -> T: ...
+
+
+@overload
+def register[T: type](*, category: str) -> Callable[[T], T]: ...
+
+
+def register[T: type](
+    *, category: str, component: T | None = None
+) -> T | Callable[[T], T]:
+    """Make a class defined outside the package selectable by its class name.
+
+    `register(category="models", component=MyModel)` registers at once.
+    `@register(category="models")` above a class does the same as a decorator.
+    The class follows the same contract as a built-in component of its category, with a nested `Config` whose `name` defaults to the class name.
+    Registered classes travel to Ray workers with the run."""
+
+    def add(component: T) -> T:  # positional: called as a decorator
+        _category(category=category)
+        if not isinstance(component, type):
+            raise TypeError(f"register needs a class, got {component!r}")
+        name = component.__name__
+        if name in _builtin(category=category) or name in _installed(category=category):
+            raise ValueError(
+                f"{category} component {name!r} already exists in "
+                f"{_components(category=category)[name][0]}; give the class another name"
+            )
+        current = _REGISTERED.get(category, {}).get(name)
+        if current is not None and not _same_class(first=current, second=component):
+            raise ValueError(
+                f"{category} component {name!r} is already registered from "
+                f"{current.__module__}.{current.__qualname__}"
+            )
+        constants = _class_constants(category=category, component=component)
+        if constants.get("ABSTRACT") is True:
+            raise ValueError(f"{category} {name!r} declares ABSTRACT = True")
+        _REGISTERED.setdefault(category, {})[name] = component
+        return component
+
+    if component is None:
+        return add
+    return add(component)
+
+
+def unregister(*, category: str, name: str) -> None:
+    """Remove a class added with `register`; built-in and installed ones stay."""
+    if name not in _REGISTERED.get(category, {}):
+        raise KeyError(f"{category} component {name!r} was not registered")
+    del _REGISTERED[category][name]
+
+
+def registered() -> dict[str, dict[str, type]]:
+    """The classes added with `register`, by category, to hand to another process."""
+    return {category: dict(classes) for category, classes in _REGISTERED.items()}
+
+
+def restore(*, classes: dict[str, dict[str, type]]) -> None:
+    """Register classes taken from `registered()` in another process (a Ray worker)."""
+    for category, components in classes.items():
+        for component in components.values():
+            register(category=category, component=component)
 
 
 def names(*, category: str, task: str | None = None) -> tuple[str, ...]:
@@ -145,7 +344,7 @@ def module(*, category: str, name: str) -> str:
     """Return the dotted module that defines a component, without importing it."""
     if name not in _components(category=category):
         raise KeyError(f"unknown {category} component {name!r}")
-    return f"kairots.{_components(category=category)[name][0]}"
+    return _components(category=category)[name][0]
 
 
 def require(
@@ -194,17 +393,23 @@ def categories() -> tuple[str, ...]:
 def get(*, category: str, name: str) -> Any:
     """Import one selectable implementation by name."""
     # Components are duck-typed by category, so callers get Any, not type[object].
+    if name in _REGISTERED.get(category, {}):
+        return _REGISTERED[category][name]
     if name not in _components(category=category):
         raise KeyError(f"unknown {category} component {name!r}")
     module_path = _components(category=category)[name][0]
-    module: ModuleType = importlib.import_module(f"kairots.{module_path}")
+    module: ModuleType = importlib.import_module(module_path)
     component = getattr(module, name)
     if not isinstance(component, type):
         raise TypeError(f"{module.__name__}.{name} is not a class")
-    # Importing kairots.<category>.<Name> binds the submodule on the category package;
-    # rebind the class so `from kairots.<category> import <Name>` returns the class.
-    category_package = importlib.import_module("kairots." + category.replace("/", "."))
-    setattr(category_package, name, component)
+    if module_path.startswith("kairots."):
+        # Importing kairots.<category>.<Name> binds the submodule on the category
+        # package; rebind the class so `from kairots.<category> import <Name>`
+        # returns the class.
+        category_package = importlib.import_module(
+            "kairots." + category.replace("/", ".")
+        )
+        setattr(category_package, name, component)
     return component
 
 

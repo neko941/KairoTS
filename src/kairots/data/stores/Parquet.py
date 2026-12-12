@@ -638,17 +638,22 @@ def code(*, types: tuple[type, ...]) -> str:
         pending.extend(getattr(kind, "MEMBERS", ()))
         if isinstance(getattr(kind, "Config", None), type):
             pending.append(kind.Config)
-    files = sorted(
-        {
-            inspect.getfile(base)
-            for kind in kinds
-            for base in kind.__mro__
-            if base.__module__ != "builtins"
-        }
-    )
+    files: set[str] = set()
+    # A class without a source file (defined in a notebook) counts by its name.
+    unfiled: set[str] = set()
+    for kind in kinds:
+        for base in kind.__mro__:
+            if base.__module__ == "builtins":
+                continue
+            try:
+                files.add(inspect.getfile(base))
+            except OSError, TypeError:
+                unfiled.add(f"{base.__module__}.{base.__qualname__}")
     digest = hashlib.sha256()
-    for path in files:
+    for path in sorted(files):
         digest.update(Path(path).read_bytes())
+    for name in sorted(unfiled):
+        digest.update(name.encode())
     return digest.hexdigest()[:16]
 
 
@@ -667,9 +672,13 @@ def _json_default(value: Any) -> Any:  # positional: json encoder callback.
 
 
 def family(*, source_type: type) -> str:
-    """Directory that groups a source's raw and prepared data: its family package."""
+    """Directory that groups a source's raw and prepared data: its family package.
+
+    A source defined outside `kairots.data.sources` is its own family."""
     parts = source_type.__module__.split(".")
-    return parts[parts.index("sources") + 1]
+    if parts[:3] != ["kairots", "data", "sources"] or len(parts) < 4:
+        return source_type.__name__
+    return parts[3]
 
 
 def ranges(*, starts: list[int]) -> list[list[int]]:

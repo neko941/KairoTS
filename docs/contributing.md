@@ -186,7 +186,8 @@ python scripts/smoke.py         # every config for one iteration (downloads data
 python scripts/leakage.py       # training is identical with a poisoned test set
 ```
 
-Install the `dev` extra to get the scanners.
+Install the `dev` extra and the `tools` dependency group (`pip install -e ".[dev]" --group tools`, pip 25.1 or later) to get the scanners.
+`requirements-check` is in a dependency group because it installs from git, which a PyPI release cannot depend on.
 They report findings under `src/` for review.
 Semgrep fetches the public Python rules and runs with metrics disabled.
 `requirements-check` reports available updates for the core and `dev` dependencies in `pyproject.toml`.
@@ -218,4 +219,13 @@ A version is `X.Y.Z`, and the bump follows what it means for existing results.
 | `Y` | an added feature: a component, source, config or option | still valid |
 | `Z` | a bug fix that leaves results unchanged | still valid |
 
-Each version is a git tag `vX.Y.Z`, the `version` in `pyproject.toml` and `kairots.__version__`.
+Each version is a git tag `vX.Y.Z` and the `version` in `pyproject.toml`.
+`kairots.__version__` reads the installed version, so `pyproject.toml` is the one place to change it.
+
+## Releases
+
+`.github/workflows/release.yml` builds the wheel and source archive when a GitHub release is published and uploads them to PyPI.
+It does nothing until the repository variable `PYPI_PUBLISH` is `true`.
+To turn it on, add this repository as a trusted publisher on PyPI, with workflow `release.yml` and environment `pypi`.
+Then create the `pypi` environment in the repository settings and set the variable.
+No token is stored: PyPI checks the workflow's identity instead.

@@ -15,7 +15,7 @@ from torch import Tensor
 
 from kairots.config.schema import Experiment
 from kairots.data.contracts import ClientRecord
-from kairots.registry import get, info
+from kairots.registry import get, info, restore
 from kairots.runtime.contracts import (
     ClientState,
     Job,
@@ -97,7 +97,10 @@ class Worker:
         learner_type: Any,
         loss_function: Any,
         view: Any,
+        registered: dict[str, dict[str, type]] | None = None,
     ) -> None:
+        # Classes registered in the driver (a script's own model) for a worker process.
+        restore(classes=registered or {})
         self.experiment = experiment
         self.strategy = strategy
         self.task = task

@@ -3,6 +3,7 @@
 KairoTS finds components by file name.
 A new file in the right directory is selectable by name at once; there is no list to update.
 Each page below covers one kind of component.
+A component can also live in your own project, with KairoTS installed as a dependency: see [Outside KairoTS](outside.md).
 
 ```{toctree}
 :maxdepth: 1
@@ -21,6 +22,7 @@ topologies
 learners
 optimizers
 training
+outside
 ```
 
 ## See what you can choose

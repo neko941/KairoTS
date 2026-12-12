@@ -9,6 +9,7 @@ from torch import Tensor
 
 from kairots.config.schema import Experiment
 from kairots.data.contracts import ClientRecord
+from kairots.registry import registered
 from kairots.runtime.contracts import Job, Result
 from kairots.runtime.executors.base import Executor
 from kairots.runtime.worker import Worker
@@ -61,6 +62,7 @@ class Ray:
                 learner_type=worker.learner_type,
                 loss_function=worker.loss_function,
                 view=worker.view,
+                registered=registered(),
             )
             for _ in range(experiment.runtime.num_workers)
         ]
