@@ -9,6 +9,13 @@ Code: https://github.com/Mcompetitions/M4-methods/tree/6c1067e5a57161249b17289a5
 ID: 2303
 Family: Data > Source
 Tasks: Forecasting
+Granularity: Yearly → Hourly
+Variates: 1
+Clients: 100,000 series
+Samples: 253±593 (SoftwareX 2026)
+CV: 0.35±0.25 (SoftwareX 2026)
+Download: Auto
+Data note: Six frequencies; horizons 6 to 48.
 """
 
 import csv

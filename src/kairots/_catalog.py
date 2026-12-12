@@ -2,6 +2,7 @@
 
 `python -m kairots catalog` rewrites it from the registry; `--check` fails when it is stale.
 Families are a category's abstract base classes when it has them (strategies), else its `GROUP` values.
+A `GROUP` is one name, or a tuple of names for a component that combines several families.
 A category with neither leaves the cell empty."""
 
 import re
@@ -16,9 +17,19 @@ DOCS = "https://neko941.github.io/KairoTS/reference/components"
 START, END = "<!-- catalog:start -->", "<!-- catalog:end -->"
 
 
+def group_names(*, constants: dict) -> tuple[str, ...]:
+    """A component's groups: its `GROUP` name, each name of a `GROUP` tuple, or ("",) without one."""
+    group = constants.get("GROUP", "")
+    return tuple(group) if isinstance(group, tuple) else (group,)
+
+
 def groups(*, components: dict[str, dict]) -> list[str]:
     """Largest group first, ties by name; "" collects components without a GROUP."""
-    counts = Counter(constants.get("GROUP", "") for constants in components.values())
+    counts = Counter(
+        group
+        for constants in components.values()
+        for group in group_names(constants=constants)
+    )
     return sorted(counts, key=lambda group: (-counts[group], group))
 
 

@@ -9,6 +9,9 @@ Code: https://github.com/howard-hou/RWKV-TS/tree/33ff202fe6574af8cf81edc68c8db62
 ID: 412
 Family: Model > Recurrent
 Tasks: Forecasting
+Time complexity: L
+Memory complexity: L
+Test steps: 1
 
 Each channel uses non-affine `RevIN`, right-pads by `stride`, unfolds `patch_length` patches, and projects to `d_model`.
 `reference="code"` matches the official RWKV-5 implementation with Pre-LN blocks, scalar per-head decay and bonus, and chunked WKV-5.

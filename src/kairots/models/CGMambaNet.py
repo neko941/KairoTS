@@ -8,7 +8,7 @@ Preprint: arXiv:2606.08226v1
 Code: https://github.com/wjq-learning/EEGMamba/tree/dbc83fa072744201e8897aeb9f65007b952ad323
 Code: https://github.com/state-spaces/mamba/tree/e9594ce1c732d97440f0332fdc43170a2294dbfa
 ID: 2149457
-Family: Model > Hybrid
+Family: Model > Convolutional, Model > Graph, Model > StateSpace, Model > Recurrent
 Tasks: Classification
 
 A 10 s window `[B, S * P, C]` (16 channels, 200 Hz) is cut into `patches` patches of P samples per channel.
@@ -41,7 +41,7 @@ from kairots.models.base import Dropout, Model
 
 
 class CGMambaNet(Model):
-    GROUP = "Hybrid"
+    GROUP = ("Convolutional", "Graph", "StateSpace", "Recurrent")
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

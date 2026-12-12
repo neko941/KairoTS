@@ -9,6 +9,7 @@ Code: https://github.com/kwuking/TimeMixer/tree/e24610583b36fdd8c76cc17a8df4e657
 ID: 3988
 Family: Model > MLP
 Tasks: Forecasting
+OpenReview: https://openreview.net/forum?id=7oLshfEIC2
 
 The paper is published; its defaults are the reference scripts' (three down-samplings by 2, d_model 16, d_ff 32, two blocks).
 

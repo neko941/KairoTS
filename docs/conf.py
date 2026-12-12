@@ -3,10 +3,13 @@
 import importlib
 import inspect
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 from kairots import __version__
-from kairots._catalog import groups
+from kairots._catalog import group_names, groups
+from kairots._docs import header
 from kairots.registry import catalog, get, module
 
 project = "KairoTS"
@@ -20,7 +23,9 @@ extensions = [
 ]
 myst_fence_as_directive = ["mermaid"]
 source_suffix = {".md": "markdown"}
-exclude_patterns = ["_build", "_categories.md"]
+exclude_patterns = ["_build", "_categories.md", "_extra", "catalogue"]
+# The catalogue page (scripts/catalogue.py) is copied to catalogue/index.html as is.
+html_extra_path = ["_extra"]
 html_theme = "pydata_sphinx_theme"
 html_title = "KairoTS"
 autodoc_typehints = "description"
@@ -43,9 +48,18 @@ def _write_component(*, category: str, name: str, constants: dict[str, object]) 
         f'Select it with `"name": "{name}"`.',
         "",
     ]
+    # The paper header and extra fields (contributing.md, Paper header), as the catalogue page shows them.
+    fields = header(docstring=inspect.getdoc(importlib.import_module(dotted)) or "")
+    fields = [(key, value) for key, value in fields if value != "none"]
+    if fields:
+        lines += ["| Field | Value |", "|---|---|"]
+        lines += [f"| {key} | {value.replace('|', '/')} |" for key, value in fields]
+        lines.append("")
     if constants:
         lines += ["| Constant | Value |", "|---|---|"]
-        lines += [f"| `{key}` | `{value}` |" for key, value in sorted(constants.items())]
+        lines += [
+            f"| `{key}` | `{value}` |" for key, value in sorted(constants.items())
+        ]
         lines.append("")
     lines += [
         "```{eval-rst}",
@@ -93,12 +107,13 @@ def _write_catalog() -> None:
                 rows += [f"## {group}", ""]
             rows += ["| Name | Summary | Uses |", "|---|---|---|"]
             for name, constants in components.items():
-                if constants.get("GROUP", "") != group:
+                if group not in group_names(constants=constants):
                     continue
                 page = _write_component(
                     category=category, name=name, constants=constants
                 )
-                pages.append(Path(page).name)
+                if Path(page).name not in pages:
+                    pages.append(Path(page).name)
                 doc = inspect.getdoc(
                     importlib.import_module(module(category=category, name=name))
                 )
@@ -174,3 +189,16 @@ def _write_reproductions() -> None:
 
 _write_catalog()
 _write_reproductions()
+
+
+def _write_catalogue_page() -> None:
+    """Build the catalogue page from the docstrings into _extra, which Sphinx copies to the site."""
+    root = Path(__file__).parents[1]
+    target = Path(__file__).parent / "_extra" / "catalogue" / "index.html"
+    subprocess.run(
+        [sys.executable, str(root / "scripts" / "catalogue.py"), "--out", str(target)],
+        check=True,
+    )
+
+
+_write_catalogue_page()

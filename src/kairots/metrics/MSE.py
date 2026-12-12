@@ -1,5 +1,10 @@
 """Mean squared error over scored positions, as a batch loss or mergeable metric.
 
+Error type: Scale-dependent
+Optimal for: Mean
+Caveat: Only meaningful when every series has the same scale; the paper prefers RMSE, which is on the data's own scale.
+Error source: https://arxiv.org/abs/2203.10716 Eq. 7
+
 A non-finite target marks a position that is not scored (imputation: not hidden, or natively missing).
 With every target finite this equals `mse_loss`."""
 

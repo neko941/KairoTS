@@ -1,5 +1,13 @@
 """Electricity (UCI ElectricityLoadDiagrams20112014, processed), as TSLib's ECL.
 
+Granularity: 1 hour
+Variates: 321
+Clients: 1 file, or 321 with RowConcat
+Samples: 26,304
+CV: 0.41±0.28 (SoftwareX 2026)
+Span: 2016-07 → 2019-07
+Download: Auto
+
 Hourly consumption in kWh of 321 clients spans 2016-07-01 to 2019-07-02.
 It has 26,304 steps.
 This is the processed form of the UCI load diagrams used by LSTNet and TSLib.

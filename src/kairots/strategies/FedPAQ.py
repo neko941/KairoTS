@@ -9,6 +9,7 @@ Code: none
 ID: 23
 Family: Quantized > RealQuantized
 Tasks: Classification
+Published: https://proceedings.mlr.press/v108/reisizadeh20a.html
 
 `local_steps` sets the length of Algorithm 1's local SGD period.
 `participants` sets the count for uniform client selection.

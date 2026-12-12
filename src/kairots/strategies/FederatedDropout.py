@@ -9,6 +9,7 @@ Code: none
 ID: 1369
 Family: Heterogeneous > PartialTraining > Sliced
 Tasks: Classification
+OpenReview: https://openreview.net/forum?id=SJlpM3RqKQ
 
 Each selected client trains a sub-model keeping a fixed fraction of every hidden width (Sec. 3.2, Figure 2), drawn at random every round.
 The fraction is the federated dropout rate, `model_rates`; the paper finds 0.75 works across the board (Sec. 4.3).

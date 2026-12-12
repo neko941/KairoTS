@@ -1,4 +1,12 @@
-"""TSLib/LSTNet daily exchange rates of eight currencies, 7,588 rows (1990-2010)."""
+"""TSLib/LSTNet daily exchange rates of eight currencies, 7,588 rows (1990-2010).
+
+Granularity: 1 day
+Variates: 8
+Clients: 1
+Samples: 7,588
+Span: 1990 → 2010
+Download: Auto
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

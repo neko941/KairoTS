@@ -9,6 +9,8 @@ Code: https://github.com/thuml/iTransformer/tree/c2426e68ca13f74aaec08045c5c724d
 ID: 4791
 Family: Model > Transformer
 Tasks: Forecasting
+OpenReview: https://openreview.net/forum?id=JePfAI8fah
+Slides: https://cloud.tsinghua.edu.cn/f/36a2ae6c132d44c0bd8c/
 
 Liu et al., "iTransformer: Inverted Transformers Are Effective for Time Series Forecasting", arXiv:2310.06625v4.
 It uses inverted variates, noncausal attention, RevIN, and shared horizon projection.

@@ -9,6 +9,9 @@ Code: none
 ID: 5250
 Family: Data > Source
 Tasks: Anomaly detection
+Variates: 38
+Clients: 8 machines (group1) · 28 (all)
+Download: Auto
 
 Each machine has a train file (unlabeled, mostly normal), a test file and per-step test labels, 38 channels each.
 Rows get an integer `date` (train then test) and a `fold` (`train`/`test`).

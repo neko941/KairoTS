@@ -1,5 +1,11 @@
 """Official M5 Accuracy WRMSSE over all 12 hierarchy levels.
 
+Error type: Scaled (RMSSE per series)
+Symmetry: Symmetric; over- and under-forecasts count the same.
+Optimal for: Mean
+Caveat: Each series is scaled by the in-sample MSE of the one-step naive benchmark; RMSSE is the M5 competition's measure.
+Error source: https://arxiv.org/abs/2203.10716 Eqs. 49-50
+
 This is `WRMSSE` configured for M5.
 The 30,490 product-store series are summed into the 42,840 official rows.
 It uses the supplied validation/evaluation weights.

@@ -9,6 +9,13 @@ Code: https://github.com/taohan10200/WEATHER-5K/tree/2a5f1a2f34aba98bb2c10298cdf
 ID: none
 Family: Data > Source
 Tasks: Forecasting
+Granularity: 1 hour
+Variates: 5
+Clients: 5,672 stations (SoftwareX 2026)
+Samples: 87,648
+Span: 2014 → 2023
+Download: Manual
+Data note: Login-gated download; unobserved steps are filled.
 
 Each station CSV holds hourly observations from 2014 to 2023, or 87,648 steps.
 It records temperature (`TMP`, �C) and dew point (`DEW`, �C).

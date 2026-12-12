@@ -9,6 +9,10 @@ Code: none
 ID: 5110
 Family: Data > Source
 Tasks: Anomaly detection
+Variates: 25
+Samples: 132,481 train · 87,841 test
+Download: Auto
+Data note: Missing values become 0.
 
 eBay server-node metrics: 132,481 train and 87,841 test steps of 25 channels; missing values become 0.
 TSLib's copies are byte-identical and serve as the fallback download.

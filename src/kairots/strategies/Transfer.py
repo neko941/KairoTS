@@ -4,7 +4,7 @@ Title: FedHealth: A Federated Transfer Learning Framework for Wearable Healthcar
 Authors: Chen et al.
 Venue: IEEE Intelligent Systems, 2020
 DOI: 10.1109/MIS.2020.2988604
-Preprint: none
+Preprint: arXiv:1907.09173
 Code: none
 ID: 7621
 Family: NonFederated > LocalOnly

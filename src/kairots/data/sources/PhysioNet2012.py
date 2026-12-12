@@ -1,5 +1,12 @@
 """PhysioNet/Computing in Cardiology Challenge 2012: ICU in-hospital mortality.
 
+Granularity: 1 hour bins
+Variates: 36 + Weight
+Clients: 4 ICU types
+Samples: 8,000 patients × 48 h
+Download: Auto
+Data note: Sparse ICU measurements; -1 means not recorded for Age, Gender, Height, Weight.
+
 Sets A and B each record 4000 patients.
 They cover the first 48 hours of an ICU stay.
 Rows use the format `Time,Parameter,Value`.

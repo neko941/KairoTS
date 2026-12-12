@@ -9,6 +9,9 @@ Code: none
 ID: 4
 Family: Model > Transformer
 Tasks: Machine translation, Constituency parsing
+Time complexity: L^2
+Memory complexity: L^2
+Test steps: L
 
 Reference: thuml/Autoformer@51c7d416ae120b805fd5beef2f4ccf7de496a6ff, `models/Transformer.py`.
 It is the forecasting baseline of Autoformer, FEDformer and their successors.

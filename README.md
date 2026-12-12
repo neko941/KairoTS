@@ -92,7 +92,7 @@ Each category links to its page in the [documentation](https://neko941.github.io
 | [`initializers`](https://neko941.github.io/KairoTS/reference/components/initializers/index.html) | 4 |  |
 | [`learners`](https://neko941.github.io/KairoTS/reference/components/learners/index.html) | 5 |  |
 | [`metrics`](https://neko941.github.io/KairoTS/reference/components/metrics/index.html) | 43 |  |
-| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 43 | Transformer, Linear, Recurrent, Hybrid, Convolutional, Generative, MLP, Control, KAN, Latent, Spiking, Split, Tree |
+| [`models`](https://neko941.github.io/KairoTS/reference/components/models/index.html) | 43 | Transformer, Recurrent, Linear, Convolutional, Generative, MLP, Control, Graph, KAN, Latent, Spiking, Split, StateSpace, Tree |
 | [`optimizers`](https://neko941.github.io/KairoTS/reference/components/optimizers/index.html) | 3 |  |
 | [`replay`](https://neko941.github.io/KairoTS/reference/components/replay/index.html) | 1 |  |
 | [`runtime/executors`](https://neko941.github.io/KairoTS/reference/components/runtime/executors/index.html) | 2 |  |

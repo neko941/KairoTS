@@ -1,5 +1,10 @@
 """Mean absolute error as a batch loss or mergeable sample-pooled metric.
 
+Error type: Scale-dependent
+Optimal for: Median
+Caveat: Only meaningful when every series has the same scale.
+Error source: https://arxiv.org/abs/2203.10716 Eq. 8
+
 A non-finite target marks an unscored position (see `metrics/MSE.py`)."""
 
 from dataclasses import dataclass

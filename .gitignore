@@ -19,3 +19,4 @@ docs/reference/components/
 .pytest-run-check/
 .pytest-temp/
 pytest-temp-*/
+docs/_extra/

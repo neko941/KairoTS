@@ -9,6 +9,9 @@ Code: none
 ID: none
 Family: Model > Recurrent
 Tasks: Forecasting, Classification
+Time complexity: L
+Memory complexity: L
+Test steps: L
 
 Standard PyTorch `nn.LSTM` backbone with default initialization via `layers/Recurrent.py`.
 Forecasting and Classification heads live in `self.head` and project the final top-layer hidden state to the task outputs.

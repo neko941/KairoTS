@@ -9,6 +9,10 @@ Code: none
 ID: 5252
 Family: Data > Source
 Tasks: Anomaly detection
+Variates: 55
+Clients: 27 entities
+Samples: 58,317 train · 73,729 test
+Download: Auto
 
 TSLib's arrays join the 27 entities: 58,317 train and 73,729 test steps of 55 channels.
 """

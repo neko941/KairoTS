@@ -3,12 +3,15 @@
 Title: Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting
 Authors: Zhou et al.
 Venue: AAAI Conference on Artificial Intelligence, 2021
-DOI: none
+DOI: 10.1609/aaai.v35i12.17325
 Preprint: arXiv:2012.07436v3
 Code: https://github.com/zhouhaoyi/Informer2020/tree/257967ed9cdef9b4139476d9cb7fdb3f41525e97
 ID: 69
 Family: Model > Transformer
 Tasks: Forecasting
+Time complexity: L log L
+Memory complexity: L log L
+Test steps: 1
 
 The paper's three-layer encoder and last-quarter one-layer replica feed two decoder layers.
 Learned calendar stamps accompany scalar convolution and the cited Transformer's window-local sinusoidal positions.

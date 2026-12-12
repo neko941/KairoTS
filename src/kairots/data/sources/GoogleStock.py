@@ -9,6 +9,12 @@ Code: none
 ID: none
 Family: Data > Source
 Tasks: Generation
+Granularity: Trading day
+Variates: 6
+Clients: 1
+Samples: 3,685
+Download: Auto
+Data note: Optional daily log returns (3,684 steps).
 
 One series of 3,685 trading days with six channels (Open, High, Low, Close, Adj_Close, Volume).
 The CSV carries no dates, so the date is the trading-day index, in the file's (chronological) order.

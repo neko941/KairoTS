@@ -9,6 +9,7 @@ Code: none
 ID: 24
 Family: Traditional
 Tasks: Classification
+Published: https://proceedings.mlr.press/v119/karimireddy20a.html
 
 The server keeps the model `x` and a control variate `c`; each client keeps its own `c_i`, all zero at the start.
 A selected client receives `(x, c)` and starts from `y = x`.

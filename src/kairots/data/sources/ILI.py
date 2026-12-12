@@ -1,5 +1,12 @@
 """CDC national illness (ILI) weekly indicators, as TSLib's national_illness.
 
+Granularity: 1 week
+Variates: 7
+Clients: 1
+Samples: 966
+Span: 2002 → 2020
+Download: Auto
+
 This source has seven weekly series from 2002 to 2020, totaling 966 steps.
 It includes weighted and unweighted ILI percentages and two age bands.
 It also includes total ILI counts, provider counts, and OT."""

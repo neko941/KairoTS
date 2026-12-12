@@ -1,0 +1,106 @@
+# Black Shores
+
+A calm night shore: deep indigo sky, pale instrument panels with a thin teal light strip on their top edge, violet butterflies, crystal stars and shore flowers.
+Every motif is drawn in the page itself.
+No game art, logos or icons come from elsewhere.
+
+This file follows the DESIGN.md format: the tokens are in the YAML block below, the reasons in the sections after it.
+
+## Tokens
+
+```yaml
+version: alpha
+name: Black Shores
+description: The night-shore look of the KairoTS catalogue page; scripts/catalogue.py fills docs/catalogue/template.html with it.
+colors:
+  night0: "#05081a"
+  night1: "#0a1030"
+  indigo: "#1c2160"
+  violet: "#8a78e8"
+  lavender: "#b9a7ff"
+  blue: "#5f8dff"
+  cyan: "#7fe3ff"
+  ice: "#c8f2ff"
+  silver: "#e4eaf1"
+  silver2: "#c6d0db"
+  gold: "#ecd59a"
+  teal: "#74e0ee"
+  teal2: "#3aa9c9"
+  slate: "#1a2338"
+  focus: "#7fe3ff"
+typography:
+  title:
+    fontFamily: system-ui
+    fontSize: 30px
+    fontWeight: 300
+    lineHeight: 1.15
+    letterSpacing: 0.05em
+  body:
+    fontFamily: system-ui
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.45
+    fontFeature: '"tnum"'
+  label:
+    fontFamily: ui-monospace
+    fontSize: 10.5px
+    fontWeight: 500
+    lineHeight: 1.3
+    letterSpacing: 0.14em
+rounded:
+  panel: 4px
+  control: 3px
+  detail: 10px
+motion:
+  press:
+    duration: 140ms
+    easing: cubic-bezier(0.23, 1, 0.32, 1)
+  ui:
+    duration: 200ms
+    easing: cubic-bezier(0.23, 1, 0.32, 1)
+  tab:
+    duration: 240ms
+    easing: cubic-bezier(0.23, 1, 0.32, 1)
+```
+
+## Colors
+
+Night blues carry the background, and silver carries panels and table headers.
+Teal and cyan carry state: the light strips, the active filter, focus rings and links.
+Gold marks values copied from another source.
+Red and green are not used.
+
+## Typography
+
+Light system sans for the title, regular for body text, with tabular figures so numbers line up in columns.
+Monospace is kept for labels, codes and measurements: column headers, counters and the chart titles.
+
+## Motion
+
+Motion follows how often a thing happens.
+Filtering, sorting and paging happen many times a visit and change at once.
+A tab switch gets a short fade (240ms).
+Only the first load gets the full entrance with growing bars and counting figures.
+Presses scale to 0.97, the row panel eases in from its row, and hover motion only runs for a mouse.
+With reduced motion, movement stops and colour changes and fades stay.
+
+## Components
+
+- Panels: glass over the night, 1px edge, teal strip on the top edge, small corner marks.
+- Table: silver header row, faint zebra rows, a teal bar on the hovered or keyboard row.
+- Controls: every control shows hover, press, focus and disabled states; focus is a 2px cyan ring.
+- Empty result: says which search or filters hid every row, with one button that clears them.
+
+## Sizes
+
+The page changes layout at four widths, read again when the window is resized or turned.
+
+- Phone, under 700px: the four tabs sit in a 2 by 2 grid, the charts become a swipeable row with dots, and each table row becomes a card.
+  Filters, sorting and the column picker open as bottom sheets, and every target is at least 44px.
+  A row opens its details in a bottom sheet that closes by Close, Escape or a drag down.
+- Tablet, 700px to 1099px: the table keeps fewer columns, the charts sit two across, and details open under the row.
+- Desktop, 1100px to 1599px: every column shows, the charts sit three or four across, and details open under the row.
+- Wide, 1600px and up: the charts sit four across and details open in a side panel beside the table.
+
+The Columns button picks the visible columns for the current size and remembers the choice for that size.
+A phone held sideways, with a height under 500px, gets the tablet layout with a toolbar that scrolls away.

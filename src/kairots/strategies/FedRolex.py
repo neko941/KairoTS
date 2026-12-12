@@ -3,12 +3,13 @@
 Title: FedRolex: Model-Heterogeneous Federated Learning with Rolling Sub-Model Extraction
 Authors: Alam et al.
 Venue: Conference on Neural Information Processing Systems, 2022
-DOI: none
+DOI: 10.52202/068431-2152
 Preprint: arXiv:2212.01548v2
 Code: https://github.com/AIoT-MLSys-Lab/FedRolex/tree/813510997e1802eb756d53baa4229c90ce5ac008
 ID: 1636
 Family: Heterogeneous > PartialTraining > Sliced
 Tasks: Classification, Language modeling
+OpenReview: https://openreview.net/forum?id=OtxyysUdBE
 
 FedRolex: rolling sub-model extraction, Alam, Liu, Yan and Zhang, NeurIPS 2022 (arXiv:2212.01548v2).
 

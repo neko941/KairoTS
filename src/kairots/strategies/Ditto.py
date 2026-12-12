@@ -9,6 +9,7 @@ Code: none
 ID: 67
 Family: Personalized
 Tasks: Classification
+Published: https://proceedings.mlr.press/v139/li21h.html
 
 Reference: Li et al., ICML 2021, arXiv:2012.04221v3, Section 3 and Algorithm 1.
 

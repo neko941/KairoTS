@@ -9,6 +9,10 @@ Code: https://github.com/thuml/Time-Series-Library/tree/4e938a1767106324dd753b2a
 ID: 227
 Family: Model > Convolutional
 Tasks: Forecasting, Imputation, Classification, Anomaly detection
+OpenReview: https://openreview.net/forum?id=ju_Uqw384Oq
+Time complexity: k^2 L
+Memory complexity: L
+Test steps: 1
 
 Wu et al., "TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis," ICLR 2023, arXiv:2210.02186v3, Sections 3.1-3.2 and Appendix A.
 It follows the official implementation in TSLib (thuml/Time-Series-Library@4e938a1767106324dd753b2a44832bf870a0252e).

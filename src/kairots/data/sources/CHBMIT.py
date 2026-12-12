@@ -1,5 +1,11 @@
 """CHB-MIT Scalp EEG (Shoeb, MIT 2009; PhysioNet chbmit 1.0.0): seizure detection, one client per case.
 
+Granularity: 256 Hz
+Variates: 18
+Clients: 24 cases
+Download: Auto
+Data note: Scalp EEG cut into windows; seizure vs non-seizure labels.
+
 24 cases from 23 pediatric patients (chb21 is chb01 recorded 1.5 years later), 256 Hz, EDF files.
 Each recording is cut into `window_seconds` windows every `stride_seconds` (default: no overlap) of the 18 bipolar channels every montage shares.
 `band_pass` (low, high) Hz applies a zero-phase fourth-order Butterworth band-pass to each channel; `standardize` z-scores each channel of a recording.

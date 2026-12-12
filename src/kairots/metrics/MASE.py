@@ -1,4 +1,11 @@
 """Mergeable mean absolute scaled error follows TSLib `utils/m4_summary.py` `mase`.
+
+Error type: Scaled
+Symmetry: Symmetric; over- and under-forecasts count the same.
+Optimal for: Median
+Caveat: Below 1 beats the in-sample naive benchmark. Long horizons over a one-step benchmark give values far above 1, and scores with different benchmarks (naive or seasonal naive) do not compare.
+Error source: https://arxiv.org/abs/2203.10716 Eqs. 46-47
+
 It divides `|prediction - target|` by the mean absolute seasonal difference of the window's history.
 The seasonal difference is `|h[t] - h[t - m]|`, where m is the seasonality.
 It is computed per channel and pooled over scored positions.

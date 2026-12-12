@@ -9,6 +9,7 @@ Code: none
 ID: 3174
 Family: Decentralized
 Tasks: Classification
+OpenReview: https://openreview.net/forum?id=rv3JMrctsS
 
 .. rubric:: What
 

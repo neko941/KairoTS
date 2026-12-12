@@ -9,6 +9,11 @@ Code: none
 ID: 356698
 Family: Metric
 Tasks: Forecasting
+Error type: Scaled (RMSSE per series)
+Symmetry: Symmetric; over- and under-forecasts count the same.
+Optimal for: Mean
+Caveat: Each series is scaled by the in-sample MSE of the one-step naive benchmark; RMSSE is the M5 competition's measure.
+Error source: https://arxiv.org/abs/2203.10716 Eqs. 49-50
 
 WRMSSE is the M5 Accuracy competition score.
 The source is "M5 accuracy competition: Results, findings, and conclusions".
