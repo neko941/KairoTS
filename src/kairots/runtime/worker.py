@@ -24,7 +24,7 @@ from kairots.runtime.contracts import (
     TrainingBatch,
     TrainingExample,
 )
-from kairots.runtime.device import execution_device
+from kairots.runtime.device import execution_device, move_module, synchronize
 from kairots.runtime.seeds import configure_determinism
 from kairots.strategies.base import Strategy
 
@@ -221,9 +221,12 @@ class Worker:
             num_gpus=config.num_gpus,
         )
         torch.manual_seed(job.seed)
-        model = self.model_types[experiment.model.name](
-            config=model_config or experiment.model
-        ).to(device)
+        model = move_module(
+            self.model_types[experiment.model.name](
+                config=model_config or experiment.model
+            ),
+            device,
+        )
         # The model a client starts the round from; proximal terms anchor on it.
         start = {**job.downlink.tensors, **job.state.model_state}
         model.load_state_dict(start)
@@ -460,8 +463,7 @@ class Worker:
             loss_function=self.loss_function,
             reference_parameters=start,
         )
-        if device.type == "cuda":
-            torch.cuda.synchronize(device)
+        synchronize(device)
         fit_seconds = time.perf_counter() - fit_started
         # One step per client update, so a client that skips rounds lags
         # the global schedule; step by current_iteration if that matters.

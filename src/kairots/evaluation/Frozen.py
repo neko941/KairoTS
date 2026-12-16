@@ -11,6 +11,7 @@ from kairots.metrics._mean import add
 from kairots.metrics.MASE import seasonal_scales
 from kairots.metrics.Return import Return
 from kairots.registry import get
+from kairots.runtime.device import move_tensor
 
 
 @dataclass(kw_only=True)
@@ -163,8 +164,8 @@ class Frozen:
                 target_columns = getattr(task, "target_index", slice(None))
                 mean, scale = (
                     (
-                        scales[index][0][target_columns].to(device),
-                        scales[index][1][target_columns].to(device),
+                        move_tensor(scales[index][0][target_columns], device),
+                        move_tensor(scales[index][1][target_columns], device),
                     )
                     if restore and scales is not None
                     else (torch.zeros(()), torch.ones(()))
@@ -188,12 +189,14 @@ class Frozen:
                 ):
                     series = values[:, target_columns]
                     if restore:
-                        series = series.to(device) * scale + mean
+                        series = move_tensor(series, device) * scale + mean
                     seasonal = seasonal_scales(
                         series=series,
                         target_rows=[target for _, target in windows],
                         seasonality=experiment.data.source.seasonality,
-                    ).to(device)
+                    )
+                    if device.type != "mps":
+                        seasonal = seasonal.to(device)
                 loss_sum = torch.zeros((), device=device)
                 count = torch.zeros((), device=device)
                 # Scoring masks restart from the task's seed for every client and
@@ -222,7 +225,7 @@ class Frozen:
                     )
                     # Scatter the CPU input directly instead of staging it on GPU 0.
                     if not parallel:
-                        batch_x = batch_x.to(device=device)
+                        batch_x = move_tensor(batch_x, device)
                     first = position * batch_size
                     batch_windows = windows[first : first + batch_size]
                     prediction = self.predict(
@@ -231,7 +234,7 @@ class Frozen:
                         batch_x=batch_x,
                         windows=batch_windows,
                     )
-                    batch_y = batch_y.to(device=device)
+                    batch_y = move_tensor(batch_y, device)
                     scored_prediction, scored_target = prediction, batch_y
                     if restore:
                         # Quantile predictions carry a last axis of levels.
@@ -267,9 +270,21 @@ class Frozen:
                                 count=len(scored_target),
                             )
                             continue
+                        # Metrics accumulate in float64, which MPS lacks:
+                        # score MPS predictions on CPU tensors.
+                        metric_prediction = (
+                            scored_prediction.cpu()
+                            if scored_prediction.device.type == "mps"
+                            else scored_prediction
+                        )
+                        metric_target = (
+                            scored_target.cpu()
+                            if scored_target.device.type == "mps"
+                            else scored_target
+                        )
                         metric.update(
-                            prediction=scored_prediction,
-                            target=scored_target,
+                            prediction=metric_prediction,
+                            target=metric_target,
                             **(
                                 {"seasonal_scale": seasonal[first : first + batch_size]}
                                 if seasonal is not None

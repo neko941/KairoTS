@@ -218,13 +218,17 @@ def test_worker_client_data_cache_stays_bounded_for_realistic_series(
 
 
 @pytest.mark.parametrize(
-    ("policy", "remote", "num_gpus", "cuda_available", "expected"),
+    ("policy", "remote", "num_gpus", "cuda_available", "mps_available", "expected"),
     [
-        ("cpu", True, 0.0, True, "cpu"),
-        ("auto", True, 0.0, True, "cpu"),
-        ("auto", True, 0.5, True, "cuda"),
-        ("auto", False, 0.0, True, "cuda"),
-        ("auto", False, 0.0, False, "cpu"),
+        ("cpu", True, 0.0, True, True, "cpu"),
+        ("auto", True, 0.0, True, False, "cpu"),
+        ("auto", True, 0.5, True, True, "cuda"),
+        ("auto", False, 0.0, True, True, "cuda"),
+        ("auto", False, 0.0, False, False, "cpu"),
+        # MPS has no Ray allocation: remote workers select it in-process.
+        ("auto", True, 0.0, False, True, "mps"),
+        ("auto", False, 0.0, False, True, "mps"),
+        ("mps", True, 0.0, False, True, "mps"),
     ],
 )
 def test_execution_device_honors_resource_and_device_policy(
@@ -232,12 +236,16 @@ def test_execution_device_honors_resource_and_device_policy(
     remote: bool,
     num_gpus: float,
     cuda_available: bool,
+    mps_available: bool,
     expected: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from kairots.runtime.device import execution_device
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda_available)
+    monkeypatch.setattr(
+        "kairots.runtime.device.mps_available", lambda: mps_available
+    )
     assert (
         str(execution_device(policy=policy, remote=remote, num_gpus=num_gpus))
         == expected
@@ -250,6 +258,9 @@ def test_requested_cuda_without_visible_device_fails_clearly(
     from kairots.runtime.device import execution_device
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr("kairots.runtime.device.mps_available", lambda: False)
+    with pytest.raises(RuntimeError, match="MPS was requested but is unavailable"):
+        execution_device(policy="mps", remote=False, num_gpus=0)
     with pytest.raises(RuntimeError, match="CUDA was requested but is unavailable"):
         execution_device(policy="cuda", remote=True, num_gpus=0.5)
     with pytest.raises(RuntimeError, match="CUDA was requested but is unavailable"):

@@ -35,6 +35,9 @@ class Ray:
                 raise ValueError("Ray with runtime.device='cuda' needs num_gpus > 0")
             if self.device == "cpu" and self.num_gpus > 0:
                 raise ValueError("Ray with runtime.device='cpu' needs num_gpus=0")
+            if self.device == "mps" and self.num_gpus > 0:
+                # Ray has no MPS resource; workers select MPS in-process.
+                raise ValueError("Ray with runtime.device='mps' needs num_gpus=0")
 
     def __init__(self, *, experiment: Experiment, worker: Worker) -> None:
         self.experiment = experiment

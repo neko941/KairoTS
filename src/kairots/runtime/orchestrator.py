@@ -26,7 +26,7 @@ from kairots.metrics._continual import forecasting_summary
 from kairots.models.base import renamed
 from kairots.registry import get, info
 from kairots.runtime.contracts import ClientState, Job, Message, Result
-from kairots.runtime.device import execution_device
+from kairots.runtime.device import execution_device, move_module, mps_available
 from kairots.runtime.permissions import DataPermissions
 from kairots.runtime.seeds import configure_determinism, derive_seed
 from kairots.runtime.state import StateStore
@@ -167,6 +167,7 @@ def _provenance() -> dict[str, object]:
         "git_dirty": hashlib.sha256(diff.encode()).hexdigest() if diff else "",
         "host": platform.node(),
         "cuda": torch.version.cuda or "",
+        "mps": mps_available(),
         "gpus": [
             torch.cuda.get_device_name(index)
             for index in range(torch.cuda.device_count())
@@ -967,7 +968,7 @@ def _execute(
             }
             unique_models = {id(module): module for module in scoring_models.values()}
             for module in unique_models.values():
-                module.to(device)
+                move_module(module, device)
             for label, (member_ids, population_phases) in populations.items():
                 for scoring, scoring_parameters in scorings.items():
                     if label and scoring == "finetuned":

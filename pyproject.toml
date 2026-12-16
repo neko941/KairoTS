@@ -41,7 +41,7 @@ docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid"]
 analysis = ["matplotlib"]
 # TimeFFM's frozen GPT-2 backbone.
 llm = ["transformers"]
-vllm = ["vllm"]
+vllm = ["vllm; sys_platform == 'linux'"]
 # CHB-MIT band-pass (scipy) and the ConvNeXtBiLSTM scalogram branch (torchvision, matplotlib).
 eeg = ["scipy", "torchvision", "matplotlib"]
 # SearchCast's preprocessing search.
@@ -50,7 +50,7 @@ triton = [
     "triton; sys_platform == 'linux'",
     "triton-windows; sys_platform == 'win32'",
 ]
-cuda = ["ninja"]
+cuda = ["ninja; sys_platform != 'darwin'"]
 
 # Development groups are not part of the published package. PyPI refuses a package
 # whose dependencies name a git URL, and requirements-check is not on PyPI.

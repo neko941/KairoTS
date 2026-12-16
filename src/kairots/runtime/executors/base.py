@@ -23,10 +23,11 @@ class Executor:
                 "auto",
                 "cpu",
                 "cuda",
+                "mps",
                 "multi_cuda",
             ):
                 raise ValueError(
-                    "runtime.device must be 'auto', 'cpu', 'cuda', or 'multi_cuda'"
+                    "runtime.device must be 'auto', 'cpu', 'cuda', 'mps', or 'multi_cuda'"
                 )
             if (
                 isinstance(self.num_workers, bool)
