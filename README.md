@@ -1,6 +1,7 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/kairots-mark-light.svg"><img src="docs/assets/kairots-mark-dark.svg" alt="" height="30"></picture> KairoTS
 
 [![Latest tag](https://img.shields.io/github/v/tag/neko941/KairoTS?sort=semver&label=version&color=blue)](https://github.com/neko941/KairoTS/tags) [![Tests](https://img.shields.io/github/actions/workflow/status/neko941/KairoTS/tests.yml?branch=main&label=tests)](https://github.com/neko941/KairoTS/actions/workflows/tests.yml) [![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml) [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-green)](LICENSE) [![Stars](https://img.shields.io/github/stars/neko941/KairoTS?style=flat)](https://github.com/neko941/KairoTS/stargazers)
+[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)](#platform-support) [![Accelerators](https://img.shields.io/badge/accelerators-CUDA%20%7C%20MPS%20%7C%20CPU-orange)](#platform-support) [![Conda](https://img.shields.io/badge/conda-supported-44A833?logo=conda-forge&logoColor=white)](#install)
 
 KairoTS (pronounced /ˈkaɪrɒs/ or /ˈkaɪrəs/) is a modular framework for federated time-series learning.
 Pick a task, dataset, partition, split, model and strategy by name, and run it on one process or across Ray workers.
@@ -27,6 +28,39 @@ pip install -e ".[triton,cuda]"  # optional: GPU Triton and CUDA JIT kernels
 
 KairoTS needs Python 3.14.
 Raw data downloads on first use into `datasets/`.
+
+With conda (recommended; same commands on Linux, Windows and macOS):
+
+```bash
+git clone https://github.com/neko941/KairoTS && cd KairoTS
+conda create -p .conda python=3.14 pip
+conda activate ./.conda
+pip install -e .
+```
+
+Conda provides Python 3.14; dependencies come from `pyproject.toml` via
+pip, so macOS gets the Apple Silicon (MPS) PyTorch wheel and
+Linux/Windows get the CUDA wheel where available.
+
+## Platform support
+
+`runtime.device` defaults to `auto`, which resolves **CUDA > MPS > CPU** in
+one place; force it per run with `--runtime.device cpu|cuda|mps`.
+Ray workers select MPS in-process (`runtime.num_gpus` stays `0` on macOS —
+Ray has no MPS resource).
+
+| OS | CPU | NVIDIA CUDA | Apple MPS | AMD ROCm | Install |
+|---|---|---|---|---|---|
+| Linux | ✅ | ✅ tested (GTX 1650) | — | 🚧 not yet tested | conda / pip |
+| Windows | ✅ | ✅ tested (GTX 1650) | — | 🚧 not yet tested | conda / pip |
+| macOS (Apple Silicon) | ✅ | — | ✅ tested (Mac mini M6) | — | conda / pip |
+| macOS (Intel) | ✅ | — | — | — | conda / pip |
+
+Notes: MPS has no float64, so modules and batches moved to MPS are cast to
+float32 and float64 metrics are scored on CPU; use `cpu` for exact float64
+analytic strategies. Deterministic algorithms are warn-only on MPS.
+The `vllm` extra is Linux-only; the `triton`/`cuda` extras do not install
+on macOS.
 
 ## Your own models and strategies
 
