@@ -1,11 +1,14 @@
 """Choose a worker/evaluation device from the resolved executor policy.
 
-Central dispatch: every caller asks here once. ``auto`` resolves
-cuda > mps > cpu. Ray cannot schedule MPS as a GPU resource, so Ray
-workers run with ``num_gpus=0`` and select MPS in-process here.
-MPS has no float64: modules/batches moved to MPS are cast to float32
-(analytic float64 strategies lose that precision on MPS; use cpu for
-exact float64), and float64 metrics run on CPU tensors.
+Central dispatch means every caller asks here once.
+``auto`` resolves cuda > mps > cpu.
+Ray cannot schedule MPS as a GPU resource.
+Ray workers run with ``num_gpus=0`` and select MPS in-process here.
+MPS has no float64.
+Modules and batches moved to MPS are cast to float32.
+Analytic float64 strategies lose that precision on MPS.
+Use cpu for exact float64.
+Float64 metrics run on CPU tensors.
 """
 
 import torch

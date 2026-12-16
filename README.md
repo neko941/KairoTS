@@ -38,16 +38,18 @@ conda activate ./.conda
 pip install -e .
 ```
 
-Conda provides Python 3.14; dependencies come from `pyproject.toml` via
-pip, so macOS gets the Apple Silicon (MPS) PyTorch wheel and
-Linux/Windows get the CUDA wheel where available.
+Conda provides Python 3.14.
+Dependencies come from `pyproject.toml` via pip.
+macOS gets the Apple Silicon (MPS) PyTorch wheel.
+Linux and Windows get the CUDA wheel where available.
 
 ## Platform support
 
-`runtime.device` defaults to `auto`, which resolves **CUDA > MPS > CPU** in
-one place; force it per run with `--runtime.device cpu|cuda|mps`.
-Ray workers select MPS in-process (`runtime.num_gpus` stays `0` on macOS —
-Ray has no MPS resource).
+`runtime.device` defaults to `auto`.
+Auto resolves **CUDA > MPS > CPU** in one place.
+Force it per run with `--runtime.device cpu|cuda|mps`.
+Ray workers select MPS in-process.
+`runtime.num_gpus` stays `0` on macOS because Ray has no MPS resource.
 
 | OS | CPU | NVIDIA CUDA | Apple MPS | AMD ROCm | Install |
 |---|---|---|---|---|---|
@@ -56,11 +58,13 @@ Ray has no MPS resource).
 | macOS (Apple Silicon) | ✅ | — | ✅ tested (Mac mini M6) | — | conda / pip |
 | macOS (Intel) | ✅ | — | — | — | conda / pip |
 
-Notes: MPS has no float64, so modules and batches moved to MPS are cast to
-float32 and float64 metrics are scored on CPU; use `cpu` for exact float64
-analytic strategies. Deterministic algorithms are warn-only on MPS.
-The `vllm` extra is Linux-only; the `triton`/`cuda` extras do not install
-on macOS.
+MPS has no float64.
+Modules and batches moved to MPS are cast to float32.
+Float64 metrics are scored on CPU.
+Use `cpu` for exact float64 analytic strategies.
+Deterministic algorithms are warn-only on MPS.
+The `vllm` extra is Linux-only.
+The `triton` and `cuda` extras do not install on macOS.
 
 ## Your own models and strategies
 
