@@ -164,8 +164,12 @@ class Frozen:
                 target_columns = getattr(task, "target_index", slice(None))
                 mean, scale = (
                     (
-                        move_tensor(scales[index][0][target_columns], device),
-                        move_tensor(scales[index][1][target_columns], device),
+                        move_tensor(
+                            tensor=scales[index][0][target_columns], device=device
+                        ),
+                        move_tensor(
+                            tensor=scales[index][1][target_columns], device=device
+                        ),
                     )
                     if restore and scales is not None
                     else (torch.zeros(()), torch.ones(()))
@@ -189,7 +193,9 @@ class Frozen:
                 ):
                     series = values[:, target_columns]
                     if restore:
-                        series = move_tensor(series, device) * scale + mean
+                        series = (
+                            move_tensor(tensor=series, device=device) * scale + mean
+                        )
                     seasonal = seasonal_scales(
                         series=series,
                         target_rows=[target for _, target in windows],
@@ -225,7 +231,7 @@ class Frozen:
                     )
                     # Scatter the CPU input directly instead of staging it on GPU 0.
                     if not parallel:
-                        batch_x = move_tensor(batch_x, device)
+                        batch_x = move_tensor(tensor=batch_x, device=device)
                     first = position * batch_size
                     batch_windows = windows[first : first + batch_size]
                     prediction = self.predict(
@@ -234,7 +240,7 @@ class Frozen:
                         batch_x=batch_x,
                         windows=batch_windows,
                     )
-                    batch_y = move_tensor(batch_y, device)
+                    batch_y = move_tensor(tensor=batch_y, device=device)
                     scored_prediction, scored_target = prediction, batch_y
                     if restore:
                         # Quantile predictions carry a last axis of levels.

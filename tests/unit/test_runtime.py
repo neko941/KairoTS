@@ -243,9 +243,7 @@ def test_execution_device_honors_resource_and_device_policy(
     from kairots.runtime.device import execution_device
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda_available)
-    monkeypatch.setattr(
-        "kairots.runtime.device.mps_available", lambda: mps_available
-    )
+    monkeypatch.setattr("kairots.runtime.device.mps_available", lambda: mps_available)
     assert (
         str(execution_device(policy=policy, remote=remote, num_gpus=num_gpus))
         == expected

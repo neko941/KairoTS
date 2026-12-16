@@ -968,7 +968,7 @@ def _execute(
             }
             unique_models = {id(module): module for module in scoring_models.values()}
             for module in unique_models.values():
-                move_module(module, device)
+                move_module(module=module, device=device)
             for label, (member_ids, population_phases) in populations.items():
                 for scoring, scoring_parameters in scorings.items():
                     if label and scoring == "finetuned":

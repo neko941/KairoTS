@@ -9,8 +9,8 @@ from torch import nn
 
 from kairots.learners.base import Learner, Learning
 from kairots.registry import get
-from kairots.runtime.device import move_tensor
 from kairots.runtime.contracts import TrainingBatch, TrainingExample
+from kairots.runtime.device import move_tensor
 
 
 @dataclass(kw_only=True)
@@ -58,14 +58,18 @@ class Gradient:
         autocast = self.config.precision == "bf16" and device.type in ("cuda", "mps")
         prediction_model = model
         if self.parallel:
-            forward = _BFloat16Forward(model=model, device_type=device.type) if autocast else model
+            forward = (
+                _BFloat16Forward(model=model, device_type=device.type)
+                if autocast
+                else model
+            )
             prediction_model = nn.DataParallel(forward)
         loss_sum = torch.zeros((), device=device)
         count = 0
         for batch in batches:
             batch_x, batch_y = batch
             if not self.parallel:
-                batch_x = move_tensor(batch_x, device, non_blocking=True)
+                batch_x = move_tensor(tensor=batch_x, device=device, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(
                 device_type=device.type,
@@ -73,11 +77,13 @@ class Gradient:
                 enabled=autocast,
             ):
                 prediction = prediction_model(batch_x=batch_x)
-                batch_y = move_tensor(batch_y, device, non_blocking=True)
+                batch_y = move_tensor(tensor=batch_y, device=device, non_blocking=True)
                 # A model may supervise more than the horizon (FITS also backcasts).
                 supervision = getattr(model, "supervision", None)
                 if self.parallel and supervision is not None:
-                    batch_x = move_tensor(batch_x, device, non_blocking=True)
+                    batch_x = move_tensor(
+                        tensor=batch_x, device=device, non_blocking=True
+                    )
                 target = (
                     batch_y
                     if supervision is None
@@ -85,8 +91,10 @@ class Gradient:
                 )
                 loss = loss_function(prediction=prediction, target=target)
                 if isinstance(batch, TrainingBatch):
-                    target_b = move_tensor(batch.target_b, device, non_blocking=True)
-                    mixing = move_tensor(batch.mixing, device)
+                    target_b = move_tensor(
+                        tensor=batch.target_b, device=device, non_blocking=True
+                    )
+                    mixing = move_tensor(tensor=batch.mixing, device=device)
                     if supervision is not None:
                         target_b = supervision(batch_x=batch_x, batch_y=target_b)
                     loss = mixing * loss + (1 - mixing) * loss_function(

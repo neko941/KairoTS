@@ -42,21 +42,23 @@ def execution_device(*, policy: str, remote: bool, num_gpus: float) -> torch.dev
     return torch.device("cpu")
 
 
-def synchronize(device: torch.device) -> None:
+def synchronize(*, device: torch.device) -> None:
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     elif device.type == "mps":
         torch.mps.synchronize()
 
 
-def move_module(module: nn.Module, device: torch.device) -> nn.Module:
+def move_module(*, module: nn.Module, device: torch.device) -> nn.Module:
     """Move a module to ``device``; MPS casts float64 parameters to float32."""
     if device.type == "mps":
         return module.to(device=device, dtype=torch.float32)
     return module.to(device)
 
 
-def move_tensor(tensor: Tensor, device: torch.device, *, non_blocking: bool = False) -> Tensor:
+def move_tensor(
+    *, tensor: Tensor, device: torch.device, non_blocking: bool = False
+) -> Tensor:
     """Move a tensor to ``device``; MPS casts float64 to float32."""
     if device.type == "mps" and tensor.dtype == torch.float64:
         tensor = tensor.float()

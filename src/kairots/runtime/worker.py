@@ -222,10 +222,10 @@ class Worker:
         )
         torch.manual_seed(job.seed)
         model = move_module(
-            self.model_types[experiment.model.name](
+            module=self.model_types[experiment.model.name](
                 config=model_config or experiment.model
             ),
-            device,
+            device=device,
         )
         # The model a client starts the round from; proximal terms anchor on it.
         start = {**job.downlink.tensors, **job.state.model_state}
@@ -463,7 +463,7 @@ class Worker:
             loss_function=self.loss_function,
             reference_parameters=start,
         )
-        synchronize(device)
+        synchronize(device=device)
         fit_seconds = time.perf_counter() - fit_started
         # One step per client update, so a client that skips rounds lags
         # the global schedule; step by current_iteration if that matters.
