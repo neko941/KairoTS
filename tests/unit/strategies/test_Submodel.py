@@ -2,17 +2,51 @@ from __future__ import annotations
 
 import pytest
 
-from kairots.registry import get
+from kairots.models.base import Sliceable
+from kairots.registry import get, names
 from kairots.runtime.contracts import Message
 
 
-@pytest.mark.parametrize("strategy_name", ["HeteroFL", "FederatedDropout"])
+def _sliceable() -> list[str]:
+    """Every model a width-cutting strategy accepts: those that inherit `Sliceable`."""
+    return [
+        name
+        for name in names(category="models")
+        if issubclass(get(category="models", name=name), Sliceable)
+    ]
+
+
+def test_sliceable_models() -> None:
+    """The models whose widths the `Sliced` family cuts, named once by the mixin."""
+    assert _sliceable() == [
+        "Autoformer",
+        "CNN",
+        "GRU",
+        "Informer",
+        "LSTM",
+        "PatchTST",
+        "PiXTime",
+        "RNN",
+        "TimeMixer",
+        "TimesNet",
+        "Transformer",
+        "iFlashformer",
+        "iFlowformer",
+        "iInformer",
+        "iReformer",
+        "iTransformer",
+    ]
+    for strategy in ("HeteroFL", "FederatedDropout", "FedRolex", "FjORD", "eFD"):
+        assert get(category="strategies", name=strategy).MODELS == ("Sliceable",)
+
+
+@pytest.mark.parametrize("strategy_name", ["HeteroFL", "FederatedDropout", "FedRolex"])
 def test_submodel_cuts_every_listed_model(strategy_name: str) -> None:
-    """Each model in MODELS: the downlink loads into the submodel and averages back."""
+    """Each model that inherits `Sliceable`: the downlink loads into the submodel and averages back."""
     from types import SimpleNamespace
 
     recipe = get(category="strategies", name=strategy_name)
-    for model in recipe.MODELS:
+    for model in _sliceable():
         model_type = get(category="models", name=model)
         config = model_type.Config()
         strategy = recipe(

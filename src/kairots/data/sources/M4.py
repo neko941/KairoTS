@@ -16,6 +16,10 @@ Samples: 253±593 (SoftwareX 2026)
 CV: 0.35±0.25 (SoftwareX 2026)
 Download: Auto
 Data note: Six frequencies; horizons 6 to 48.
+
+`categories` adds six one-hot channels for each series' domain in `M4-info.csv` (`CATEGORIES`, in that order).
+They are constant over a series; ESRNN appends them to every input, as the winning submission did.
+List them in `input_channels` after `value` to read them.
 """
 
 import csv
@@ -35,6 +39,8 @@ URL_ROOT = (
     f"{SOURCE_REVISION}/Dataset"
 )
 INFO_SHA256 = "26a75cc9b9f65e351b39b0bdbb7e3464ac837df0baf541ab55abdd2ba1a14c88"
+# Domains of M4-info.csv, in the order of the one-hot channels.
+CATEGORIES = ("Demographic", "Finance", "Industry", "Macro", "Micro", "Other")
 
 
 @dataclass(kw_only=True)
@@ -133,6 +139,8 @@ class M4(Collection):
         variant: str = "Yearly"
         seasonality: int = 1
         raw_path: str = "datasets/M4/raw"
+        # Add one-hot domain channels named after CATEGORIES.
+        categories: bool = False
 
     @classmethod
     def raw_files(cls, *, config: Config) -> list[Path]:
@@ -230,19 +238,18 @@ class M4(Collection):
                             f"expected {test_steps}"
                         )
                     series_values = np.concatenate((train_values, test_values))
-                    clients.append(
-                        (
-                            series_id,
-                            pl.DataFrame(
-                                {
-                                    "date": np.arange(len(series_values)),
-                                    "fold": ["train"] * len(train_values)
-                                    + ["test"] * len(test_values),
-                                    "value": series_values,
-                                }
-                            ),
+                    columns = {
+                        "date": np.arange(len(series_values)),
+                        "fold": ["train"] * len(train_values)
+                        + ["test"] * len(test_values),
+                        "value": series_values,
+                    }
+                    if config.categories:
+                        columns |= _category_columns(
+                            category=metadata[series_id]["category"],
+                            length=len(series_values),
                         )
-                    )
+                    clients.append((series_id, pl.DataFrame(columns)))
         if seen != set(metadata):
             raise ValueError(
                 f"M4 {period} train rows omit metadata IDs: "
@@ -269,3 +276,13 @@ class M4(Collection):
                 },
             },
         )
+
+
+def _category_columns(*, category: str, length: int) -> dict[str, np.ndarray]:
+    """One constant one-hot column per domain."""
+    if category not in CATEGORIES:
+        raise ValueError(f"unknown M4 category {category!r}")
+    return {
+        name: np.full(length, float(name == category), dtype=np.float32)
+        for name in CATEGORIES
+    }

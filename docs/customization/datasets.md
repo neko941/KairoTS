@@ -19,13 +19,20 @@ Source (base.py)
     Hierarchical        every series of a hierarchy as channels, with its summing matrix
       TourismLarge      555 monthly Australian tourism series, 304 at the bottom level
   Collection            differently sized univariate series, one client each
+    M1                    Monash `.tsf`; `variant`: Yearly, Quarterly, Monthly
     M3                    original competition `.xls`; `variant`: Yearly, Quarterly, Monthly, Other
     M4                    official train/test folds; `variant`: Yearly, Quarterly, Monthly, Weekly, Daily, Hourly
+    NN5                   Monash `.tsf`, 111 daily cash-machine series; `variant`: Daily, DailyMissing
+    CIF2016               Monash `.tsf`, 72 monthly series; `variant`: Monthly12, Monthly6 (by horizon)
+    Wikipedia             Monash `.tsf`, 145,063 daily page-view series; `variant`: Daily
     M5                   official grouped retail-sales folds and weights
       M5                 30,490 product-store series, 28-day holdout via `fold`
   Panel                 many equal-length labeled sequences (classification)
     UEA                 variant: BasicMotions or EthanolConcentration; shared `.ts` reader
     CHBMIT              scalp EEG seizure detection, one client per case; `per_channel` makes each channel window its own sample
+    HARTH               free-living activity, 22 subjects, back and thigh accelerometers; one client per subject
+    HAR70Plus           free-living activity of 18 adults aged 70-95; one client per subject
+    UCIHAR              30 subjects' smartphone activity, official 70/30 subject folds; one client per subject
     Irregular           rows are a sample's own observation times, NaN where unobserved
       PhysioNet2012     protocol: mortality or CSDI imputation
   SpatioTemporal        sensor networks recorded over time
@@ -34,6 +41,8 @@ Source (base.py)
 
 A series source returns frames with `date` and the channels.
 A panel source returns one row per sample and step: `sample, step, fold, label` and the channels.
+The HAR sources share `_har.py`: windows that cross an activity boundary are dropped, and samples stay in recording order.
+`test_subjects` and `validation_subjects` hold whole subjects out; `ClassTimeRatio` cuts each subject's activities by time instead.
 
 ## Combine datasets
 
@@ -69,7 +78,9 @@ A new combination is one file in `src/kairots/data/combined/` that subclasses `C
 
 A new dataset variant can be a config field when its reader and schema are shared.
 ETDataset uses `variant` for ETTh1, ETTh2, ETTm1, ETTm2 or the hourly ETTh1 + ETTh2 composite.
-M3 and M4 use `variant` for their frequency; the defaults are `Yearly`.
+M1, M3 and M4 use `variant` for their frequency; the defaults are `Yearly`.
+M4 `categories` adds six one-hot domain channels (Demographic, Finance, Industry, Macro, Micro, Other) from the M4 info file; ES-RNN reads them.
+NN5, CIF2016 and Wikipedia read the Monash archive's `.tsf` files (shared reader `_tsf.py`); each series' last forecast horizon is its test fold.
 UEA selects a problem with `variant`, and PeMS selects its district with `variant`.
 PhysioNet2012 uses `protocol` to choose mortality classification or CSDI imputation.
 Raw files are read-only.

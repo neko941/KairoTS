@@ -858,6 +858,14 @@
     "classifier.2.weight",
     "classifier.2.bias"
   ],
+  "ESRNN": [
+    "keys",
+    "forecasts"
+  ],
+  "ETS": [
+    "keys",
+    "forecasts"
+  ],
   "FITS": [
     "weight_real",
     "weight_imag",
@@ -1471,6 +1479,7 @@
     "head.projection.bias"
   ],
   "Naive": [],
+  "Naive2": [],
   "NLinear": [
     "temporal.linears.0.weight",
     "temporal.linears.0.bias"

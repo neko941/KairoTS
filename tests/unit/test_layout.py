@@ -14,11 +14,13 @@ def test_model_helpers_have_their_own_named_files() -> None:
     for path in models.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         if path == models / "base.py":
-            # Besides `Model` and the `PassThrough` head, only shared schema bases live here.
+            # Besides `Model`, the `Sliceable` family marker and the `PassThrough` head,
+            # only shared schema bases live here.
             for node in tree.body:
                 if isinstance(node, ast.ClassDef) and node.name not in {
                     "Model",
                     "PassThrough",
+                    "Sliceable",
                 }:
                     assert len(node.body) == 1
                     assert isinstance(node.body[0], ast.ClassDef)

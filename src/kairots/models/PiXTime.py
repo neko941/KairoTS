@@ -50,12 +50,18 @@ from kairots.layers.InvertedEmbedding import InvertedEmbedding
 from kairots.layers.InvertedEncoder import InvertedEncoder
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
 from kairots.layers.RevIN import RevIN
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 SHARED = "shared."
 
 
-class PiXTime(Model):
+class PiXTime(Model, Sliceable):
     GROUP = "Transformer"
     TASKS = ("Forecasting",)
     COVARIATES = ("past",)

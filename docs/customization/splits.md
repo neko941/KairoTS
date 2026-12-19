@@ -11,7 +11,8 @@ Panel data use local sample indexes.
 | `CompleteWindowRatio` | series | target periods cut at `ratios` of each client's rows; windows never cross a timestamp gap |
 | `TaskWindowRatio` | series | `CompleteWindowRatio` inside ordered time segments (`task_ranges`, or `base_length` then `task_length` rows); windows never cross a segment boundary |
 | `Predefined` | panel | keeps the archive's train/test folds; draws `validation_ratio` of each class from train (floored, seeded) |
-| `TestFold` | series | tiles official test and held-out validation folds; trains on earlier windows |
+| `ClassTimeRatio` | panel | inside each client and class, the earliest samples train and the last `test_ratio` test (floored, at least one); one sample dropped at each cut; no randomness |
+| `TestFold` | series | tiles official test and held-out validation folds; trains on earlier windows, or with `last_train_window` on one window that ends at the train cut |
 
 `Predefined.split(*, samples)` gets one row per sample with `fold` and `label`.
 

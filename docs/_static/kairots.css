@@ -1,0 +1,5 @@
+/* Small additions to the pydata theme, kept in line with DESIGN.md. */
+/* Code shows a slashed zero and equal-width digits, so 0 and O never mix up. */
+code, kbd, samp, pre { font-variant-numeric: tabular-nums slashed-zero; }
+/* Opening quote marks hang outside the text edge (Safari only; other browsers ignore it). */
+.bd-article { hanging-punctuation: first allow-end last; }

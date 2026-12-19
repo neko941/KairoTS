@@ -55,39 +55,46 @@ def fetch(*, remote: RemoteFile, root: Path) -> Path:
     if remote.extract is not None and (root / remote.extract).is_dir():
         return root / remote.extract
     if not target.is_file():
-        errors: list[str] = []
-        failure_type: type[Exception] = ConnectionError
-        for url in remote.urls:
-            for attempt in range(1, ATTEMPTS + 1):
-                try:
-                    _stream(
-                        url=url, target=target, sha256=remote.sha256, md5=remote.md5
-                    )
-                    break
-                except ChecksumError as error:
-                    failure_type = ChecksumError
-                    errors.append(f"{url}: {error}")
-                    break
-                except (urllib.error.URLError, OSError, TimeoutError) as error:
-                    failure_type = ConnectionError
-                    errors.append(f"{url} (attempt {attempt}): {error}")
-                    permanent = url.startswith("file:") or (
-                        isinstance(error, urllib.error.HTTPError) and error.code < 500
-                    )
-                    if permanent:
-                        break  # a 4xx or a missing local file will not change
-                    time.sleep(2**attempt if attempt < ATTEMPTS else 0)
-            if target.is_file():
-                break
-        else:
-            raise failure_type(
-                f"could not download {remote.path}:\n  " + "\n  ".join(errors)
-            )
+        _download(remote=remote, target=target)
     if remote.extract is None:
         return target
     unpacked = _extract(archive=target, directory=root / remote.extract)
     target.unlink()
     return unpacked
+
+
+def _download(*, remote: RemoteFile, target: Path) -> None:
+    """Try each URL in turn until one gives a verified file."""
+    errors: list[str] = []
+    failure_type: type[Exception] = ConnectionError
+    for url in remote.urls:
+        failure = _attempt_url(url=url, remote=remote, target=target, errors=errors)
+        if failure is None:
+            return
+        failure_type = failure
+    raise failure_type(f"could not download {remote.path}:\n  " + "\n  ".join(errors))
+
+
+def _attempt_url(
+    *, url: str, remote: RemoteFile, target: Path, errors: list[str]
+) -> type[Exception] | None:
+    """Download from one URL with retries; None on success, else the kind of failure."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            _stream(url=url, target=target, sha256=remote.sha256, md5=remote.md5)
+            return None
+        except ChecksumError as error:
+            errors.append(f"{url}: {error}")
+            return ChecksumError
+        except (urllib.error.URLError, OSError, TimeoutError) as error:
+            errors.append(f"{url} (attempt {attempt}): {error}")
+            permanent = url.startswith("file:") or (
+                isinstance(error, urllib.error.HTTPError) and error.code < 500
+            )
+            if permanent:
+                return ConnectionError  # a 4xx or a missing local file will not change
+            time.sleep(2**attempt if attempt < ATTEMPTS else 0)
+    return ConnectionError
 
 
 def _stream(*, url: str, target: Path, sha256: str | None, md5: str | None) -> None:

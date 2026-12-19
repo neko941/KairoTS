@@ -8,6 +8,7 @@ The main class comes first; its private blocks follow it.
 Each task is a head method, such as `forecasting` or `classification`.
 `config.head` selects one, and `forward` calls it.
 When tasks share a body, the selected task's layers live in `self.head`.
+Tasks that run the same code then share one method under each name (`classification = forecasting`).
 `self.head` is built from a private class per task, looked up in a `_HEADS` dictionary at the end of the file.
 A task whose body output is already the answer uses the shared `PassThrough` head from `models/base.py`.
 `TimesNet` and `DLinear` are larger examples.
@@ -28,9 +29,7 @@ class Linear(Model):
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         return self.head(features=self.temporal(batch_x=batch_x))
 
-    def classification(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(features=self.temporal(batch_x=batch_x))
-
+    classification = forecasting  # same path; self.head differs per task
 
 
 class _Classification(nn.Module): ...

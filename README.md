@@ -1,7 +1,7 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/kairots-mark-light.svg"><img src="docs/assets/kairots-mark-dark.svg" alt="" height="30"></picture> KairoTS
 
 [![Latest tag](https://img.shields.io/github/v/tag/neko941/KairoTS?sort=semver&label=version&color=blue)](https://github.com/neko941/KairoTS/tags) [![Tests](https://img.shields.io/github/actions/workflow/status/neko941/KairoTS/tests.yml?branch=main&label=tests)](https://github.com/neko941/KairoTS/actions/workflows/tests.yml) [![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml) [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-green)](LICENSE) [![Stars](https://img.shields.io/github/stars/neko941/KairoTS?style=flat)](https://github.com/neko941/KairoTS/stargazers)
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)](#platform-support) [![Accelerators](https://img.shields.io/badge/accelerators-CUDA%20%7C%20MPS%20%7C%20CPU-orange)](#platform-support) [![Conda](https://img.shields.io/badge/conda-supported-44A833?logo=conda-forge&logoColor=white)](#install)
+[![NVIDIA CUDA](https://img.shields.io/badge/NVIDIA-CUDA-76B900?logo=nvidia&logoColor=white)](#platform-support) [![Apple Silicon MPS](https://img.shields.io/badge/Apple%20Silicon-MPS-000000?logo=apple&logoColor=white)](#platform-support) [![Linux | Windows | macOS](https://img.shields.io/badge/OS-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)](#platform-support) [![Conda](https://img.shields.io/badge/conda-supported-44A833?logo=conda-forge&logoColor=white)](#install)
 
 KairoTS (pronounced /ˈkaɪrɒs/ or /ˈkaɪrəs/) is a modular framework for federated time-series learning.
 Pick a task, dataset, partition, split, model and strategy by name, and run it on one process or across Ray workers.
@@ -45,18 +45,17 @@ Linux and Windows get the CUDA wheel where available.
 
 ## Platform support
 
+| Backend | Hardware | Operating systems |
+|---|---|---|
+| CUDA | NVIDIA GPUs | Linux, Windows |
+| MPS (Metal) | Apple Silicon Macs (M-series) | macOS |
+| CPU | any 64-bit x86 or ARM processor | Linux, Windows, macOS |
+
 `runtime.device` defaults to `auto`.
 Auto resolves **CUDA > MPS > CPU** in one place.
 Force it per run with `--runtime.device cpu|cuda|mps`.
 Ray workers select MPS in-process.
 `runtime.num_gpus` stays `0` on macOS because Ray has no MPS resource.
-
-| OS | CPU | NVIDIA CUDA | Apple MPS | AMD ROCm | Install |
-|---|---|---|---|---|---|
-| Linux | ✅ | ✅ tested (GTX 1650) | — | 🚧 not yet tested | conda / pip |
-| Windows | ✅ | ✅ tested (GTX 1650) | — | 🚧 not yet tested | conda / pip |
-| macOS (Apple Silicon) | ✅ | — | ✅ tested (Mac mini M6) | — | conda / pip |
-| macOS (Intel) | ✅ | — | — | — | conda / pip |
 
 MPS has no float64.
 Modules and batches moved to MPS are cast to float32.

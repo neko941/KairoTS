@@ -7,7 +7,6 @@ They share the worker's batching, learner, optimizer and strategy-specific fitti
 |---|---|---|
 | `Offline` | Full training split on every update, for any task | None |
 | `ClassIncremental` | Disjoint round releases from consecutive classification-label groups | Optional replay in client state |
-
 | `TimeSegments` | Forecasting tasks as consecutive time segments; each round trains on the whole current task | Optional replay in client state |
 
 `Continual` in `training/base.py` is the non-selectable base for period schedules.

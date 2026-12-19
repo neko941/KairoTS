@@ -95,6 +95,16 @@ def _class_constants(
             for statement in node.body
             if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
+        # `classification = forecasting` defines a head method under a second name.
+        methods |= {
+            target.id
+            for statement in node.body
+            if isinstance(statement, ast.Assign)
+            and isinstance(statement.value, ast.Name)
+            and statement.value.id in methods
+            for target in statement.targets
+            if isinstance(target, ast.Name)
+        }
     elif component is not None:
         constants = {
             key: value

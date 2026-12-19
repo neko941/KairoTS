@@ -4,6 +4,7 @@ Inputs are `[batch, input_length, input_channels]`.
 The recurrent encoder runs over the time axis and reads the top layer's final hidden state.
 Bidirectional models concatenate the final forward and backward top-layer hidden states.
 Inter-layer dropout applies only when `recurrent_layers > 1`, and final-state dropout runs before the task head in `self.head`.
+`width_layout` names the hidden width of every gate block, so sub-model strategies (FjORD) can shrink `hidden`.
 """
 
 from dataclasses import dataclass
@@ -11,10 +12,10 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor, nn
 
-from kairots.models.base import Dropout, HiddenWidth, Model
+from kairots.models.base import Dropout, HiddenWidth, Model, Sliceable
 
 
-class Recurrent(Model):
+class Recurrent(Model, Sliceable):
     GROUP = "Recurrent"
     TASKS = ("Forecasting", "Classification")
 
@@ -92,8 +93,33 @@ class Recurrent(Model):
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         return self.head(features=self._encode(batch_x=batch_x))
 
-    def classification(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(features=self._encode(batch_x=batch_x))
+    # Both tasks encode the window and then run their own head.
+    classification = forecasting
+
+    def width_layout(self, *, name: str) -> dict[int, tuple[int, int, str, int]]:
+        """{axis: (outer, 1, "hidden", hidden)} of parameter `name`: gate blocks and directions are outer blocks.
+
+        Ordered Dropout (FjORD) slices every gate block at the same hidden positions, as `ODLSTM` does."""
+        hidden = self.config.hidden
+        directions = 2 if self.config.bidirectional else 1
+        parts = name.split(".")
+        if parts[0] == "head":
+            return (
+                {1: (directions, 1, "hidden", hidden)} if parts[-1] == "weight" else {}
+            )
+        if parts[0] != "recurrent":
+            return {}
+        gates = _GATES[self.recurrent.mode]
+        kind, connection, layer = parts[1].split("_")[:3]
+        layout = {0: (gates, 1, "hidden", hidden)}
+        if kind == "weight" and connection == "hh":
+            layout[1] = (1, 1, "hidden", hidden)
+        elif kind == "weight" and layer != "l0":
+            layout[1] = (directions, 1, "hidden", hidden)
+        return layout
+
+
+_GATES = {"LSTM": 4, "GRU": 3, "RNN_TANH": 1, "RNN_RELU": 1}
 
 
 class _Forecasting(nn.Module):

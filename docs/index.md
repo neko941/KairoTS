@@ -4,6 +4,7 @@ A modular federated time-series learning framework.
 
 Start with [Getting started](getting-started.md).
 Each category below lists its components by group and links to one page per component.
+[What KairoTS supports](reference/support.md) charts every category by its groups and families.
 [Paper settings covered](reference/reproductions.md) lists the configs that reproduce published results.
 The [catalogue page](https://neko941.github.io/KairoTS/catalogue/) compares every model, strategy and dataset in one table, built from the docstrings on each push.
 
@@ -31,6 +32,7 @@ customization/index
 
 reference/conventions
 reference/pitfalls
+reference/support
 reference/catalog
 reference/reproductions
 reference/api

@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass, replace
 from typing import Any
 
-import ray  # type: ignore[import-not-found]
+import ray
 from torch import Tensor
 
 from kairots.config.schema import Experiment

@@ -1,0 +1,22 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "HARTH",
+      "raw_path": "datasets/HARTH/raw",
+      "batch_size": 32,
+      "window_seconds": 5.0,
+      "num_classes": 12
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "ClassTimeRatio", "test_ratio": 0.2, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen"},
+  "runtime": {"name": "Serial"}
+}

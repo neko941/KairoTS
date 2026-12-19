@@ -1,0 +1,104 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "variant": "Handwriting",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "input_channels": [
+        "channel_0",
+        "channel_1",
+        "channel_2"
+      ],
+      "input_length": 152,
+      "num_classes": 26
+    },
+    "partition": {
+      "name": "Dirichlet",
+      "num_clients": 10,
+      "alpha": 0.5,
+      "min_samples": 10,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "Transformer",
+    "head": "Classification",
+    "d_model": 64,
+    "d_ff": 128,
+    "attention_heads": 4,
+    "encoder_layers": 3,
+    "step_sizes": true
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 5,
+    "learning_rate": 0.1,
+    "optimizer": {
+      "name": "SGD",
+      "momentum": 0.0,
+      "weight_decay": 0.0
+    }
+  },
+  "scheduler": {
+    "name": "MultiStep",
+    "fractions": [
+      0.5,
+      0.75
+    ],
+    "factor": 0.1
+  },
+  "strategy": {
+    "name": "NeFL",
+    "model_rates": [
+      0.6,
+      0.8,
+      1.0
+    ],
+    "submodel_layers": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "flex": 2,
+    "iterations": 100,
+    "join_ratio": 1.0
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "CrossEntropy"
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 941
+  }
+}

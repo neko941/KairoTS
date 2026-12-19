@@ -40,10 +40,16 @@ from torch import Tensor, nn
 from torch.nn import functional
 
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 
-class TimesNet(Model):
+class TimesNet(Model, Sliceable):
     GROUP = "Convolutional"
     COVARIATES = ("calendar",)
 
@@ -80,11 +86,8 @@ class TimesNet(Model):
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         return self.head(batch_x=batch_x, body=self.body)
 
-    def classification(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(batch_x=batch_x, body=self.body)
-
-    def imputation(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(batch_x=batch_x, body=self.body)
+    # Every task runs its own head, which calls the shared body.
+    classification = imputation = forecasting
 
 
 class _InceptionBlock(nn.Module):

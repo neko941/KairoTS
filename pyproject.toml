@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.7.1"
+version = "0.8.0"
 description = "A modular federated time-series learning framework"
 readme = "README.md"
 license = "MIT-0"
@@ -34,8 +34,8 @@ dev = [
     "pytest",
     "ruff",
     "pyright",
-    "ai-slop-detector==3.23.0",
-    "semgrep==1.189.0",
+    "ai-slop-detector==3.23.1",
+    "semgrep==1.190.0",
 ]
 docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid"]
 analysis = ["matplotlib"]
@@ -85,6 +85,7 @@ ignore = ["ANN401", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "src/kairots/**/[A-Z]*.py" = ["N801", "N999"]
 "src/kairots/models/i*.py" = ["N801", "N999"]
+"src/kairots/strategies/eFD.py" = ["N801", "N999"]
 "tests/**/test_*.py" = ["N999"]
 "src/kairots/models/iReformer.py" = ["ANN", "E501", "I", "N"]
 "src/kairots/kernels/**/triton_kernel.py" = ["ANN", "N803"]

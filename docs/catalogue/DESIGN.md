@@ -28,6 +28,8 @@ colors:
   teal2: "#3aa9c9"
   slate: "#1a2338"
   focus: "#7fe3ff"
+  white: "#f4f8ff"
+  shadow: "#05081a"
 typography:
   title:
     fontFamily: system-ui
@@ -69,11 +71,16 @@ Night blues carry the background, silver carries panels, and dark glass carries 
 Teal and cyan carry state: the light strips, the active filter, focus rings and links.
 Gold marks values copied from another source.
 Red and green are not used.
+Every shade keeps the night hue: white is a blue-tinted #f4f8ff, never pure white, and shadows are night0 at low opacity, never black.
+The Sakuga effects use the same palette (teal accent, lavender and violet shades), with no pink.
+Fades and glows use eased gradients with several stops, so they end without a visible edge.
 
 ## Typography
 
 Light system sans for the title, regular for body text, with tabular figures so numbers line up in columns.
 Monospace is kept for labels, codes and measurements: column headers, counters and the chart titles.
+Code and codes show a slashed zero, and opening quote marks hang outside the text edge where the browser supports it.
+Light weights are only used at large sizes, so small text stays readable.
 
 ## Motion
 
@@ -83,6 +90,8 @@ A tab switch gets a short fade (240ms).
 Only the first load gets the full entrance with growing bars and counting figures.
 Presses scale to 0.97, the row panel eases in from its row, and hover motion only runs for a mouse.
 With reduced motion, movement stops and colour changes and fades stay.
+Effects draw on every frame, not on twos, so they run at the display's rate and never below 24 frames a second.
+A group that fades in or out (the butterfly, a sunburst ring) fades as one layer, so its overlapping parts never show through each other.
 
 ## Components
 
@@ -95,6 +104,14 @@ With reduced motion, movement stops and colour changes and fades stay.
   Family filters take several values, shown as a count badge, and reduced motion turns the effects off.
 - Controls: every control shows hover, press, focus and disabled states; focus is a 2px cyan ring.
 - Empty result: says which search or filters hid every row, with one button that clears them.
+- Button labels stay on one line.
+- Chart marks that take keyboard focus keep the 2px cyan ring.
+
+## Page
+
+- The page has a description and a link preview image (docs/catalogue/preview.png, 1200 by 630), which scripts/catalogue.py copies next to the page.
+- Full-height parts use svh with a vh fallback, so phone toolbars never cover them.
+- Nothing scrolls sideways at the page level; wide tables scroll inside their own panel.
 
 ## Sizes
 

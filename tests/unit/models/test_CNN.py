@@ -220,3 +220,54 @@ def test_fedgse_cumulative_batch_norm_weights_batches() -> None:
     )
     assert result[name].item() == 5.0
     assert result[tracked].item() == 4
+
+
+def test_cnn_exits_score_every_held_classifier_and_cut_models_are_prefixes() -> None:
+    from dataclasses import replace
+
+    import torch
+
+    from kairots.models.CNN import CNN
+
+    for head in ("convolutional", "bottleneck"):
+        config = CNN.Config(
+            input_length=12,
+            input_channels=3,
+            num_classes=4,
+            hidden_sizes=(4, 8, 16),
+            exits=(0, 1),
+            exit_head=head,
+        )
+        model = CNN(config=config)
+        batch_x = torch.randn(2, 12, 3)
+        scores = model.exit_scores(batch_x=batch_x)
+        assert [tuple(score.shape) for score in scores] == [(2, 4)] * 3
+        model.eval()
+        assert torch.allclose(
+            model.classification(batch_x=batch_x),
+            model.exit_scores(batch_x=batch_x)[-1],
+        )
+        ensemble = CNN(config=replace(config, inference="ensemble"))
+        ensemble.load_state_dict(model.state_dict())
+        ensemble.eval()
+        assert torch.allclose(
+            ensemble.classification(batch_x=batch_x),
+            torch.stack(model.exit_scores(batch_x=batch_x)).mean(0),
+        )
+        cut = CNN(config=replace(config, depth=2))
+        assert set(cut.state_dict()) < set(model.state_dict())
+        assert (
+            not hasattr(cut, "classifier")
+            and len(cut.exit_scores(batch_x=batch_x)) == 2
+        )
+
+
+def test_cnn_rejects_exits_that_do_not_fit() -> None:
+    import pytest
+
+    from kairots.models.CNN import CNN
+
+    with pytest.raises(ValueError, match="exits"):
+        CNN.Config(hidden_sizes=(4, 8), exits=(1,))
+    with pytest.raises(ValueError, match="end at an exit"):
+        CNN.Config(hidden_sizes=(4, 8, 16), exits=(0,), depth=2)

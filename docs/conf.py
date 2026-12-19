@@ -10,6 +10,7 @@ from pathlib import Path
 from kairots import __version__
 from kairots._catalog import group_names, groups
 from kairots._docs import header
+from kairots._support import markdown
 from kairots.registry import catalog, get, module
 
 project = "KairoTS"
@@ -28,6 +29,14 @@ exclude_patterns = ["_build", "_categories.md", "_extra", "catalogue"]
 html_extra_path = ["_extra"]
 html_theme = "pydata_sphinx_theme"
 html_title = "KairoTS"
+html_static_path = ["_static"]
+html_css_files = ["kairots.css"]
+# Description and link preview for every page (the image is the catalogue's preview).
+myst_html_meta = {
+    "description": "KairoTS: a modular framework for federated time-series learning.",
+    "property=og:image": "https://neko941.github.io/KairoTS/catalogue/preview.png",
+    "name=twitter:card": "summary_large_image",
+}
 autodoc_typehints = "description"
 autodoc_member_order = "bysource"
 napoleon_google_docstring = True
@@ -187,8 +196,14 @@ def _write_reproductions() -> None:
     (REFERENCE / "reproductions.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def _write_support() -> None:
+    """Chart every category by its groups or families (kairots._support)."""
+    (REFERENCE / "support.md").write_text(markdown(), encoding="utf-8")
+
+
 _write_catalog()
 _write_reproductions()
+_write_support()
 
 
 def _write_catalogue_page() -> None:

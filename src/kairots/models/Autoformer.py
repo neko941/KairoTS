@@ -42,10 +42,16 @@ from torch.nn import functional
 
 from kairots.layers.DataEmbedding import DataEmbedding, split_input, validate_calendar
 from kairots.layers.SeriesDecomposition import decompose
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 
-class Autoformer(Model):
+class Autoformer(Model, Sliceable):
     GROUP = "Transformer"
     TASKS = ("Forecasting",)
     COVARIATES = ("calendar",)

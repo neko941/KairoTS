@@ -48,7 +48,13 @@ from torch import Tensor, nn
 from torch.nn import functional
 
 from kairots.layers.RevIN import RevIN
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 POSITIONAL = (
     "none",
@@ -64,7 +70,7 @@ POSITIONAL = (
 )
 
 
-class PatchTST(Model):
+class PatchTST(Model, Sliceable):
     GROUP = "Transformer"
     TASKS = ("Forecasting", "MaskedPatches")
 

@@ -19,10 +19,16 @@ from torch import Tensor, nn
 from kairots.layers.InvertedEmbedding import InvertedEmbedding
 from kairots.layers.InvertedEncoder import InvertedEncoder
 from kairots.layers.RevIN import RevIN
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 
-class InvertedTransformer(Model):
+class InvertedTransformer(Model, Sliceable):
     """Implement iTransformer forecasting, with attention hooks for paper variants."""
 
     TASKS = ("Forecasting",)

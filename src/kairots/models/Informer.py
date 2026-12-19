@@ -53,10 +53,10 @@ from torch.nn import functional
 
 from kairots.layers.Attention import Attention
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
-from kairots.models.base import Dropout, EmbeddingDimensions, Model
+from kairots.models.base import Dropout, EmbeddingDimensions, Model, Sliceable
 
 
-class Informer(Model):
+class Informer(Model, Sliceable):
     GROUP = "Transformer"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")

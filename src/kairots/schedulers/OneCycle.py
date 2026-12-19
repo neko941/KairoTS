@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from itertools import accumulate
 from typing import Any, Literal
 
-from torch import nn
+from torch import Tensor, nn
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LRScheduler
 
@@ -104,8 +104,8 @@ class _Cycles(LRScheduler):
             key: value for key, value in super().state_dict().items() if key != "config"
         }
 
-    def get_lr(self) -> list[float]:  # type: ignore[override]
-        return self._rates(step=self.last_epoch)
+    def get_lr(self) -> list[float | Tensor]:
+        return [*self._rates(step=self.last_epoch)]
 
     def _rates(self, *, step: int) -> list[float]:
         """torch OneCycleLR.get_lr for the cycle holding `step`; it also sets momentum or beta1."""

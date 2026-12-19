@@ -41,7 +41,6 @@ _SHARED_HOMES = {
     "layers": {"kairots.models.base.ResidualStack.Config"},
     "hidden": {"kairots.models.base.HiddenWidth.Config"},
     "raw_path": {"kairots.data.kinds.base.Source.Config"},
-    "seasonality": {"kairots.data.kinds.base.Source.Config"},
     "inverse": {"kairots.evaluation.Frozen.Frozen.Config"},
 }
 
@@ -82,15 +81,20 @@ _REVIEWED_HOMES = {
         "kairots.schedulers.Plateau.Plateau.Config": "updates without a lower training loss before cutting the rate",
     },
     "variant": {
+        "kairots.strategies.eFD.eFD.Config": "baseline: eFD or FjORD+eFD",
         "kairots.data.sources.ETDataset.ETDataset.Config": (
             "ETT frequency or hourly composite"
         ),
         "kairots.data.sources.DissolvedOxygen.DissolvedOxygen.Config": "river station",
+        "kairots.data.sources.CIF2016.CIF2016.Config": "CIF 2016 horizon group",
+        "kairots.data.sources.M1.M1.Config": "M1 frequency",
         "kairots.data.sources.M3.M3.Config": "M3 frequency",
         "kairots.data.sources.M4.M4.Config": "M4 frequency",
+        "kairots.data.sources.NN5.NN5.Config": "NN5 frequency",
         "kairots.data.sources.PeMS.PeMS.Config": "traffic district",
         "kairots.data.sources.SMD.SMD.Config": "SMD group or all-series view",
         "kairots.data.sources.UEA.UEA.Config": "UEA archive problem",
+        "kairots.data.sources.Wikipedia.Wikipedia.Config": "Wikipedia frequency",
     },
     "fold": {
         "kairots.data.sources.M5.M5.Config": "official M5 data fold",
@@ -174,6 +178,7 @@ _REVIEWED_HOMES = {
         "kairots.data.partitions._labeled.Labeled.Config": "partition assignment RNG",
         "kairots.data.splits.Predefined.Predefined.Config": "stratified fold RNG",
         "kairots.models.CSDI.CSDI.Config": "imputation target-pattern RNG",
+        "kairots.models.ESRNN.ESRNN.Config": "ensemble run and input-noise RNG",
         "kairots.models.SearchCast.SearchCast.Config": "TPE sampler and augmentation RNG",
         "kairots.models.TimeGrad.TimeGrad.Config": "forecast sampling RNG",
         "kairots.models.XGBoost.XGBoost.Config": "native booster RNG",
@@ -184,6 +189,8 @@ _REVIEWED_HOMES = {
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "scoring patch-mask RNG",
     },
     "alpha": {
+        "kairots.strategies.FjORD.FjORD.Config": "distillation weight of the KL term",
+        "kairots.strategies.DepthFL.DepthFL.Config": "FedDyn regularization strength",
         "kairots.data.partitions._labeled.Concentrated.Config": (
             "Dirichlet concentration"
         ),
@@ -194,6 +201,7 @@ _REVIEWED_HOMES = {
         "kairots.models.STASNN.STASNN.Config": "spike surrogate gradient slope",
     },
     "beta": {
+        "kairots.strategies.ScaleFL.ScaleFL.Config": "exit self-distillation weight",
         "kairots.metrics.SmoothL1.SmoothL1.Config": "error at which the loss turns linear",
         "kairots.models.FeDPM.FeDPM.Config": "Smooth L1 threshold of the training loss",
         "kairots.strategies.FLwF2.FLwF2.Config": "previous-client teacher weight",
@@ -286,6 +294,10 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "head derived and checked from task HEAD",
     },
     "reconstruct": {"kairots.models.*": "derived from task RECONSTRUCTS"},
+    "seasonality": {
+        "kairots.data.kinds.base.Source.Config": "seasonal period of the dataset",
+        "kairots.models.*": "seasonal period filled and checked from the source",
+    },
     "output_channels": {
         "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
@@ -460,8 +472,31 @@ _REVIEWED_HOMES = {
         "kairots.models.Transformer.Transformer.Config": "known history steps fed to the decoder",
         "kairots.models.Autoformer.Autoformer.Config": "known history steps fed to the decoder",
     },
+    "window_seconds": {
+        "kairots.data.sources.CHBMIT.CHBMIT.Config": "seconds per window",
+        "kairots.data.sources.HARTH.HARTH.Config": "seconds per window",
+        "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "seconds per window",
+    },
+    "subjects": {
+        "kairots.data.sources.HARTH.HARTH.Config": "subjects to load",
+        "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "subjects to load",
+    },
+    "test_subjects": {
+        "kairots.data.sources.HARTH.HARTH.Config": "subjects held out for testing",
+        "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "subjects held out for testing",
+    },
+    "validation_subjects": {
+        "kairots.data.sources.HARTH.HARTH.Config": "subjects held out for validation",
+        "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "subjects held out for validation",
+    },
+    "validation_ratio": {
+        "kairots.data.splits.ClassTimeRatio.ClassTimeRatio.Config": "share of each activity's windows for validation",
+        "kairots.data.splits.Predefined.Predefined.Config": "share of the train fold for validation",
+    },
     "stride_seconds": {
         "kairots.data.sources.CHBMIT.CHBMIT.Config": "seconds between window starts",
+        "kairots.data.sources.HARTH.HARTH.Config": "seconds between window starts",
+        "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "seconds between window starts",
         "kairots.metrics.FalseAlarmRate.FalseAlarmRate.Config": "clock time one scored sample represents",
     },
     "moving_average": {
@@ -479,6 +514,7 @@ _REVIEWED_HOMES = {
     "window": {
         "kairots.models.EEGFuseFormer.EEGFuseFormer.Config": "STFT window function",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "STFT window length in samples",
+        "kairots.models.ESRNN.ESRNN.Config": "input window length in steps",
     },
     "embedding": {
         "kairots.models.CGMambaNet.CGMambaNet.Config": "patch embedding width d",
@@ -488,9 +524,41 @@ _REVIEWED_HOMES = {
         "kairots.layers.Recurrent.Recurrent.Config": "stacked recurrent layers",
         "kairots.models.TimeGrad.TimeGrad.Config": "stacked recurrent layers",
     },
+    "categories": {
+        "kairots.data.sources.M4.M4.Config": "adds M4 domain one-hot channels",
+        "kairots.models.ESRNN.ESRNN.Config": "count of domain one-hot input channels",
+        "kairots.models.PiXTime.PiXTime.Config": "variable category of each VE Table row",
+    },
+    "workers": {
+        "kairots.models.ESRNN.ESRNN.Config": "processes for the ensemble's repeated runs",
+        "kairots.models.ETS.ETS.Config": "processes for the series groups",
+    },
+    "dilations": {
+        "kairots.models.ESRNN.ESRNN.Config": "dilations of each dilated LSTM block",
+        "kairots.models.LightweightTCN.LightweightTCN.Config": "dilations of the TCN layers",
+    },
+    "depth": {
+        "kairots.models.Denoiser.Denoiser.Config": "noise predictor hidden layers",
+        "kairots.models.CNN.CNN.Config": "blocks built, for depth-cut submodels",
+    },
+    "distill": {
+        "kairots.strategies.DepthFL.DepthFL.Config": "mutual classifier distillation switch",
+        "kairots.strategies.FjORD.FjORD.Config": "optional p_max self-distillation switch",
+    },
+    "depths": {
+        "kairots.strategies.DepthFL.DepthFL.Config": "block counts of the depth levels",
+        "kairots.strategies.FedPMT.FedPMT.Config": "trained group counts by client index",
+        "kairots.strategies.ScaleFL.ScaleFL.Config": "exits kept per level",
+    },
+    "temperature": {
+        "kairots.strategies.FjORD.FjORD.Config": "distillation softmax temperature",
+        "kairots.strategies.ScaleFL.ScaleFL.Config": "exit distillation temperature tau",
+        "kairots.strategies.FLwF2.FLwF2.Config": "distillation softmax temperature",
+    },
     "cell": {
         "kairots.models.CfC.CfC.Config": "continuous-time cell architecture",
         "kairots.models.SegRNN.SegRNN.Config": "recurrent cell type",
+        "kairots.models.ESRNN.ESRNN.Config": "dilated LSTM cell type",
     },
 }
 

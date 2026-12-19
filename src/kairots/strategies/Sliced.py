@@ -15,7 +15,9 @@ Leaves choose the kept positions of each field in `indices`: first (HeteroFL) or
 `indices` is a function of the round, client and field, so every tensor reading or writing a width keeps the same positions.
 d_model is the residual stream, one field for every layer.
 d_ff and per-head widths are one field per feed-forward or attention block (`d_ff@<block>`), so per-layer choices (FedGSE, Federated Dropout) differ by layer.
-The downlink and uplink carry only the submodel, plus the 4-byte rate.
+The downlink and uplink carry only the submodel, plus the 4-byte rate (and a depth for depth-cutting leaves).
+A recurrent model (`Recurrent`) shrinks `hidden`, and its `width_layout` slices every gate block at the same positions.
+`level_scalars` and `level_config` let a leaf also cut depth: tensors of dropped blocks are neither sent nor returned.
 The server's per-element mean over holders comes from `PartialTraining`; this branch supplies the `grid`.
 With `scale`, a Scaler divides by r the output of every layer whose output width shrank, in training only.
 `assignment` "dynamic" draws each selected client's rate from `model_rates` by `proportions` every round.
@@ -31,6 +33,7 @@ Its classifier rows for those labels are not held: the server averages each row 
 Evaluation scores the global model."""
 
 import math
+import random
 import re
 from dataclasses import dataclass, fields, replace
 from typing import Any, cast
@@ -38,6 +41,7 @@ from typing import Any, cast
 import torch
 from torch import Tensor, nn
 
+from kairots.layers.Recurrent import Recurrent
 from kairots.models.base import EmbeddingDimensions
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.strategies.PartialTraining import STATISTICS, PartialTraining, _meta
@@ -56,34 +60,56 @@ class Sliced(PartialTraining):
     def __init__(self, *, config: Config) -> None:
         self.config = config
         self.rates: dict[int, float] = {}
-        self.fixed: dict[int, float] = {}
+        self.fixed: dict[int, int] = {}
         self.layouts: nn.Module | None = None
         self.draw_seed = ""
-        self.shapes: dict[float, dict[str, torch.Size]] = {}
+        self.shapes: dict[tuple[tuple[str, float], ...], dict[str, torch.Size]] = {}
 
     def setup(self, *, experiment: Any) -> None:
         self.model_config = experiment.model
         self.layouts = _meta(config=experiment.model)
+
+    def width(self, *, rate: float, size: float) -> int:
+        """The kept positions of a width `size` at `rate`: ceil(rate * size); ScaleFL rounds down."""
+        return math.ceil(rate * size)
 
     def submodel_config(self, *, config: Any, rate: float) -> Any:
         """The model config with every width shrunk to ceil(rate * width)."""
         if hasattr(config, "hidden_sizes"):
             return replace(
                 config,
-                hidden_sizes=tuple(math.ceil(rate * h) for h in config.hidden_sizes),
+                hidden_sizes=tuple(
+                    self.width(rate=rate, size=h) for h in config.hidden_sizes
+                ),
             )
+        if isinstance(config, Recurrent.Config):
+            return replace(config, hidden=self.width(rate=rate, size=config.hidden))
         if not isinstance(config, EmbeddingDimensions.Config):
             raise ValueError(f"{config.name} has no d_model/d_ff widths to shrink")
         widths = {
-            field.name: math.ceil(rate * getattr(config, field.name))
+            field.name: self.width(rate=rate, size=getattr(config, field.name))
             for field in fields(EmbeddingDimensions.Config)
             if field.name != "name"
         }
         # Every head keeps ceil(rate * head width) positions, so d_model rounds up to a
         # multiple of the head count; equal to ceil(rate * d_model) when that divides.
         heads = math.lcm(*(getattr(config, field, 1) for field in _HEADS))
-        widths["d_model"] = heads * math.ceil(rate * config.d_model / heads)
+        widths["d_model"] = heads * self.width(rate=rate, size=config.d_model / heads)
         return replace(config, **widths)
+
+    def level_scalars(self, *, client_id: int) -> dict[str, float]:
+        """What a client's submodel is, sent beside its tensors: the model rate."""
+        return {"model_rate": self.rates[client_id]}
+
+    def level_config(self, *, config: Any, scalars: dict[str, float]) -> Any:
+        """The submodel config the downlink scalars describe; depth-cutting leaves also drop blocks."""
+        return self.submodel_config(config=config, rate=scalars["model_rate"])
+
+    def client_for(
+        self, *, rate: float, scaled: tuple[str, ...], labels: tuple[int, ...], job: Job
+    ) -> Any:
+        """The local trainer of this job; leaves with their own loss return their own `Client`."""
+        return self.Client(rate=rate, scaled=scaled, labels=labels)
 
     def select_clients(
         self, *, client_ids: list[int], current_iteration: int, seed: int
@@ -142,20 +168,25 @@ class Sliced(PartialTraining):
     def build_downlink(
         self, *, global_params: dict[str, Tensor], client_id: int
     ) -> Message:
-        rate = self.rates[client_id]
-        if rate not in self.shapes:
+        scalars = self.level_scalars(client_id=client_id)
+        level = tuple(sorted(scalars.items()))
+        if level not in self.shapes:
             sub = _meta(
-                config=self.submodel_config(config=self.model_config, rate=rate)
+                config=self.level_config(config=self.model_config, scalars=scalars)
             )
-            self.shapes[rate] = {k: v.shape for k, v in sub.state_dict().items()}
+            self.shapes[level] = {k: v.shape for k, v in sub.state_dict().items()}
+        shapes = self.shapes[level]
         tensors = {}
         for name, value in global_params.items():
+            # A depth-cut submodel holds no tensor of the blocks it drops.
+            if name not in shapes:
+                continue
             tensor = value
             for axis, index in enumerate(
                 self.grid(
                     name=name,
                     full=value.shape,
-                    sub=self.shapes[rate][name],
+                    sub=shapes[name],
                     client_id=client_id,
                 )
             ):
@@ -166,7 +197,7 @@ class Sliced(PartialTraining):
             sender="server",
             receiver=f"client:{client_id}",
             tensors=tensors,
-            scalars={"model_rate": rate},
+            scalars=scalars,
         )
 
     def client_update(self, *, worker: Any, job: Job) -> Result:
@@ -174,7 +205,7 @@ class Sliced(PartialTraining):
             return self.statistics(worker=worker, job=job)
         rate = job.downlink.scalars["model_rate"]
         config = worker.client_experiment(client_id=job.client_id).model
-        sub_config = self.submodel_config(config=config, rate=rate)
+        sub_config = self.level_config(config=config, scalars=job.downlink.scalars)
         scaled: tuple[str, ...] = ()
         if self.config.scale and rate < 1:
             full = _meta(config=config).state_dict()
@@ -188,7 +219,7 @@ class Sliced(PartialTraining):
         # Every round is independent: the optimizer starts fresh and is not kept.
         result: Result = worker.update(
             job=replace(job, state=replace(job.state, optimizer_state={})),
-            client=self.Client(rate=rate, scaled=scaled, labels=labels),
+            client=self.client_for(rate=rate, scaled=scaled, labels=labels, job=job),
             model_config=sub_config,
         )
         state = replace(result.state, optimizer_state={})
@@ -271,3 +302,35 @@ def _layout(*, model: nn.Module, name: str) -> dict[int, tuple[int, int, str, in
                 else (tokens, 1, "d_model", width)
             }
     return {}
+
+
+class _First(Sliced):
+    """Grid helper: every shrunk width keeps its first positions, or with `seed` a random sorted subset."""
+
+    seed: str | None = None
+
+    def indices(self, *, field: str, width: int, keep: int, client_id: int) -> Tensor:
+        if self.seed is None:
+            return torch.arange(keep)
+        draw = random.Random(f"{self.seed}:{field}")
+        return torch.tensor(sorted(draw.sample(range(width), keep)))
+
+
+def nested_grid(
+    *, full: Any, sub: Any, seed: str | None = None
+) -> dict[str, list[Tensor]]:
+    """Per tensor of model config `full`, the positions per axis that the submodel `sub` keeps.
+
+    Every shrunk width keeps its first positions (per head in attention), as HeteroFL and FjORD do.
+    With `seed` it keeps a random subset of each width instead, as Federated Dropout does.
+    Tensors that `sub` does not hold are left out."""
+    helper = _First(config=Sliced.Config())
+    helper.seed = seed
+    helper.model_config = full
+    helper.layouts = _meta(config=full)
+    shapes = {k: v.shape for k, v in _meta(config=sub).state_dict().items()}
+    return {
+        name: helper.grid(name=name, full=value.shape, sub=shapes[name], client_id=0)
+        for name, value in helper.layouts.state_dict().items()
+        if name in shapes
+    }

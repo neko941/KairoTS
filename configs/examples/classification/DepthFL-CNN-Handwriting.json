@@ -1,0 +1,80 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "variant": "Handwriting",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "input_channels": [
+        "channel_0",
+        "channel_1",
+        "channel_2"
+      ],
+      "input_length": 152,
+      "num_classes": 26
+    },
+    "partition": {
+      "name": "Dirichlet",
+      "num_clients": 10,
+      "alpha": 0.5,
+      "min_samples": 10,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "CNN",
+    "head": "Classification",
+    "exits": [
+      0,
+      1,
+      2
+    ],
+    "exit_head": "bottleneck",
+    "inference": "ensemble"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 5,
+    "learning_rate": 0.1,
+    "optimizer": {
+      "name": "SGD",
+      "momentum": 0.0,
+      "weight_decay": 0.001
+    }
+  },
+  "scheduler": {
+    "name": "Exponential",
+    "factor": 0.998
+  },
+  "strategy": {
+    "name": "DepthFL",
+    "iterations": 100,
+    "join_ratio": 1.0
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "CrossEntropy"
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 941
+  }
+}

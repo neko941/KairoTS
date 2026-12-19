@@ -28,13 +28,12 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from kairots.strategies.HeteroFL import HeteroFL
 from kairots.strategies.Sliced import Sliced
 
 
 class FedRolex(Sliced):
     GROUP = "Federated"
-    MODELS = HeteroFL.MODELS
+    MODELS = ("Sliceable",)
 
     @dataclass(kw_only=True)
     class Config(Sliced.Config):

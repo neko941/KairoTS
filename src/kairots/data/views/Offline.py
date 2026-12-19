@@ -41,6 +41,13 @@ class Offline:
         # Panel data: values is [samples, steps, channels] and a window is
         # (sample, label). Series: a window is (start, target) row offsets.
         first, second = torch.tensor(windows, dtype=torch.long).reshape(-1, 2).T
+        if values.dim() != 3 and len(windows) and int(first.min()) < 0:
+            # A padded input (`TestFold.pad_input`) reads NaN before the series.
+            lead = -int(first.min())
+            values = torch.cat(
+                (values.new_full((lead, *values.shape[1:]), float("nan")), values)
+            )
+            first, second = first + lead, second + lead
         if shuffle and self.config.class_balanced and values.dim() == 3:
             counts = torch.bincount(second)
             order = torch.multinomial(

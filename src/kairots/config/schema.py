@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from copy import deepcopy
 from dataclasses import InitVar, asdict, dataclass, fields, is_dataclass
 from functools import partial
@@ -122,31 +122,13 @@ class Experiment:
                     read_value = partial(_path_value, experiment=experiment)
                 selected = tuple(selected)
                 for name_fields in (True,) if raw_names else (True, False):
-                    for namespace, category, name in selected:
-                        for path, allowed in (
-                            info(category=category, name=name)
-                            .get("REQUIRES", {})
-                            .items()
-                        ):
-                            explicit = path in provided or any(
-                                path.startswith(key + ".") for key in leaves
-                            )
-                            if path.endswith(".name") != name_fields and not explicit:
-                                continue
-                            value = read_value(path=path)
-                            if value in allowed:
-                                continue
-                            if explicit:
-                                raise ValueError(
-                                    f"{namespace} {name!r} needs {path} in {allowed}, "
-                                    f"got {value!r}"
-                                )
-                            if len(allowed) == 1:
-                                if path in updates and updates[path] != allowed[0]:
-                                    raise ValueError(
-                                        f"conflicting component REQUIRES for {path}"
-                                    )
-                                updates[path] = allowed[0]
+                    _required_updates(
+                        selected=selected,
+                        read_value=read_value,
+                        explicit=partial(_explicit, provided=provided, leaves=leaves),
+                        name_fields=name_fields,
+                        updates=updates,
+                    )
                     if updates:
                         break
                 if updates:
@@ -156,11 +138,7 @@ class Experiment:
                 experiment.__post_init__()
                 return experiment
             for path, value in updates.items():
-                parent = pending
-                parts = path.split(".")
-                for part in parts[:-1]:
-                    parent = parent.setdefault(part, {})
-                parent[parts[-1]] = deepcopy(value)
+                _set_path(values=pending, path=path, value=deepcopy(value))
 
     @classmethod
     def _from_dict(
@@ -239,6 +217,7 @@ class Experiment:
             ),
             "calendar_channels": len(getattr(task, "calendar", ())),
             "num_classes": getattr(data.source, "num_classes", None),
+            "seasonality": getattr(data.source, "seasonality", None),
             "head": task_type.HEAD,
             "reconstruct": task_type.RECONSTRUCTS,
             "num_quantiles": getattr(task, "num_quantiles", None),
@@ -470,6 +449,51 @@ class Experiment:
         return _lengths(data=self.data)
 
 
+def _explicit(*, path: str, provided: set[str], leaves: set[str]) -> bool:
+    """Whether the file or CLI gave `path`, itself or inside a value it set whole."""
+    return path in provided or any(path.startswith(key + ".") for key in leaves)
+
+
+def _required_updates(
+    *,
+    selected: tuple[tuple[str, str, str], ...],
+    read_value: Callable[..., Any],
+    explicit: Callable[..., bool],
+    name_fields: bool,
+    updates: dict[str, Any],
+) -> None:
+    """Add to `updates` the single allowed value of each unmet REQUIRES path of the selected components.
+
+    `name_fields` picks the `.name` paths or the other fields; a path the user gave counts in both passes and must already be allowed."""
+    for namespace, category, name in selected:
+        for path, allowed in (
+            info(category=category, name=name).get("REQUIRES", {}).items()
+        ):
+            given = explicit(path=path)
+            if path.endswith(".name") != name_fields and not given:
+                continue
+            value = read_value(path=path)
+            if value in allowed:
+                continue
+            if given:
+                raise ValueError(
+                    f"{namespace} {name!r} needs {path} in {allowed}, got {value!r}"
+                )
+            if len(allowed) == 1:
+                if path in updates and updates[path] != allowed[0]:
+                    raise ValueError(f"conflicting component REQUIRES for {path}")
+                updates[path] = allowed[0]
+
+
+def _set_path(*, values: dict[str, Any], path: str, value: Any) -> None:
+    """Set a dotted `path` in nested dictionaries, creating the missing levels."""
+    parent = values
+    parts = path.split(".")
+    for part in parts[:-1]:
+        parent = parent.setdefault(part, {})
+    parent[parts[-1]] = value
+
+
 def _path_value(*, experiment: Experiment, path: str) -> Any:
     """Read a declared config path; only an absent optional namespace yields None."""
     value: Any = experiment
@@ -515,31 +539,33 @@ def _required_names(*, values: dict[str, Any]) -> dict[str, Any]:
         if state in seen:
             raise ValueError("conflicting component name requirements")
         seen.add(state)
-        updates = {}
-        for _, category, name in _selected_components(experiment=selected):
-            for path, allowed in (
-                info(category=category, name=name).get("REQUIRES", {}).items()
-            ):
-                if not path.endswith(".name") or len(allowed) != 1:
-                    continue
-                if path in provided or any(
-                    path.startswith(key + ".") for key in leaves
-                ):
-                    continue
-                if _raw_path_value(values=selected, path=path) != allowed[0]:
-                    if path in updates and updates[path] != allowed[0]:
-                        raise ValueError(
-                            f"conflicting component name requirements for {path}"
-                        )
-                    updates[path] = allowed[0]
+        updates = _name_updates(values=selected, provided=provided, leaves=leaves)
         if not updates:
             return selected
         for path, value in updates.items():
-            parent = selected
-            parts = path.split(".")
-            for part in parts[:-1]:
-                parent = parent.setdefault(part, {})
-            parent[parts[-1]] = deepcopy(value)
+            _set_path(values=selected, path=path, value=deepcopy(value))
+
+
+def _name_updates(
+    *, values: dict[str, Any], provided: set[str], leaves: set[str]
+) -> dict[str, Any]:
+    """The single allowed `.name` of each unmet REQUIRES path that the user did not give."""
+    updates: dict[str, Any] = {}
+    for _, category, name in _selected_components(experiment=values):
+        for path, allowed in (
+            info(category=category, name=name).get("REQUIRES", {}).items()
+        ):
+            if not path.endswith(".name") or len(allowed) != 1:
+                continue
+            if _explicit(path=path, provided=provided, leaves=leaves):
+                continue
+            if _raw_path_value(values=values, path=path) != allowed[0]:
+                if path in updates and updates[path] != allowed[0]:
+                    raise ValueError(
+                        f"conflicting component name requirements for {path}"
+                    )
+                updates[path] = allowed[0]
+    return updates
 
 
 def _selected_components(

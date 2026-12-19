@@ -47,3 +47,33 @@ def test_transformer_classification_is_the_encoder_and_a_flatten_head() -> None:
     expected = model.head.projection(functional.gelu(encoded).flatten(1))
     torch.testing.assert_close(model(batch_x=batch_x), expected)
     assert expected.shape == (5, 4)
+
+
+def test_transformer_step_sizes_start_at_one_and_kept_layers_keep_names() -> None:
+    from dataclasses import replace
+
+    import torch
+
+    from kairots.models.Transformer import Transformer
+
+    config = Transformer.Config(
+        head="Classification",
+        input_length=8,
+        input_channels=2,
+        d_model=8,
+        d_ff=16,
+        attention_heads=2,
+        encoder_layers=3,
+        num_classes=3,
+    )
+    torch.manual_seed(0)
+    plain = Transformer(config=config).eval()
+    stepped = Transformer(config=replace(config, step_sizes=True)).eval()
+    stepped.load_state_dict({**stepped.state_dict(), **plain.state_dict()})
+    batch_x = torch.randn(2, 8, 2)
+    assert torch.allclose(
+        plain.classification(batch_x=batch_x), stepped.classification(batch_x=batch_x)
+    )
+    skipped = Transformer(config=replace(config, step_sizes=True, kept_layers=(0, 2)))
+    assert not any(name.startswith("encoder.1.") for name in skipped.state_dict())
+    assert "encoder.2.attention_step" in skipped.state_dict()

@@ -90,3 +90,24 @@ def test_m4_source_rejects_mismatched_ids_and_interior_missing_values(
 
     with pytest.raises(ValueError):
         _TinyM4.load(config=_TinyM4.Config(raw_path=str(tmp_path)))
+
+
+def test_m4_source_adds_one_hot_domain_channels(tmp_path: Path) -> None:
+    from kairots.data.sources.M4 import CATEGORIES
+
+    _write_m4(root=tmp_path)
+    plain = _TinyM4.load(config=_TinyM4.Config(raw_path=str(tmp_path)))
+    assert set(plain.clients[0][1].columns) == {"date", "fold", "value"}
+    source = _TinyM4.load(
+        config=_TinyM4.Config(raw_path=str(tmp_path), categories=True)
+    )
+    frame = source.clients[1][1]
+    assert [frame.get_column(name).to_list()[0] for name in CATEGORIES] == [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ]
+    assert frame.get_column("Finance").to_list() == [1.0] * 4

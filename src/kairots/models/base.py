@@ -1,4 +1,4 @@
-"""The `Model` base class every model extends, the shared `PassThrough` head, and settings shared by several models.
+"""The `Model` base class every model extends, the `Sliceable` family marker, the shared `PassThrough` head, and settings shared by several models.
 
 Diffusion settings carry method-specific profile overrides."""
 
@@ -60,6 +60,14 @@ class Model(nn.Module):
 
     def forward(self, **arguments: Any) -> Any:
         return getattr(self, self._head_method)(**arguments)
+
+
+class Sliceable:
+    """A model whose widths the `Sliced` strategies cut (HeteroFL, FederatedDropout, FedRolex, FjORD, eFD).
+
+    Its layer names follow conventions.md, Layer names, so a strategy reads every width from a parameter path.
+    A strategy lists `Sliceable` in `MODELS` and accepts every model that inherits it.
+    It adds no parameters, methods or settings, so state keys and results do not change."""
 
 
 class PassThrough(nn.Module):

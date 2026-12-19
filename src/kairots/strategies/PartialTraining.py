@@ -31,7 +31,7 @@ _STATISTICS = (".running_mean", ".running_var")
 class PartialTraining(Heterogeneous):
     ABSTRACT = True
     rates: dict[int, float]
-    fixed: dict[int, float]
+    fixed: dict[int, int]
     draw_seed: str
 
     @dataclass(kw_only=True)
@@ -96,31 +96,53 @@ class PartialTraining(Heterogeneous):
         current_iteration: int,
         seed: int,
     ) -> list[int]:
+        selected, levels = self.select_levels(
+            count=len(config.model_rates),
+            proportions=config.proportions,
+            assignment=config.assignment,
+            client_ids=client_ids,
+            current_iteration=current_iteration,
+            seed=seed,
+        )
+        self.rates = {c: config.model_rates[levels[c]] for c in selected}
+        return selected
+
+    def select_levels(
+        self,
+        *,
+        count: int,
+        proportions: tuple[float, ...],
+        assignment: str,
+        client_ids: list[int],
+        current_iteration: int,
+        seed: int,
+    ) -> tuple[list[int], dict[int, int]]:
+        """The round's clients and each one's level index in 0..count-1.
+
+        "dynamic" draws every selected client's level by `proportions` each round.
+        "fix" gives consecutive blocks of clients fixed levels in the same proportions."""
         selected = super().select_clients(
             client_ids=client_ids, current_iteration=current_iteration, seed=seed
         )
         self.draw_seed = f"{seed}:{current_iteration}"
-        levels = config.model_rates
-        weights = config.proportions or (1.0,) * len(levels)
-        if config.assignment == "dynamic":
+        weights = proportions or (1.0,) * count
+        if assignment == "dynamic":
             draw = random.Random(f"{seed}:model_rate")
-            self.rates = {c: draw.choices(levels, weights)[0] for c in selected}
-            return selected
+            return selected, {
+                c: draw.choices(range(count), weights)[0] for c in selected
+            }
         if not self.fixed:
             # Consecutive blocks of clients, sized by the proportions.
             bounds = list(itertools.accumulate(w / sum(weights) for w in weights))
             ordered = sorted(client_ids)
             self.fixed = {
-                c: levels[
-                    min(
-                        bisect.bisect_right(bounds, (position + 0.5) / len(ordered)),
-                        len(levels) - 1,
-                    )
-                ]
+                c: min(
+                    bisect.bisect_right(bounds, (position + 0.5) / len(ordered)),
+                    count - 1,
+                )
                 for position, c in enumerate(ordered)
             }
-        self.rates = {c: self.fixed[c] for c in selected}
-        return selected
+        return selected, {c: int(self.fixed[c]) for c in selected}
 
     def refresh(
         self, *, global_params: dict[str, Tensor], query: Any, by_batch: bool = False
@@ -264,14 +286,22 @@ class PartialTraining(Heterogeneous):
         """Per axis, the global positions a client's tensor holds: the whole tensor here."""
         return [torch.arange(size) for size in full]
 
+    def uplink_weight(self, *, message: Message) -> float:
+        """A client's weight in the per-element mean: 1, unweighted; FjORD weights by data amount."""
+        return 1.0
+
     def aggregate(
         self, *, uplinks: list[Message], global_params: dict[str, Tensor]
     ) -> dict[str, Tensor]:
-        """Each element: the unweighted mean over the clients holding it (not NaN), else its global value."""
+        """Each element: the mean over the clients holding it (not NaN), weighted by `uplink_weight`, else its global value."""
         merged = {}
         for name, value in global_params.items():
             held = [
-                (int(message.sender.split(":")[1]), message.tensors[name])
+                (
+                    int(message.sender.split(":")[1]),
+                    message.tensors[name],
+                    self.uplink_weight(message=message),
+                )
                 for message in uplinks
                 if name in message.tensors
             ]
@@ -279,11 +309,14 @@ class PartialTraining(Heterogeneous):
                 merged[name] = value
                 continue
             if value.ndim == 0:
-                merged[name] = torch.stack([tensor for _, tensor in held]).mean()
+                weights = torch.tensor([weight for *_, weight in held])
+                merged[name] = (
+                    torch.stack([tensor for _, tensor, _ in held]).to(weights) * weights
+                ).sum().to(value) / weights.sum().to(value)
                 continue
             total = torch.zeros_like(value)
             count = torch.zeros_like(value)
-            for client_id, tensor in held:
+            for client_id, tensor, weight in held:
                 where = torch.meshgrid(
                     *self.grid(
                         name=name,
@@ -295,11 +328,15 @@ class PartialTraining(Heterogeneous):
                 )
                 # A NaN element is not held (Sliced `mask`: a missing label's row).
                 tensor = tensor.to(value.dtype)
-                total.index_put_(where, tensor.nan_to_num(0.0), accumulate=True)
-                count.index_put_(
-                    where, (~tensor.isnan()).to(value.dtype), accumulate=True
+                total.index_put_(
+                    where, weight * tensor.nan_to_num(0.0), accumulate=True
                 )
-            merged[name] = torch.where(count > 0, total / count.clamp(min=1), value)
+                count.index_put_(
+                    where, weight * (~tensor.isnan()).to(value.dtype), accumulate=True
+                )
+            merged[name] = torch.where(
+                count > 0, total / torch.where(count > 0, count, 1), value
+            )
         return merged
 
 

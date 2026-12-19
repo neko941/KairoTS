@@ -215,6 +215,6 @@ def cuda_wkv5(
     _, heads, _, head_width = receptance.shape
     expanded_decay = time_decay.float().expand(heads, head_width)
     expanded_bonus = time_first.to(dtype=torch.bfloat16).expand(heads, head_width)
-    return _WKV5CudaAutograd.apply(  # type: ignore[return-value]
+    return _WKV5CudaAutograd.apply(
         receptance, key, value, expanded_decay, expanded_bonus
     )

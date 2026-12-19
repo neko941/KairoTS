@@ -48,6 +48,26 @@ If two parent families override the same hook, the class fails at import.
 It can define that hook itself to resolve the clash.
 The clash never resolves silently by method order.
 
+## One round
+
+Every family runs the same loop in `runtime/orchestrator.py`; a family changes it only through the hooks below.
+A continual schedule (`training` with `CONTINUAL = True`) runs `periods` × `strategy.iterations` rounds.
+On each client the schedule picks the training windows and the learner fits them (`Gradient`, `Reinforce` on its environment, `Estimator`, ...).
+
+```mermaid
+flowchart TD
+    setup["strategy.setup"] --> round{"next round of periods × iterations"}
+    round --> prepare["strategy.prepare_round"]
+    prepare --> select["strategy.select_clients"]
+    select --> downlink["strategy.build_downlink, per selected client"]
+    downlink --> fit["executor runs each fit job: client_update, schedule windows, learner fit"]
+    fit --> exchange["strategy.exchange: peer messages (Decentralized gossip)"]
+    exchange --> aggregate["strategy.aggregate: new global parameters from the uplinks"]
+    aggregate --> broadcast["strategy.broadcast, strategy.refresh"]
+    broadcast --> evaluate["evaluation every evaluation.interval rounds (every round when continual)"]
+    evaluate --> round
+```
+
 ## Contract
 
 | Member | Purpose |

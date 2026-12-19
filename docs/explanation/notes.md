@@ -1,5 +1,104 @@
 # Design notes
 
+## ES-RNN, ETS and FFORMA for M4
+
+`ESRNN` follows Smyl (2020) and the C++ code in M4-methods (method 118).
+`ES_RNN.cc` covers Quarterly, Monthly, Daily and Hourly, and `ES_RNN_E.cc` covers Yearly and Weekly.
+The `Table4-ESRNN-*` configs copy each frequency's constants from those files.
+Where the paper and the code differ, the code wins:
+- Weekly is fitted without seasonality (the paper describes a 52-week season).
+- Hourly uses standard dilated LSTMs with a cell-state penalty of 1.
+- Daily and Weekly keep 114 and 337 input steps (the paper says 112 and 335).
+- The loss skips the first window of each series, and the ensemble of specialists adds input noise in its validation pass.
+- In the ensemble of specialists only the first network changes its per-series learning rate, as in the code.
+The C++ seeds from the clock; `seed` makes runs repeatable instead.
+The prediction-interval programs are not ported.
+Both models are transductive: they fit one window per series and forecast those same series.
+That window ends at the train cut (`TestFold.last_train_window`).
+`layers/FittedSeries.py` keys each series by a hash of its values, so the test windows find their fitted forecasts.
+One series at a time (`series_batch: 1`, as in the C++) takes about 0.4 s per series per epoch on one CPU core, so a faithful Monthly run is days long.
+`series_batch` shares one update across many series: it is much faster, but it takes fewer, averaged steps, so it is no longer the paper's optimization.
+`workers` runs the ensemble's repeats in parallel.
+
+`ETS` is a clean-room implementation of Hyndman, Koehler, Snyder and Grose (2002) and Hyndman, Akram and Archibald (2008).
+It is written from the papers because the R `forecast` package is GPL-3.
+It fits every allowed error, trend, season and damping combination by maximum likelihood and keeps the lowest AICc.
+Additive models match statsmodels' `ETSModel`.
+Multiplicative seasonal models follow the papers' state space updates, which differ from the Holt-Winters form statsmodels uses.
+
+FFORMA (Montero-Manso et al., 2020) is not included.
+It needs the nine R `forecast` methods (auto.arima, TBATS, NNETAR and others), 42 `tsfeatures` features and a custom XGBoost objective, all GPL-3 R code.
+
+## Sub-model depth: FjORD, DepthFL, ScaleFL and NeFL
+
+The four papers were read through the maintainer's own-words specs of the published versions (2026-12-19), with the official code where it exists.
+The paper is the default wherever paper and code differ.
+
+`Sliced` now lets a leaf cut depth as well as width.
+`level_scalars` says what a client's submodel is, and `level_config` builds it; tensors of dropped blocks are neither sent nor returned.
+The CNN gained early exits (`exits`, `exit_head`, `depth`, `inference`), the Transformer step sizes and skipped layers (`step_sizes`, `kept_layers`).
+Recurrent models gained a `width_layout`, so width strategies slice every gate block at the same hidden positions.
+With their defaults all three models are unchanged, and every existing config resolves as before.
+
+FjORD samples the width per mini-batch, as the coauthors' Ordered Dropout notebook does; the paper says "iteration".
+Each width keeps its own batch-norm statistics on the server, and the global model is scored with the p = 1 set.
+With `distill`, a step below p_max adds T^2 KL(teacher || student) and the teacher's cross-entropy; the paper leaves the exact form at p = p_max open.
+The server weights clients by train samples, the paper's WA; the uplink carries that count as a 4-byte scalar.
+
+DepthFL has no official code, and its Algorithm 1 was rebuilt from Eqs. 1-3 and FedDyn.
+The first author's Flower baseline (adap/flower, baselines/depthfl) settles four details the paper leaves open.
+They are the bottleneck head, a detached KL teacher, the logit-average ensemble and the "consistency rampup" exp(-5 (1 - t / 300)^2) on the KL weight.
+FedDyn's h corrects weights and biases only, as that baseline does.
+The global model is the KairoTS CNN with a classifier after every block, the paper's ConvNet (hidden 64, 128, 256, 512).
+
+ScaleFL picks each level's depth and width by the paper's search over parameter cost (Eq. 1), with depths at the CNN's exits.
+On the default CNN every level below the full one keeps three exits, because the last block holds most of the parameters.
+The code's fixed exits and widths are `search` false with `model_rates` and `depths`.
+The loss follows Eq. 5, normalized by l (l + 1) and with the KL summed over classes; the code halves the normalization and averages the KL.
+The code's late distillation (`distill_after` 0.25) and Scaler (`scale`) are options, off by default.
+
+NeFL takes the code's channel fraction sqrt(gamma), which the spec found settles the paper's open meaning of gamma_W.
+Step sizes and batch-norm layers are kept per submodel; LayerNorm is consistent, as the paper sets for ViT.
+Depth needs residual blocks, so it runs on the Transformer, whose post-norm residual takes the scaled branch.
+The CNN supports NeFL-W only.
+
+`eFD` holds FjORD's two baselines as one strategy, by the maintainer's choice (2026-12-19).
+`variant` "eFD" trains one independent model per tier with Federated Dropout's random submodels, and scores the widest tier's model.
+`variant` "FjORD+eFD" is FjORD with clients reaching the next tier's width.
+A step above the client's own p_max drops a random min(0.25, 1 - p_max / p) of every width.
+The paper gives these baselines a few lines, so the per-round redraw of eFD and the per-step dropout of FjORD + eFD are this port's reading.
+
+Not implemented: DepthFL's masked language model and KD-sim study, ScaleFL's adaptive inference and BERT exits.
+
+Handwriting has 150 training samples, so 10 Dirichlet clients hold about 15 each: one batch of 16, one optimizer step per local epoch.
+`Sliced` starts the optimizer fresh every round, so a short run takes few steps whatever the optimizer.
+With 1 local epoch, 3 rounds are 3 steps and the test loss stays near ln 26 for FedAvg and FjORD alike.
+The FjORD-CNN, FjORD-LSTM and eFD-CNN examples therefore train 5 local epochs, as the DepthFL, ScaleFL and NeFL ones do.
+FjORD at the single width 1.0, without distillation, mask, Scaler or static norms, gives FedAvg's scores exactly with plain SGD (tested).
+
+## Naive2 and M4 OWA
+
+`M4OWA` divides by the Naive2 sMAPE and MASE that the M4 paper pins, so the `Table4-Naive2-*` configs check `Naive2` against them.
+`Naive2` follows the organizers' R code (M4-methods, `Benchmarks and Evaluation.R`).
+It tests seasonality with the 90% autocorrelation limit at the seasonal lag and divides out classical multiplicative seasonal figures.
+Its forecast is the last adjusted value times the last period's figures.
+The method needs each series' whole history, so the configs set `TestFold.pad_input` with an input as long as the longest training series.
+Shorter series are padded with NaN at the start, and `Naive2` reads only the finite values.
+On the real M4 test sets every frequency scores OWA 1.000 (sMAPE: Yearly 16.342, Quarterly 11.012, Monthly 14.427, Weekly 9.161, Daily 3.045, Hourly 18.383).
+
+## HAR sources and the per-activity split
+
+`HARTH`, `HAR70Plus` and `UCIHAR` keep one client per subject.
+Their windows stay in recording order, and a window that crosses an activity boundary is dropped.
+`ClassTimeRatio` is the federated example split: inside each subject and activity, the first 80% of windows train and the last 20% test.
+One cut across a whole recording would leave the test fold with whatever activity the session ended on, so each activity is cut on its own.
+The window just before each cut is dropped because, with overlapping strides, it shares samples with the first test window.
+An activity with fewer than two windows stays in train, and the rule has no randomness.
+UCI-HAR's own subject folds are ignored there (`ignore_folds`), so each subject holds both train and test.
+Whole-subject holdout (`test_subjects`) still works when clients are pooled (`IID` with one client, as CHBMIT's cross-patient configs do).
+Under `PerFile` it leaves every subject with no train or no test window, so every client is excluded and the run stops.
+Held-out subjects scored as unseen clients would need the store to keep clients with test windows only.
+
 ## FeDPM source notes
 
 `FeDPM` (model and strategy) follows arXiv:2604.04475v1; `LiweiDengDavid/FeDPM` at `9397431` fills what the paper leaves open.
@@ -94,6 +193,8 @@ Each mechanism comes from the method's paper or, where the paper is silent, its 
 | FedRolex | paper (Sec. 4) | official code (`mask` 1) | paper |
 | FedGSE | paper (Sec. VI.B) | paper (Sec. VI.B, Masked Cross-Entropy Loss) | paper (Sec. VI.B) |
 | Federated Dropout | neither: off | neither: off | neither: off |
+| FjORD, DepthFL, NeFL | none: off | none: off | none: off |
+| ScaleFL | none: off | none: off | official code only: `scale`, off |
 
 `Sliced` defaults both to on, and Federated Dropout turns off what its paper lacks.
 For static batch normalization, every training client runs the global model on its train windows after each aggregation.
@@ -843,6 +944,14 @@ HeteroFL is the first leaf of `Sliced`, the physical-submodel branch of `Partial
 A client at rate r builds the model with `EmbeddingDimensions` (d_model and d_ff) at ceil(r * width).
 The server compares global and submodel shapes and slices every axis that differs.
 No model declares a layout: the unified layer names say it (see conventions.md, Layer names).
+A model whose widths `Sliced` cuts inherits the empty mixin `models.base.Sliceable`.
+HeteroFL, FederatedDropout, FedRolex, FjORD and eFD set `MODELS = ("Sliceable",)` and accept every such model.
+A new model joins all five by inheriting it.
+Before, each listed the same 13 or 16 names by hand, and FedRolex's copy (`HeteroFL.MODELS`) was not a literal, so the registry did not check it.
+The recurrent models (GRU, LSTM, RNN) inherit it through `Recurrent`, whose `width_layout` keeps one set of hidden positions across the gates.
+So HeteroFL, FederatedDropout and FedRolex now cut them too.
+Depth options stay on the models (`exits`, `exit_head`, `depth`, `inference` on CNN; `step_sizes`, `kept_layers` on Transformer).
+They add parameters that the global model holds and evaluates with, so a strategy cannot add them from outside.
 Attention `query`, `key` and `value` outputs and the `output` input are [heads, head width].
 A linear layer reading k * d_model flattened inputs reads [k, d_model]; PatchTST's and PiXTime's heads read [d_model, k] and set `width_major`.
 The paper does not say how attention is shrunk; the official code keeps the heads and the first positions of each head, and so does KairoTS.

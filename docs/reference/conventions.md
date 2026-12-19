@@ -144,6 +144,8 @@ Parameter paths then say what a tensor is, so strategies read structure from nam
 Module attributes use full words, like bindings [D2].
 Torch modules keep their own parameter names (`nn.MultiheadAttention`, `nn.LSTM`), and vendored ports keep their source's names (iReformer's LSH attention).
 A linear layer reading [d_model, tokens] flattened, d_model-major, sets `width_major = True`; [tokens, d_model] is the default.
+A model that follows these names in every width-carrying layer inherits `models.base.Sliceable`.
+The width-cutting strategies accept it by that name in `MODELS`.
 
 A rename must keep parameter creation order, so seeded initialization and results stay identical.
 A model with checkpoints published online (for `ZeroShot` or `Pretrained`) lists its old names in a literal `RENAMED` tuple of (pattern, replacement) pairs.

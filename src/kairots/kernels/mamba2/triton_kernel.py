@@ -352,4 +352,4 @@ def triton_selective_scan(
     *, values: Tensor, dt: Tensor, decay: Tensor, b: Tensor, c: Tensor
 ) -> Tensor:
     """Compute Mamba2 scalar-decay selective scan via fused Triton kernels."""
-    return _SelectiveScanAutograd.apply(values, dt, decay, b, c)  # type: ignore[return-value]
+    return _SelectiveScanAutograd.apply(values, dt, decay, b, c)

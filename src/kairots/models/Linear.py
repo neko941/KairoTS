@@ -50,8 +50,8 @@ class Linear(Model):
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         return self.head(features=self.temporal(batch_x=batch_x))
 
-    def classification(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(features=self.temporal(batch_x=batch_x))
+    # Both tasks run the body and then their own head.
+    classification = forecasting
 
 
 class _Classification(nn.Module):

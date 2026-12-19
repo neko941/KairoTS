@@ -34,22 +34,8 @@ from kairots.strategies.Sliced import Sliced
 
 class FederatedDropout(Sliced):
     GROUP = "Federated"
-    # Every model with d_model and d_ff whose layer names say its layout (conventions.md, Layer names).
-    MODELS = (
-        "Autoformer",
-        "CNN",
-        "Informer",
-        "PatchTST",
-        "PiXTime",
-        "TimeMixer",
-        "TimesNet",
-        "Transformer",
-        "iFlashformer",
-        "iFlowformer",
-        "iInformer",
-        "iReformer",
-        "iTransformer",
-    )
+    # Every model that inherits `Sliceable` (models.base): its layer names say its widths.
+    MODELS = ("Sliceable",)
 
     @dataclass(kw_only=True)
     class Config(Sliced.Config):

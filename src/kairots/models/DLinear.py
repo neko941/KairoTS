@@ -68,14 +68,8 @@ class DLinear(Model):
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         return self.head(features=self.body(batch_x=batch_x))
 
-    def classification(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(features=self.body(batch_x=batch_x))
-
-    def quantile(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(features=self.body(batch_x=batch_x))
-
-    def gaussian(self, *, batch_x: Tensor) -> Tensor:
-        return self.head(features=self.body(batch_x=batch_x))
+    # Every task runs the body and then its own head.
+    classification = quantile = gaussian = forecasting
 
 
 class _Body(nn.Module):

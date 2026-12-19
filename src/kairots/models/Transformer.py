@@ -27,6 +27,11 @@ It is the forecasting baseline of Autoformer, FEDformer and their successors.
   The reference's padding-mask product is the identity for fixed-length series and is left out.
 
 Defaults are the reference's: d_model 512, d_ff 2048, 8 heads, 2 encoder and 1 decoder layers, dropout 0.05, GELU, label length 48.
+
+Two switches serve NeFL's depth scaling (Kang et al., arXiv:2308.07761v3); off, the model is unchanged.
+`step_sizes` gives every encoder layer a learnable scalar on its attention branch and one on its feed-forward branch, both starting at 1.
+NeFL writes Y + s * SA(Y) and Y + s * FFN(Y); here the scaled branch enters the reference's post-norm residual.
+`kept_layers` builds only the listed encoder layers; a skipped layer is an identity, so the kept layers keep their indices and names.
 """
 
 from dataclasses import dataclass
@@ -37,10 +42,16 @@ from torch import Tensor, nn
 from torch.nn import functional
 
 from kairots.layers.DataEmbedding import DataEmbedding, split_input, validate_calendar
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 
-class Transformer(Model):
+class Transformer(Model, Sliceable):
     GROUP = "Transformer"
     TASKS = ("Forecasting", "Classification")
     COVARIATES = ("calendar",)
@@ -65,8 +76,16 @@ class Transformer(Model):
         dropout: float = 0.05
         activation: Literal["gelu", "relu"] = "gelu"
         num_classes: int = 2
+        step_sizes: bool = False
+        kept_layers: tuple[int, ...] = ()
 
         def __post_init__(self) -> None:
+            if list(self.kept_layers) != sorted(set(self.kept_layers)) or any(
+                not 0 <= index < self.encoder_layers for index in self.kept_layers
+            ):
+                raise ValueError(
+                    "Transformer kept_layers are increasing encoder layer indices"
+                )
             if self.d_model % self.attention_heads:
                 raise ValueError("Transformer d_model must divide by attention_heads")
             if self.encoder_layers < 1:
@@ -112,8 +131,10 @@ class Transformer(Model):
         if config.head == "Forecasting":
             # Forecasting keeps its checkpoint keys: the decoder sits beside the encoder.
             self.decoder_embedding = next(embeddings)
+        kept = set(config.kept_layers or range(config.encoder_layers))
         self.encoder = nn.ModuleList(
-            _EncoderLayer(config=config) for _ in range(config.encoder_layers)
+            _EncoderLayer(config=config) if index in kept else nn.Identity()
+            for index in range(config.encoder_layers)
         )
         self.encoder_norm = nn.LayerNorm(config.d_model)
         if config.head == "Forecasting":
@@ -215,12 +236,19 @@ class _EncoderLayer(nn.Module):
         self.attention_norm = nn.LayerNorm(config.d_model)
         self.feedforward_norm = nn.LayerNorm(config.d_model)
         self.dropout = nn.Dropout(config.dropout)
+        if config.step_sizes:
+            self.attention_step = nn.Parameter(torch.ones(()))
+            self.feedforward_step = nn.Parameter(torch.ones(()))
 
     def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
-        features = self.attention_norm(
-            features + self.dropout(self.attention(features, features))
-        )
-        return self.feedforward_norm(features + self.feedforward(features))
+        attended = self.dropout(self.attention(features, features))
+        if hasattr(self, "attention_step"):
+            attended = self.attention_step * attended
+        features = self.attention_norm(features + attended)
+        update = self.feedforward(features)
+        if hasattr(self, "feedforward_step"):
+            update = self.feedforward_step * update
+        return self.feedforward_norm(features + update)
 
 
 class _DecoderLayer(nn.Module):

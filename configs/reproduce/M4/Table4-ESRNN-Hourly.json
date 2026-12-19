@@ -1,0 +1,119 @@
+{
+  "reproduces": {
+    "paper": "doi:10.1016/j.ijforecast.2019.04.014",
+    "code": "https://github.com/Mcompetitions/M4-methods/tree/6c1067e5a57161249b17289a565178dc7a3fb3ca"
+  },
+  "task": {
+    "name": "Forecasting",
+    "target_channels": [
+      "value"
+    ]
+  },
+  "data": {
+    "source": {
+      "name": "M4",
+      "variant": "Hourly",
+      "seasonality": 24,
+      "categories": true,
+      "input_channels": [
+        "value",
+        "Demographic",
+        "Finance",
+        "Industry",
+        "Macro",
+        "Micro",
+        "Other"
+      ]
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "TestFold",
+      "input_length": 960,
+      "output_length": 48,
+      "offset_length": 0,
+      "train_stride": 48,
+      "pad_input": true,
+      "last_train_window": true,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Identity"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "ESRNN",
+    "output_length": 48,
+    "window": 24,
+    "season_lengths": [
+      24,
+      168
+    ],
+    "max_length": null,
+    "dilations": [
+      [
+        1,
+        4
+      ],
+      [
+        24,
+        168
+      ]
+    ],
+    "cell": "standard",
+    "hidden": 40,
+    "initial_rate": 0.01,
+    "rate_schedule": [
+      [
+        7,
+        0.005
+      ],
+      [
+        18,
+        0.001
+      ],
+      [
+        22,
+        0.0003
+      ]
+    ],
+    "training_epochs": 27,
+    "quantile": 0.49,
+    "level_penalty": 10.0,
+    "state_penalty": 1.0,
+    "ensemble": "specialists",
+    "top": 4,
+    "gradient_clip": 50.0,
+    "categories": 6,
+    "runs": 9
+  },
+  "learner": {
+    "name": "Estimator"
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 1
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "test": [
+        "SMAPE",
+        "MASE",
+        "M4OWA"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

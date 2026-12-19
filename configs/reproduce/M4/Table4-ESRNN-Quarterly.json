@@ -1,0 +1,108 @@
+{
+  "reproduces": {
+    "paper": "doi:10.1016/j.ijforecast.2019.04.014",
+    "code": "https://github.com/Mcompetitions/M4-methods/tree/6c1067e5a57161249b17289a565178dc7a3fb3ca"
+  },
+  "task": {
+    "name": "Forecasting",
+    "target_channels": [
+      "value"
+    ]
+  },
+  "data": {
+    "source": {
+      "name": "M4",
+      "variant": "Quarterly",
+      "seasonality": 4,
+      "categories": true,
+      "input_channels": [
+        "value",
+        "Demographic",
+        "Finance",
+        "Industry",
+        "Macro",
+        "Micro",
+        "Other"
+      ]
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "TestFold",
+      "input_length": 174,
+      "output_length": 8,
+      "offset_length": 0,
+      "train_stride": 8,
+      "pad_input": true,
+      "last_train_window": true,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Identity"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "ESRNN",
+    "output_length": 8,
+    "window": 4,
+    "season_lengths": [
+      4
+    ],
+    "max_length": 174,
+    "dilations": [
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        8
+      ]
+    ],
+    "cell": "standard",
+    "hidden": 40,
+    "initial_rate": 0.001,
+    "rate_schedule": [
+      [
+        10,
+        0.0001
+      ]
+    ],
+    "training_epochs": 15,
+    "quantile": 0.45,
+    "level_penalty": 80.0,
+    "ensemble": "simple",
+    "gradient_clip": 20.0,
+    "categories": 6,
+    "runs": 9
+  },
+  "learner": {
+    "name": "Estimator"
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 1
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "test": [
+        "SMAPE",
+        "MASE",
+        "M4OWA"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

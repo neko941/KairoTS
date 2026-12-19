@@ -6,6 +6,7 @@ Everything comes from the repository, read with `ast` (nothing is imported, so t
 Rows come from the registry and each module's paper header and extra fields (contributing.md, Paper header).
 Settings are each Config's own fields; config counts come from configs/.
 The page itself is docs/catalogue/template.html, whose data slots this script fills.
+The link preview image docs/catalogue/preview.png is copied next to the page.
 `--json` prints the data instead of writing the page."""
 
 import argparse
@@ -26,6 +27,7 @@ from kairots._docs import header  # noqa: E402
 from kairots.registry import info, module, names  # noqa: E402
 
 TEMPLATE = ROOT / "docs" / "catalogue" / "template.html"
+PREVIEW = ROOT / "docs" / "catalogue" / "preview.png"
 OUT = ROOT / "docs" / "_build" / "html" / "catalogue" / "index.html"
 KINDS = (
     ("Model", "M", "models"),
@@ -149,6 +151,26 @@ def class_constant(*, node: ast.ClassDef, name: str, category: str) -> Any:
     return None
 
 
+def inherits(*, name: str, family: str) -> bool:
+    """Whether a model class inherits `family`, following its bases through models/ and layers/."""
+    for directory in ("models", "layers"):
+        path = ROOT / "src" / "kairots" / directory / f"{name}.py"
+        if path.is_file():
+            break
+    else:
+        return False
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    node = next(
+        (n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == name), None
+    )
+    if node is None:
+        return False
+    bases = [base.id for base in node.bases if isinstance(base, ast.Name)]
+    return family in bases or any(
+        inherits(name=base, family=family) for base in bases if base != "Model"
+    )
+
+
 def config_uses() -> dict[tuple[str, str], int]:
     """How many configs select each component: model (also as a sweep value), strategy, data source, metric."""
     found: dict[tuple[str, str], set[str]] = {}
@@ -259,11 +281,11 @@ def build() -> dict[str, Any]:
     """Rows and side tables the page reads, in its own field names."""
     uses = config_uses()
     repository = os.environ.get("GITHUB_REPOSITORY", "neko941/kairots")
-    width_models = class_constant(
-        node=parsed(category="strategies", name="HeteroFL")[1],
-        name="MODELS",
-        category="strategies",
-    )
+    width_models = [
+        name
+        for name in names(category="models")
+        if inherits(name=name, family="Sliceable")
+    ]
     rows: list[dict[str, Any]] = []
     sources: dict[str, str] = {}
     complexity: dict[str, dict[str, str]] = {}
@@ -350,11 +372,15 @@ def build() -> dict[str, Any]:
                 models = list(
                     class_constant(node=node, name="MODELS", category=category) or ()
                 )
+                # A family name stands for the models that inherit it.
+                sliceable = models == ["Sliceable"]
+                if sliceable:
+                    models = list(width_models)
                 limit = ["/".join(tasks)] if tasks else []
                 if models:
                     limit.append(
                         f"{len(models)} width models"
-                        if set(models) == set(width_models)
+                        if sliceable
                         else ", ".join(models)
                     )
                 row.update(
@@ -448,6 +474,7 @@ def main() -> int:
         return 0
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     arguments.out.write_text(fill(data=data), encoding="utf-8")
+    (arguments.out.parent / PREVIEW.name).write_bytes(PREVIEW.read_bytes())
     counts = {
         kind: sum(row["kind"] == kind for row in data["ALL"]) for kind, _, _ in KINDS
     }

@@ -44,10 +44,16 @@ from torch.nn import functional
 from kairots.layers.DataEmbedding import DataEmbedding, validate_calendar
 from kairots.layers.RevIN import RevIN
 from kairots.layers.SeriesDecomposition import decompose
-from kairots.models.base import Dropout, EmbeddingDimensions, EncoderDepth, Model
+from kairots.models.base import (
+    Dropout,
+    EmbeddingDimensions,
+    EncoderDepth,
+    Model,
+    Sliceable,
+)
 
 
-class TimeMixer(Model):
+class TimeMixer(Model, Sliceable):
     GROUP = "MLP"
     TASKS = ("Forecasting",)
     COVARIATES = ("calendar",)
