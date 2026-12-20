@@ -134,6 +134,7 @@ python scripts/smoke.py --task classification
 ```bash
 python -m kairots list                   # every category and component
 python -m kairots list metrics --task Classification
+python -m kairots show models DLinear     # one component's fields, defaults and allowed values
 ```
 
 The [component catalog](reference/catalog.md) has the same list.

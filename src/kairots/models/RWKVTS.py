@@ -20,7 +20,7 @@ The `code` mode uses `3 * d_model` width in channel mixing.
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
@@ -29,6 +29,7 @@ from torch.nn import functional
 from kairots.kernels.wkv5 import wkv5
 from kairots.kernels.wkv5.reference import chunked_wkv, recurrent_wkv
 from kairots.layers.RevIN import RevIN
+from kairots.limits import Range, check
 from kairots.models.base import Dropout, EncoderDepth, Model
 
 
@@ -42,43 +43,24 @@ class RWKVTS(Model):
 
         name: str = "RWKVTS"
         head: str = "Forecasting"
-        input_length: int = 336
-        output_length: int = 96
-        input_channels: int = 7
-        d_model: int = 128
-        heads: int = 2
-        encoder_layers: int = 2
-        patch_length: int = 16
-        stride: int = 8
-        dropout: float = 0.0
+        input_length: Annotated[int, Range(low=1)] = 336
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        d_model: Annotated[int, Range(low=1)] = 128
+        heads: Annotated[int, Range(low=2)] = 2
+        encoder_layers: Annotated[int, Range(low=2)] = 2
+        patch_length: Annotated[int, Range(low=1)] = 16
+        stride: Annotated[int, Range(low=1)] = 8
+        dropout: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = 0.0
         bias: bool = True
         reference: Literal["code", "paper"] = "code"
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.d_model,
-                    self.patch_length,
-                    self.stride,
-                )
-                < 1
-            ):
-                raise ValueError(
-                    "RWKVTS lengths, channels, patch settings, and width must be positive"
-                )
+            check(self)
             if self.input_length < self.patch_length:
                 raise ValueError("RWKVTS input_length must be at least patch_length")
-            if self.encoder_layers < 2 or self.heads < 2:
-                raise ValueError("RWKVTS requires encoder_layers >= 2 and heads >= 2")
             if self.d_model % self.heads:
                 raise ValueError("RWKVTS d_model must divide evenly by heads")
-            if not 0.0 <= self.dropout < 1.0:
-                raise ValueError("RWKVTS dropout must lie in [0, 1)")
-            if self.reference not in ("code", "paper"):
-                raise ValueError("RWKVTS reference must be code or paper")
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

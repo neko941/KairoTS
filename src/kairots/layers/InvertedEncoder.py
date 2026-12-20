@@ -5,6 +5,8 @@ from typing import Literal
 import torch
 from torch import Tensor, nn
 
+from kairots.layers.FeedForward import FeedForward
+
 
 class InvertedEncoder(nn.Module):
     def __init__(
@@ -24,22 +26,20 @@ class InvertedEncoder(nn.Module):
             else attention
         )
         self.dropout = nn.Dropout(dropout)
-        self.feedforward = _FeedForward(d_model=d_model, d_ff=d_ff)
+        self.feedforward = FeedForward(
+            d_model=d_model,
+            d_ff=d_ff,
+            dropout=dropout,
+            activation=activation,
+            convolution=True,
+        )
         self.attention_norm = nn.LayerNorm(d_model)
         self.feedforward_norm = nn.LayerNorm(d_model)
-        self.activation = (
-            torch.nn.functional.gelu
-            if activation == "gelu"
-            else torch.nn.functional.relu
-        )
 
     def forward(self, *, features: Tensor) -> Tensor:
         attended = self.attention(queries=features, keys=features, values=features)
         hidden = self.attention_norm(features + self.dropout(attended))
-        projected = self.feedforward.expand(hidden.transpose(1, 2))
-        projected = self.dropout(self.activation(projected))
-        projected = self.dropout(self.feedforward.contract(projected).transpose(1, 2))
-        return self.feedforward_norm(hidden + projected)
+        return self.feedforward_norm(hidden + self.feedforward(hidden))
 
 
 class _FullAttention(nn.Module):
@@ -71,12 +71,3 @@ class _FullAttention(nn.Module):
         )
         attended = (self.dropout(weights) @ value).transpose(1, 2)
         return self.output(attended.reshape(batch_size, token_count, model_width))
-
-
-class _FeedForward(nn.Module):
-    """Kernel-1 convolutions d_model -> d_ff (`expand`) -> d_model (`contract`)."""
-
-    def __init__(self, *, d_model: int, d_ff: int) -> None:
-        super().__init__()
-        self.expand = nn.Conv1d(d_model, d_ff, kernel_size=1)
-        self.contract = nn.Conv1d(d_ff, d_model, kernel_size=1)

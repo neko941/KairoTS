@@ -15,6 +15,7 @@ S006 is stored at 100 Hz where the other subjects are 50 Hz; its channels are pa
 Recordings are cut into `window_seconds` windows every `stride_seconds` (default: no overlap), and windows crossing an activity boundary are dropped.
 There is no official split.
 `test_subjects` and `validation_subjects` hold whole subjects out, and the rest train.
+Under `PerFile`, each subject in `test_subjects` is an unseen client scored on test only.
 `ClassTimeRatio` instead cuts every subject's activities 80/20 by time.
 """
 

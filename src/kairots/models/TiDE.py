@@ -32,11 +32,13 @@ TSLib repeats one block instance (`[_ResBlock(...)] * n`), sharing weights acros
 """
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor, nn
 
 from kairots.layers.RevIN import RevIN
+from kairots.limits import Range, check
 from kairots.models.base import Dropout, EncoderDepth, HiddenWidth, Model
 
 
@@ -59,7 +61,7 @@ class TiDE(Model):
         # c_out 8 (decoder output per step), dropout 0.3; feature_encode_dim 2.
         hidden: int = 256
         temporal_hidden: int = 256
-        decoder_layers: int = 2
+        decoder_layers: Annotated[int, Range(low=1)] = 2
         decode_dimension: int = 8
         feature_dimension: int = 2
         dropout: float = 0.3
@@ -70,8 +72,7 @@ class TiDE(Model):
         def __post_init__(self) -> None:
             if not 0 < self.output_channels <= self.input_channels:
                 raise ValueError("TiDE needs 0 < output_channels <= input_channels")
-            if min(self.encoder_layers, self.decoder_layers) < 1:
-                raise ValueError("TiDE needs at least one encoder and decoder layer")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

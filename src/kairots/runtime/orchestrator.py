@@ -94,12 +94,24 @@ def _setting(*, resolved: dict[str, Any]) -> dict[str, Any]:
     return {**resolved, "runtime": runtime}
 
 
+# Fields added after a release, at the value that keeps the earlier behavior: a run
+# made before they existed is still found as the same run, and can still resume.
+_ADDED_FIELDS = (
+    ("strategy", "reset_optimizer_each_round", False),
+    ("model", "exit_threshold", 0.9),
+    ("strategy", "keep_optimizer_state", False),
+)
+
+
 def _config_hash(*, experiment: Experiment) -> str:
     resolved = json.loads(json.dumps(experiment.to_dict(), default=_json_default))
     # Keep existing run directories discoverable with the default behavior.
     for member in (resolved, *resolved.get("groups", ())):
-        if not member["strategy"].get("reset_optimizer_each_round"):
-            member["strategy"].pop("reset_optimizer_each_round", None)
+        for section, field, earlier in _ADDED_FIELDS:
+            if isinstance(member.get(section), dict) and (
+                member[section].get(field, earlier) == earlier
+            ):
+                member[section].pop(field, None)
     payload = json.dumps(_setting(resolved=resolved), sort_keys=True).encode()
     return hashlib.sha256(payload).hexdigest()[:8]
 
@@ -316,8 +328,16 @@ def _execute(
         saved = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
         saved = saved["resolved"]
         saved["runtime"]["resume"] = resolved["runtime"]["resume"]
-        for member in (saved, *saved.get("groups", ())):
-            member["strategy"].setdefault("reset_optimizer_each_round", False)
+        for member, current in zip(
+            (saved, *saved.get("groups", ())),
+            (resolved, *resolved.get("groups", ())),
+            strict=False,
+        ):
+            for section, field, earlier in _ADDED_FIELDS:
+                if field in current.get(section, {}) and isinstance(
+                    member.get(section), dict
+                ):
+                    member[section].setdefault(field, earlier)
         changed = sorted(key for key in resolved if resolved[key] != saved.get(key))
         if changed:
             raise ValueError(f"resume config differs from the run's in {changed}")
@@ -421,6 +441,15 @@ def _execute(
                     )
                     if hasattr(split_type, "unseen")
                     else []
+                )
+                # Whole held-out subjects (a source's `test_subjects`) test only.
+                partition_unseen = sorted(
+                    set(partition_unseen)
+                    | {
+                        entry["client_id"]
+                        for entry in group_manifest["clients"]
+                        if entry.get("held_out") and entry["client_id"] in client_id_map
+                    }
                 )
                 group_unseen = sorted(
                     client_id_map[client_id] for client_id in partition_unseen
@@ -545,6 +574,12 @@ def _execute(
                 if hasattr(split_type, "unseen")
                 else set()
             )
+            # Whole held-out subjects (a source's `test_subjects`) have test windows only.
+            unseen |= {
+                entry["client_id"]
+                for entry in manifest["clients"]
+                if entry.get("held_out")
+            }
         manifest["unseen_clients"] = sorted(unseen)
         # Workers never hold a held-out client, so no job (pooled ones included)
         # can train on it.
@@ -998,6 +1033,13 @@ def _execute(
                         if not subset_ids:
                             continue
                         for phase in population_phases:
+                            # With whole subjects held out, seen clients have no
+                            # test windows: that population has no test score.
+                            if unseen and not any(
+                                loaded[client_id][1].get(phase)
+                                for client_id in subset_ids
+                            ):
+                                continue
                             phase_metrics, phase_rows = evaluator.evaluate(
                                 phase=phase,
                                 model=scoring_models[0, structure],

@@ -7,7 +7,9 @@ The shape is their single source.
 Windows are prepared as in `Forecasting`."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
+from kairots.limits import Range, check
 from kairots.tasks.Forecasting import Forecasting
 
 
@@ -22,11 +24,10 @@ class ProbabilisticForecasting(Forecasting):
     @dataclass(kw_only=True)
     class Config(Forecasting.Config):
         name: str = "ProbabilisticForecasting"
-        num_quantiles: int = 9
+        num_quantiles: Annotated[int, Range(low=1)] = 9
 
         def __post_init__(self) -> None:
-            if self.num_quantiles < 1:
-                raise ValueError("ProbabilisticForecasting num_quantiles must be >= 1")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

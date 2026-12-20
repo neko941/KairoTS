@@ -23,11 +23,13 @@ The pinned variant applies one (`_encoder_norm`), and KairoTS keeps it.
 """
 
 from dataclasses import dataclass
+from typing import Annotated
 
 from torch import nn
 
 from kairots.layers.Attention import Attention
 from kairots.layers.InvertedTransformer import InvertedTransformer
+from kairots.limits import Range, check
 
 
 class iInformer(InvertedTransformer):  # noqa: N801
@@ -41,12 +43,11 @@ class iInformer(InvertedTransformer):  # noqa: N801
 
         name: str = "iInformer"
         head: str = "Forecasting"
-        sampling_factor: int = 1
+        sampling_factor: Annotated[int, Range(low=1)] = 1
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.sampling_factor < 1:
-                raise ValueError("iInformer sampling_factor must be positive")
+            check(self)
 
     def _attention(self, *, config: InvertedTransformer.Config) -> nn.Module:
         return Attention(

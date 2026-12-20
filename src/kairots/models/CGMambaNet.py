@@ -32,6 +32,7 @@ An MLP 256 -> 64 -> 1 with ReLU and dropout gives the seizure logit (Eq 8), retu
 
 import math
 from dataclasses import dataclass
+from typing import Literal
 
 import torch
 from torch import Tensor, nn
@@ -39,6 +40,7 @@ from torch.nn import functional
 
 from kairots.kernels.mamba2 import selective_scan
 from kairots.kernels.mamba2.reference import selective_scan_reference
+from kairots.limits import check
 from kairots.models.base import Dropout, Model
 
 
@@ -61,13 +63,12 @@ class CGMambaNet(Model):
         lstm_hidden: int = 128
         dropout: float = 0.3
         # "full", "cnn" (no GCN) or "baseline" (no CNN, no GCN).
-        components: str = "full"
+        components: Literal["full", "cnn", "baseline"] = "full"
 
         def __post_init__(self) -> None:
             if self.num_classes != 2:
                 raise ValueError("CGMambaNet predicts one seizure logit: num_classes 2")
-            if self.components not in ("full", "cnn", "baseline"):
-                raise ValueError("CGMambaNet components is full, cnn or baseline")
+            check(self)
             if self.input_length % self.patches:
                 raise ValueError(
                     "CGMambaNet input_length must split into whole patches"

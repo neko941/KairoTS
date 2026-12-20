@@ -17,23 +17,23 @@ Indivisible sample counts fail rather than lose rows.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import numpy as np
 import polars as pl
 
 from kairots.data.partitions._labeled import Labeled
+from kairots.limits import Range, check
 
 
 class Pathological(Labeled):
     @dataclass(kw_only=True)
     class Config(Labeled.Config):
         name: str = "Pathological"
-        shards_per_client: int = 2
+        shards_per_client: Annotated[int, Range(low=1)] = 2
 
         def __post_init__(self) -> None:
-            if self.num_clients < 1 or self.shards_per_client < 1:
-                raise ValueError("Pathological needs positive client and shard counts")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

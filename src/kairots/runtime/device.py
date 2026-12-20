@@ -11,6 +11,8 @@ Use cpu for exact float64.
 Float64 metrics run on CPU tensors.
 """
 
+from typing import Any
+
 import torch
 from torch import Tensor, nn
 
@@ -28,6 +30,7 @@ def execution_device(*, policy: str, remote: bool, num_gpus: float) -> torch.dev
             return torch.device("mps")
         raise RuntimeError("MPS was requested but is unavailable in this worker")
     if policy == "multi_cuda":
+        # Under Ray each worker sees only the GPU it holds, as device 0.
         return torch.device("cuda", 0)
     if policy == "cuda":
         if torch.cuda.is_available():
@@ -43,6 +46,27 @@ def execution_device(*, policy: str, remote: bool, num_gpus: float) -> torch.dev
     if mps_available():
         return torch.device("mps")
     return torch.device("cpu")
+
+
+def splits_batches(*, runtime: Any) -> bool:
+    """Whether `multi_cuda` splits each batch across the visible GPUs in one process.
+
+    That is the Serial executor's mode; Ray instead gives each worker its own GPU and runs clients in parallel."""
+    from kairots.registry import info
+
+    if getattr(runtime, "device", "") != "multi_cuda":
+        return False
+    name = getattr(runtime, "name", "Serial")
+    return not info(category="runtime/executors", name=name).get("REMOTE", False)
+
+
+def gpu_share(*, visible: int, workers: int, requested: float) -> float:
+    """GPUs each Ray worker holds under `multi_cuda`.
+
+    An explicit `num_gpus` wins; otherwise the visible GPUs are shared evenly, at most one per worker."""
+    if requested > 0:
+        return requested
+    return min(1.0, visible / workers)
 
 
 def synchronize(*, device: torch.device) -> None:

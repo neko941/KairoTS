@@ -33,10 +33,12 @@ Paper vs code:
 
 import math
 from dataclasses import dataclass
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Model
 
 
@@ -48,9 +50,9 @@ class FITS(Model):
     class Config:
         name: str = "FITS"
         head: str = "Forecasting"
-        input_length: int = 96
-        output_length: int = 24
-        input_channels: int = 7
+        input_length: Annotated[int, Range(low=0, low_open=True)] = 96
+        output_length: Annotated[int, Range(low=0, low_open=True)] = 24
+        input_channels: Annotated[int, Range(low=0, low_open=True)] = 7
         # Dominant period in steps (24 hourly, 96 for 15-minute, 144 for 10-minute data).
         base_period: int = 24
         # Low-pass cutoff at this harmonic of the dominant period.
@@ -62,17 +64,14 @@ class FITS(Model):
         # Supervise the reconstructed input window as well as the horizon.
         backcast: bool = False
         # "complex" (the code's FITS) or "real" (the code's Real_FITS).
-        form: str = "complex"
+        form: Literal["complex", "real"] = "complex"
         # Set by the AnomalyDetection task: reconstruct the window from a downsampled copy.
         reconstruct: bool = False
         # Downsampling rate of the window under `reconstruct` (the code's `DSR`).
         downsample: int = 4
 
         def __post_init__(self) -> None:
-            if min(self.input_length, self.output_length, self.input_channels) <= 0:
-                raise ValueError("FITS dimensions must be positive")
-            if self.form not in ("complex", "real"):
-                raise ValueError("FITS form is complex or real")
+            check(self)
             if self.reconstruct and (
                 self.downsample < 1 or self.input_length % self.downsample
             ):

@@ -16,7 +16,7 @@ An interictal gap therefore only counts seizures in the same recording.
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import numpy as np
 
@@ -55,7 +55,7 @@ class SIENA(CHBMIT):
         name: str = "SIENA"
         raw_path: str = "datasets/SIENA/raw"
         montage: tuple[str, ...] = PAIRS
-        target: str = "prediction"
+        target: Literal["detection", "prediction"] = "prediction"
 
     @staticmethod
     def _sums(*, config: CHBMIT.Config) -> list[tuple[str, str]]:

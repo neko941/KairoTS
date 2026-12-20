@@ -19,27 +19,23 @@ Data rows are sorted by sample and step for the store; randomness uses an isolat
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import numpy as np
 import polars as pl
 
 from kairots.data.partitions._labeled import Concentrated, Coverage, Labeled
+from kairots.limits import Range, check
 
 
 class ExtendedDirichlet(Labeled):
     @dataclass(kw_only=True)
     class Config(Coverage.Config, Concentrated.Config):
         name: str = "ExtendedDirichlet"
-        alpha: float = 10.0
+        alpha: Annotated[float, Range(low=0, low_open=True, finite=True)] = 10.0
 
         def __post_init__(self) -> None:
-            if self.num_clients < 1 or self.classes_per_client < 1:
-                raise ValueError(
-                    "ExtendedDirichlet needs positive client and class counts"
-                )
-            if not np.isfinite(self.alpha) or self.alpha <= 0:
-                raise ValueError("ExtendedDirichlet alpha must be finite and positive")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

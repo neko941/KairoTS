@@ -11,13 +11,12 @@ Calendar marks are embedded by `calendar_embedding`:
 `fixed` and `learned` need the marks ordered MonthOfYear, DayOfMonth, DayOfWeek, HourOfDay, optionally MinuteOfHour; they are mapped back to integers.
 With `calendar_channels` 0 no calendar is embedded."""
 
-import math
 from typing import Any, Literal
 
 import torch
 from torch import Tensor, nn
 
-from kairots.layers.PositionalEmbedding import PositionalEmbedding
+from kairots.layers.PositionalEmbedding import PositionalEmbedding, sinusoid
 
 CATEGORICAL = ("MonthOfYear", "DayOfMonth", "DayOfWeek", "HourOfDay", "MinuteOfHour")
 # Table sizes, normalized-feature scales and offsets per categorical mark.
@@ -56,16 +55,24 @@ def split_input(
     return history, marks[:, : config.input_length], marks[:, start:]
 
 
-def _sinusoid(*, rows: int, d_model: int) -> Tensor:
-    positions = torch.arange(rows, dtype=torch.float32).unsqueeze(1)
-    scales = (
-        torch.arange(0, d_model, 2, dtype=torch.float32)
-        * -(math.log(10000.0) / d_model)
-    ).exp()
-    table = torch.zeros(rows, d_model)
-    table[:, 0::2] = torch.sin(positions * scales)
-    table[:, 1::2] = torch.cos(positions * scales)
-    return table
+def token_convolution(
+    *, input_channels: int, d_model: int, bias: bool = False
+) -> nn.Conv1d:
+    """TSLib's `TokenEmbedding`: a kernel-3 circular convolution, kaiming-normal (fan_in, leaky_relu) weights.
+
+    It reads [batch, channels, length]; Informer's keeps a bias, the others have none."""
+    convolution = nn.Conv1d(
+        input_channels,
+        d_model,
+        kernel_size=3,
+        padding=1,
+        padding_mode="circular",
+        bias=bias,
+    )
+    nn.init.kaiming_normal_(
+        convolution.weight, mode="fan_in", nonlinearity="leaky_relu"
+    )
+    return convolution
 
 
 class DataEmbedding(nn.Module):
@@ -80,17 +87,7 @@ class DataEmbedding(nn.Module):
         positional: bool,
     ) -> None:
         super().__init__()
-        self.value = nn.Conv1d(
-            input_channels,
-            d_model,
-            kernel_size=3,
-            padding=1,
-            padding_mode="circular",
-            bias=False,
-        )
-        nn.init.kaiming_normal_(
-            self.value.weight, mode="fan_in", nonlinearity="leaky_relu"
-        )
+        self.value = token_convolution(input_channels=input_channels, d_model=d_model)
         self.position = PositionalEmbedding(d_model=d_model) if positional else None
         self.linear = None
         self.tables = nn.ModuleList()
@@ -101,7 +98,7 @@ class DataEmbedding(nn.Module):
                 table = nn.Embedding(size, d_model)
                 if calendar_embedding == "fixed":
                     table.weight = nn.Parameter(
-                        _sinusoid(rows=size, d_model=d_model), requires_grad=False
+                        sinusoid(rows=size, width=d_model), requires_grad=False
                     )
                 self.tables.append(table)
         self.dropout = nn.Dropout(dropout)

@@ -20,6 +20,7 @@ from typing import Literal
 from torch import nn
 
 from kairots.layers.Recurrent import Recurrent
+from kairots.limits import check
 
 
 class RNN(Recurrent):
@@ -33,8 +34,7 @@ class RNN(Recurrent):
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.nonlinearity not in ("tanh", "relu"):
-                raise ValueError("RNN nonlinearity must be tanh or relu")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.nonlinearity = config.nonlinearity

@@ -31,10 +31,12 @@ The last hidden state is mapped to class scores.
 """
 
 from dataclasses import dataclass
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Dropout, HiddenWidth, Model
 
 
@@ -49,33 +51,22 @@ class CfC(Model):
         name: str = "CfC"
         head: str = "Classification"
         input_length: int = 203
-        input_channels: int = 41
-        num_classes: int = 2
+        input_channels: Annotated[int, Range(low=2)] = 41
+        num_classes: Annotated[int, Range(low=2)] = 2
         # "CfC", "noGate", "CfS" or "mmRNN".
-        cell: str = "CfC"
+        cell: Literal["CfC", "noGate", "CfS", "mmRNN"] = "CfC"
         hidden: int = 256
         backbone_units: int = 64
-        backbone_layers: int = 2
+        backbone_layers: Annotated[int, Range(low=1)] = 2
         # "silu", "relu", "tanh", "gelu" or "lecun".
-        backbone_activation: str = "silu"
+        backbone_activation: Literal["silu", "relu", "tanh", "gelu", "lecun"] = "silu"
         # Backbone dropout, after every backbone layer but the first.
         dropout: float = 0.2
         # Xavier-uniform gain of the CfC cell's weight matrices.
         init_gain: float = 0.5
 
         def __post_init__(self) -> None:
-            if self.cell not in ("CfC", "noGate", "CfS", "mmRNN"):
-                raise ValueError("CfC cell is CfC, noGate, CfS or mmRNN")
-            if self.backbone_activation not in ACTIVATIONS:
-                raise ValueError(
-                    f"CfC backbone_activation is one of {sorted(ACTIVATIONS)}"
-                )
-            if self.backbone_layers < 1:
-                raise ValueError("CfC backbone_layers must be at least 1")
-            if self.num_classes < 2:
-                raise ValueError("num_classes must be at least 2")
-            if self.input_channels < 2:
-                raise ValueError("input_channels must be at least 2")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

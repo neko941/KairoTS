@@ -6,7 +6,7 @@ from kairots.models.CNN3DTransformer import CNN3DTransformer
 
 @pytest.mark.parametrize("architecture", ["serial", "cnn", "transformer", "parallel"])
 def test_architectures_give_class_scores(*, architecture: str) -> None:
-    model = CNN3DTransformer(config=CNN3DTransformer.Config(architecture=architecture))
+    model = CNN3DTransformer(config=CNN3DTransformer.Config(architecture=architecture))  # pyright: ignore[reportArgumentType]
     scores = model(batch_x=torch.randn(3, 256, 18))
     assert scores.shape == (3, 2)
     # Table 5's ReLU on the output units.
@@ -30,4 +30,4 @@ def test_serial_encoder_sees_one_frame_after_pooling() -> None:
 
 def test_rejects_unknown_architecture() -> None:
     with pytest.raises(ValueError, match="architecture"):
-        CNN3DTransformer.Config(architecture="stacked")
+        CNN3DTransformer.Config(architecture="stacked")  # pyright: ignore[reportArgumentType]

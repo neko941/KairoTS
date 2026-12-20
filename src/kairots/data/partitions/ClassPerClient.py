@@ -25,6 +25,7 @@ import numpy as np
 import polars as pl
 
 from kairots.data.partitions._labeled import Coverage, Labeled
+from kairots.limits import check
 
 
 class ClassPerClient(Labeled):
@@ -34,10 +35,7 @@ class ClassPerClient(Labeled):
         balance: bool = False
 
         def __post_init__(self) -> None:
-            if self.num_clients < 1 or self.classes_per_client < 1:
-                raise ValueError(
-                    "ClassPerClient needs positive client and class counts"
-                )
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

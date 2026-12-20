@@ -20,12 +20,13 @@ Randomness uses an isolated default_rng.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import numpy as np
 import polars as pl
 
 from kairots.data.partitions._labeled import Concentrated, Labeled
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -33,13 +34,10 @@ class Dirichlet(Labeled):
     @dataclass(kw_only=True)
     class Config(Concentrated.Config):
         name: str = "Dirichlet"
-        min_samples: int = 2
+        min_samples: Annotated[int, Range(low=1)] = 2
 
         def __post_init__(self) -> None:
-            if self.num_clients < 1 or self.min_samples < 1:
-                raise ValueError("Dirichlet needs positive num_clients and min_samples")
-            if not np.isfinite(self.alpha) or self.alpha <= 0:
-                raise ValueError("Dirichlet alpha must be finite and positive")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

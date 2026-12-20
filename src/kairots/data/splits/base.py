@@ -1,6 +1,9 @@
 """Narrow schemas for window geometry, eligibility and training-window strides."""
 
 from dataclasses import dataclass
+from typing import Annotated
+
+from kairots.limits import Range, check
 
 
 class Minimum:
@@ -37,13 +40,12 @@ class Segments:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Segments"
-        base_length: int = 8760
-        task_length: int = 2184
+        base_length: Annotated[int, Range(low=1)] = 8760
+        task_length: Annotated[int, Range(low=1)] = 2184
         task_ranges: tuple[tuple[int, int], ...] = ()
 
         def __post_init__(self) -> None:
-            if self.base_length < 1 or self.task_length < 1:
-                raise ValueError("segments need positive lengths")
+            check(self)
             previous = 0
             for span in self.task_ranges:
                 if (

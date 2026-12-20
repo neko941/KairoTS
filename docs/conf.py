@@ -11,6 +11,8 @@ from kairots import __version__
 from kairots._catalog import group_names, groups
 from kairots._docs import header
 from kairots._support import markdown
+from kairots.config.json_schema import build as config_schema
+from kairots.limits import limits
 from kairots.registry import catalog, get, module
 
 project = "KairoTS"
@@ -69,6 +71,15 @@ def _write_component(*, category: str, name: str, constants: dict[str, object]) 
         lines += [
             f"| `{key}` | `{value}` |" for key, value in sorted(constants.items())
         ]
+        lines.append("")
+    # Declared field limits (kairots.limits); a config outside them fails when it loads.
+    config_type = getattr(get(category=category, name=name), "Config", None)
+    limited = limits(config_type) if config_type is not None else ()
+    if limited:
+        lines += ["| Field | Allowed values |", "|---|---|"]
+        for field, declared in limited:
+            allowed = "; ".join(str(limit) for limit in declared).replace("|", "/")
+            lines.append(f"| `{field}` | {allowed} |")
         lines.append("")
     lines += [
         "```{eval-rst}",
@@ -217,3 +228,16 @@ def _write_catalogue_page() -> None:
 
 
 _write_catalogue_page()
+
+
+def _write_config_schema() -> None:
+    """Publish the config JSON Schema at the site root, where `$schema` can point."""
+    target = Path(__file__).parent / "_extra" / "kairots.schema.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(config_schema(), separators=(",", ":"), ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
+_write_config_schema()

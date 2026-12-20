@@ -19,12 +19,13 @@ https://github.com/isgibbs/AdaptiveConformal/tree/b7fff0cbd2d3a1e954bc9c426327e3
 
 import math
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
 
 from kairots.evaluation._conformal import _Conformal
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -37,22 +38,17 @@ class ACI(_Conformal):
         metrics: dict[str, tuple[str, ...]] = field(
             default_factory=lambda: {"validation": (), "test": ()}
         )
-        gamma: float = 0.005
-        update_method: str = "simple"
-        weighted_decay: float = 0.95
+        gamma: Annotated[float, Range(low=0, finite=True)] = 0.005
+        update_method: Literal["simple", "weighted"] = "simple"
+        weighted_decay: Annotated[
+            float, Range(low=0, low_open=True, high=1, high_open=True)
+        ] = 0.95
         # 0 uses the expanding history; a positive value caps the trailing scores.
-        calibration_window: int = 0
+        calibration_window: Annotated[int, Range(low=0)] = 0
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if not math.isfinite(self.gamma) or self.gamma < 0:
-                raise ValueError("ACI gamma must be nonnegative and finite")
-            if self.update_method not in ("simple", "weighted"):
-                raise ValueError("ACI update_method must be 'simple' or 'weighted'")
-            if not 0 < self.weighted_decay < 1:
-                raise ValueError("ACI weighted_decay must be in (0, 1)")
-            if self.calibration_window < 0:
-                raise ValueError("ACI calibration_window must be >= 0")
+            check(self)
             if self.finetune_epochs:
                 raise ValueError("ACI requires a frozen forecaster")
             if self.inverse:

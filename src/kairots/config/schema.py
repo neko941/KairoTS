@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Callable, Iterator
 from copy import deepcopy
 from dataclasses import InitVar, asdict, dataclass, fields, is_dataclass
@@ -11,7 +12,9 @@ from typing import Any
 
 from kairots.data.kinds.base import Source
 from kairots.data.kinds.Irregular import Irregular
+from kairots.limits import check
 from kairots.registry import get, info, require
+from kairots.runtime.device import splits_batches
 
 
 @dataclass(kw_only=True)
@@ -301,12 +304,12 @@ class Experiment:
         if not _validate:
             return
         task = self.task.name
-        if self.runtime.device == "multi_cuda" and not (
+        if splits_batches(runtime=self.runtime) and not (
             info(category="evaluation", name=self.evaluation.name).get("MULTI_CUDA")
             and info(category="learners", name=self.learner.name).get("MULTI_CUDA")
         ):
             raise ValueError(
-                "runtime.device='multi_cuda' requires Frozen evaluation "
+                "runtime.device='multi_cuda' with Serial requires Frozen evaluation "
                 "and a Gradient or Estimator learner"
             )
         selected = tuple(_selected_components(experiment=self))
@@ -720,13 +723,42 @@ _DEFAULTS = {
 }
 
 
+# Under multi_cuda, a Serial runtime with this many workers splits each batch across the GPUs.
+_SERIAL_SPLIT_WORKERS = 1
+# Holds one entry once the Serial-to-Ray switch has been printed in this process.
+_SWITCH_NOTED: list[bool] = []
+
+
 def _resolve(*, namespace: str, raw: Any) -> Any:
     if not isinstance(raw, dict):
         raise TypeError(f"{namespace} config must be an object")
     values = dict(raw)
-    name = values.pop("name", _DEFAULTS[namespace])
+    # Several CUDA GPUs run clients in parallel, one worker per GPU share.
+    default = (
+        "Ray"
+        if namespace == "runtime" and values.get("device") == "multi_cuda"
+        else _DEFAULTS[namespace]
+    )
+    name = values.pop("name", default)
     if name is None:
         raise ValueError(f"{namespace}.name must be explicit")
+    if (
+        namespace == "runtime"
+        and values.get("device") == "multi_cuda"
+        and name == "Serial"
+        and values.get("num_workers", _SERIAL_SPLIT_WORKERS + 1) > _SERIAL_SPLIT_WORKERS
+    ):
+        # Nearly every config names Serial, so several GPUs still train clients in
+        # parallel; only Serial with one worker splits each batch across the GPUs.
+        # One line per process on the console, though a config resolves several times.
+        if not _SWITCH_NOTED:
+            print(
+                "multi_cuda: runtime Serial switched to Ray (one GPU share per worker); "
+                "set runtime.num_workers 1 to keep Serial",
+                file=sys.stderr,
+            )
+            _SWITCH_NOTED.append(True)
+        name = "Ray"
     values["name"] = name
     component = get(category=_CATEGORIES[namespace], name=name)
     config_type = getattr(component, "Config", None)
@@ -755,4 +787,7 @@ def _resolve(*, namespace: str, raw: Any) -> Any:
             phase: tuple(metric_names)
             for phase, metric_names in values["metrics"].items()
         }
-    return config_type(**values)
+    config = config_type(**values)
+    # Every component's declared field limits hold, whether or not its own __post_init__ checks them.
+    check(config)
+    return config

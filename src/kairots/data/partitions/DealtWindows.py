@@ -7,11 +7,12 @@ The scaler is fitted on the whole train period, as one dataset scaler.
 Both follow WearTheClo/PiXTime@564c646 fl/partitioner.py (numpy legacy seeding)."""
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 
 from kairots.data.partitions._labeled import Concentrated
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -19,14 +20,13 @@ class DealtWindows:
     @dataclass(kw_only=True)
     class Config(Concentrated.Config):
         name: str = "DealtWindows"
-        num_clients: int = 8
+        num_clients: Annotated[int, Range(low=1)] = 8
         deal: Literal["iid", "dirichlet"] = "iid"
-        min_client_windows: int = 10
+        min_client_windows: Annotated[int, Range(low=0)] = 10
         seed: int = 42
 
         def __post_init__(self) -> None:
-            if self.num_clients < 1 or self.min_client_windows < 0 or self.alpha <= 0:
-                raise ValueError("DealtWindows needs positive num_clients and alpha")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

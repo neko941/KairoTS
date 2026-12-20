@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 import torch
@@ -263,3 +264,89 @@ def test_requested_cuda_without_visible_device_fails_clearly(
         execution_device(policy="cuda", remote=True, num_gpus=0.5)
     with pytest.raises(RuntimeError, match="CUDA was requested but is unavailable"):
         execution_device(policy="auto", remote=True, num_gpus=0.5)
+
+
+def test_multi_cuda_mode_follows_the_executor() -> None:
+    """Serial splits each batch across the GPUs; Ray gives each worker its own GPU share."""
+    from types import SimpleNamespace
+
+    from kairots.runtime.device import gpu_share, splits_batches
+
+    assert splits_batches(runtime=SimpleNamespace(name="Serial", device="multi_cuda"))
+    assert not splits_batches(runtime=SimpleNamespace(name="Ray", device="multi_cuda"))
+    assert not splits_batches(runtime=SimpleNamespace(name="Serial", device="cuda"))
+    assert gpu_share(visible=2, workers=2, requested=0) == 1.0
+    assert gpu_share(visible=2, workers=4, requested=0) == 0.5
+    assert gpu_share(visible=4, workers=2, requested=0) == 1.0
+    assert gpu_share(visible=2, workers=2, requested=0.25) == 0.25
+
+
+def test_ray_multi_cuda_gives_each_worker_a_gpu_share(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With two visible GPUs and four workers, each Ray worker asks for half a GPU."""
+    import importlib
+    from types import SimpleNamespace
+
+    ray_module = importlib.import_module("kairots.runtime.executors.Ray")
+
+    requested: list[float] = []
+
+    class _Remote:
+        def remote(self, **_: object) -> object:
+            return SimpleNamespace()
+
+    def remote(*, num_gpus: float) -> Callable[[type], _Remote]:
+        requested.append(num_gpus)
+        return lambda _: _Remote()
+
+    monkeypatch.setattr(ray_module.ray, "is_initialized", lambda: True)
+    monkeypatch.setattr(ray_module.ray, "remote", remote)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
+    experiment = Experiment.from_dict(
+        values={"runtime": {"device": "multi_cuda", "num_workers": 4}}
+    )
+    worker = SimpleNamespace(
+        experiment=experiment,
+        strategy=None,
+        task=None,
+        learner_type=None,
+        loss_function=None,
+        view=None,
+    )
+    # The run's config records the share each worker holds, never 0.
+    assert experiment.runtime.num_gpus == 0.5
+    assert experiment.to_dict()["runtime"]["num_gpus"] == 0.5
+    executor = ray_module.Ray(experiment=experiment, worker=cast(Any, worker))
+    assert requested == [0.5] and len(executor.actors) == 4
+    explicit = Experiment.from_dict(
+        values={"runtime": {"device": "multi_cuda", "num_workers": 4, "num_gpus": 1}}
+    )
+    assert explicit.runtime.num_gpus == 1
+    # With no GPU visible, multi_cuda stops instead of running the workers on the CPU.
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 0)
+    without = Experiment.from_dict(values={"runtime": {"device": "multi_cuda"}})
+    assert without.runtime.num_gpus == 0
+    with pytest.raises(RuntimeError, match="no CUDA GPU"):
+        ray_module.Ray(experiment=without, worker=cast(Any, worker))
+
+
+def test_fields_added_in_0_9_0_keep_the_run_hashes_of_0_8_0() -> None:
+    """A run made with v0.8.0 is still found as the same run, so it is not run again."""
+    import json
+    from pathlib import Path
+
+    from kairots.__main__ import experiments
+    from kairots.runtime.orchestrator import _config_hash
+
+    root = Path(__file__).parents[2] / "configs/examples/classification"
+    # Hashes that v0.8.0 (0a39ade) gives these configs.
+    for name, earlier in (
+        ("FjORD-CNN-Handwriting.json", "604c2e83"),
+        ("ScaleFL-CNN-Handwriting.json", "0766f4ae"),
+    ):
+        ((_, experiment),) = experiments(path=str(root / name), arguments=[])
+        assert _config_hash(experiment=experiment) == earlier
+    values = json.loads((root / "FjORD-CNN-Handwriting.json").read_text())
+    values["strategy"]["keep_optimizer_state"] = True
+    assert _config_hash(experiment=Experiment.from_dict(values=values)) != "604c2e83"

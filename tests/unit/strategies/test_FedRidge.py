@@ -135,7 +135,7 @@ def test_fedridge_matches_pooled_numpy_and_bills_statistics(input_length: int) -
 
 @pytest.mark.parametrize("gamma", [0.0, -1.0, float("nan"), float("inf")])
 def test_fedridge_rejects_invalid_regularization(gamma: float) -> None:
-    with pytest.raises(ValueError, match="positive and finite"):
+    with pytest.raises(ValueError, match="gamma must be finite and > 0"):
         FedRidge.Config(gamma=gamma)
 
 

@@ -24,7 +24,7 @@ Official code: cure-lab/LTSF-Linear@0c113668a3b88c4c4ee586b8c5ec3e539c4de5a6.
 
 Paper to code:
 
-- The moving-average trend and its seasonal remainder (Section 3.1) are `_SeriesDecomposition`.
+- The moving-average trend and its seasonal remainder (Section 3.1) come from `layers.SeriesDecomposition.decompose`.
   Edge replication padding keeps the length, and the seasonal part is the input minus the trend.
 - The trend and seasonal temporal linear maps, summed (Section 3.1), are `_Body`.
   It maps `[batch, channels, input_length]` and returns `[batch, output_length, channels]`.
@@ -41,6 +41,7 @@ import torch
 from torch import Tensor, nn
 from torch.nn.functional import softplus
 
+from kairots.layers.SeriesDecomposition import decompose
 from kairots.models.base import Model, PassThrough
 
 
@@ -79,9 +80,9 @@ class _Body(nn.Module):
         super().__init__()
         if min(config.input_length, output_length, config.input_channels) <= 0:
             raise ValueError("DLinear dimensions must be positive")
-        self.decomposition = _SeriesDecomposition(
-            kernel_size=config.moving_average_kernel
-        )
+        if config.moving_average_kernel <= 0 or config.moving_average_kernel % 2 == 0:
+            raise ValueError("moving_average_kernel must be a positive odd kernel size")
+        self.kernel = config.moving_average_kernel
         self.individual = config.individual
         count = config.input_channels if config.individual else 1
         self.linear_seasonal = nn.ModuleList(
@@ -98,7 +99,7 @@ class _Body(nn.Module):
         return nn.Linear(in_features=input_length, out_features=output_length)
 
     def forward(self, *, batch_x: Tensor) -> Tensor:
-        seasonal, trend = self.decomposition(batch_x=batch_x)
+        seasonal, trend = decompose(features=batch_x, kernel=self.kernel)
         seasonal, trend = seasonal.transpose(1, 2), trend.transpose(1, 2)
         if self.individual:
             output = torch.stack(
@@ -112,22 +113,6 @@ class _Body(nn.Module):
         else:
             output = self.linear_seasonal[0](seasonal) + self.linear_trend[0](trend)
         return output.transpose(1, 2)
-
-
-class _SeriesDecomposition(nn.Module):
-    def __init__(self, *, kernel_size: int) -> None:
-        super().__init__()
-        if kernel_size <= 0 or kernel_size % 2 == 0:
-            raise ValueError("moving_average_kernel must be a positive odd kernel size")
-        self.pad = (kernel_size - 1) // 2
-        self.average = nn.AvgPool1d(kernel_size=kernel_size, stride=1, padding=0)
-
-    def forward(self, *, batch_x: Tensor) -> tuple[Tensor, Tensor]:
-        front = batch_x[:, :1, :].expand(-1, self.pad, -1)
-        end = batch_x[:, -1:, :].expand(-1, self.pad, -1)
-        padded = torch.cat([front, batch_x, end], dim=1)
-        trend = self.average(padded.transpose(1, 2)).transpose(1, 2)
-        return batch_x - trend, trend
 
 
 class _Classification(nn.Module):

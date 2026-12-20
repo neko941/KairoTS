@@ -494,12 +494,32 @@ class Parquet:
                 name: count / total if total else 0.0 for name, count in counts.items()
             },
         }
-        too_few = [
+        # With whole subjects held out (`test_subjects`) and a split that keeps the
+        # source folds, a held-out subject gets no train windows and is scored as an
+        # unseen client, and the training subjects get no test windows.
+        source_folds = set(samples.get_column("fold").to_list())
+        holdout = bool(getattr(data.source, "test_subjects", ()))
+        held_out = holdout and counts["train"] == 0 and "train" not in source_folds
+        no_test = (
+            holdout
+            and not held_out
+            and counts["test"] == 0
+            and "test" not in source_folds
+        )
+        needed = {
             name
             for name in SPLITS
             if (name != "validation" or data.split.validation_ratio > 0)
-            and counts[name] < data.split.min_windows
+            and not (held_out and name != "test")
+            and not (no_test and name == "test")
+        }
+        too_few = [
+            name
+            for name in SPLITS
+            if name in needed and counts[name] < data.split.min_windows
         ]
+        if held_out:
+            client["held_out"] = True
         if too_few:
             client["exclusion_reason"] = (
                 f"fewer than min_windows={data.split.min_windows} in {too_few}"
@@ -532,8 +552,11 @@ class Parquet:
                     num_classes=data.source.num_classes,
                 )
             ]
+        # A held-out subject has no train windows; it is standardized on its own
+        # windows' inputs (no labels), as every client is standardized on its own data.
+        fitted = train_samples or sorted(splits["test"])
         scaler = scaler_type.fit(
-            values=values[train_samples].reshape(-1, len(channels)), config=data.scaler
+            values=values[fitted].reshape(-1, len(channels)), config=data.scaler
         )
         client["scaler"] = {
             "mean": scaler.mean.tolist(),

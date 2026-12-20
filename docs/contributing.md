@@ -184,6 +184,7 @@ python -m pytest -q
 python scripts/docs.py          # Sphinx; warnings are errors
 python scripts/smoke.py         # every config for one iteration (downloads data)
 python scripts/leakage.py       # training is identical with a poisoned test set
+python scripts/fingerprint.py write after.json   # every model's seeded weights, outputs and gradients; compare with a record of the old commit
 ```
 
 Install the `dev` extra and the `tools` dependency group (`pip install -e ".[dev]" --group tools`, pip 25.1 or later) to get the scanners.

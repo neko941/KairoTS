@@ -8,10 +8,12 @@ Inter-layer dropout applies only when `recurrent_layers > 1`, and final-state dr
 """
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Dropout, HiddenWidth, Model, Sliceable
 
 
@@ -23,31 +25,18 @@ class Recurrent(Model, Sliceable):
     class Config(HiddenWidth.Config, Dropout.Config):
         name: str = "Recurrent"
         head: str = "Forecasting"
-        input_length: int = 96
+        input_length: Annotated[int, Range(low=1)] = 96
         output_length: int = 24
-        input_channels: int = 7
+        input_channels: Annotated[int, Range(low=1)] = 7
         output_channels: int = 7
-        hidden: int = 128
-        recurrent_layers: int = 2
-        dropout: float = 0.0
+        hidden: Annotated[int, Range(low=1)] = 128
+        recurrent_layers: Annotated[int, Range(low=1)] = 2
+        dropout: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = 0.0
         bidirectional: bool = False
         num_classes: int = 2
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.input_channels,
-                    self.hidden,
-                    self.recurrent_layers,
-                )
-                < 1
-            ):
-                raise ValueError(
-                    "Recurrent lengths, channels, hidden, and layers must be positive"
-                )
-            if not 0.0 <= self.dropout < 1.0:
-                raise ValueError("Recurrent dropout must lie in [0, 1)")
+            check(self)
             if self.head == "Forecasting":
                 if min(self.output_length, self.output_channels) < 1:
                     raise ValueError(

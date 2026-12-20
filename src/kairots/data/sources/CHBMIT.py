@@ -29,13 +29,14 @@ import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
+from typing import Annotated, ClassVar, Literal
 
 import numpy as np
 import polars as pl
 
 from kairots.data._download import RemoteFile, fetch
 from kairots.data.kinds.Panel import Panel
+from kairots.limits import Range, check
 
 URL_ROOT = "https://physionet.org/files/chbmit/1.0.0"
 SUMS = RemoteFile(
@@ -85,10 +86,10 @@ class CHBMIT(Panel):
         input_channels: tuple[str, ...] = ()
         # Empty reads all 24 cases.
         cases: tuple[str, ...] = ()
-        window_seconds: int = 4
+        window_seconds: Annotated[int, Range(low=1)] = 4
         # 0 steps by a whole window.
-        stride_seconds: float = 0.0
-        background_ratio: float = 1.0
+        stride_seconds: Annotated[float, Range(low=0)] = 0.0
+        background_ratio: Annotated[float, Range(low=0)] = 1.0
         # Empty: no filter.
         band_pass: tuple[float, ...] = ()
         standardize: bool = False
@@ -100,12 +101,14 @@ class CHBMIT(Panel):
         resample_hz: int = 0
         # Microvolts; 0 keeps every window.
         amplitude_limit: float = 0.0
-        validation_fraction: float = 0.0
+        validation_fraction: Annotated[float, Range(low=0, high=1, high_open=True)] = (
+            0.0
+        )
         undersample_test: bool = True
         test_cases: tuple[str, ...] = ()
         validation_cases: tuple[str, ...] = ()
         # "detection" (seizure vs not) or "prediction" (preictal vs interictal).
-        target: str = "detection"
+        target: Literal["detection", "prediction"] = "detection"
         # Prediction only: seizure prediction horizon, preictal span, interictal gap.
         horizon_minutes: float = 30.0
         preictal_minutes: float = 30.0
@@ -121,22 +124,13 @@ class CHBMIT(Panel):
             unknown -= set(self.cases or self.CASES)
             if unknown or set(self.cases) - set(self.CASES):
                 raise ValueError(f"unknown CHB-MIT cases {sorted(unknown)}")
-            if self.window_seconds < 1 or self.background_ratio < 0:
-                raise ValueError(
-                    "CHBMIT needs window_seconds >= 1, background_ratio >= 0"
-                )
-            if self.stride_seconds < 0:
-                raise ValueError("CHBMIT stride_seconds must be >= 0")
-            if self.target not in ("detection", "prediction"):
-                raise ValueError("CHBMIT target is detection or prediction")
+            check(self)
             if set(self.test_cases) & set(self.validation_cases):
                 raise ValueError("CHBMIT test_cases and validation_cases overlap")
             if self.band_pass and len(self.band_pass) != 2:
                 raise ValueError("CHBMIT band_pass is (low, high) Hz")
             if self.per_window and (self.notch_hz or self.resample_hz):
                 raise ValueError("CHBMIT notch and resampling apply per recording")
-            if not 0 <= self.validation_fraction < 1:
-                raise ValueError("CHBMIT validation_fraction is in [0, 1)")
             if not self.input_channels:
                 self.input_channels = ("eeg",) if self.per_channel else self.montage
             if self.input_channels != (("eeg",) if self.per_channel else self.montage):

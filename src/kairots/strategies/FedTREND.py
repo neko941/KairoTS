@@ -35,13 +35,14 @@ The paper's numbers depend on it, so the Table 1 configs set `data.scaler.whole_
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 from torch.func import functional_call
 from torch.nn import functional
 
+from kairots.limits import OneOf, Range, check
 from kairots.registry import get
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.runtime.device import execution_device
@@ -64,26 +65,26 @@ class FedTREND(Traditional):
     @dataclass(kw_only=True)
     class Config(Traditional.Config):
         name: str = "FedTREND"
-        reference: str = "paper"
+        reference: Annotated[str, OneOf(REFERENCES)] = "paper"
         # Ablation switches (paper Table 3): consistent updating ("CU"), D_ct, D_gt.
         consistency: bool = True
         client_synthetic: bool = True
         global_refinement: bool = True
         # L_ct and L_gt, rounds between constructions (paper and code: 10).
-        client_interval: int = 10
-        global_interval: int = 10
+        client_interval: Annotated[int, Range(low=1)] = 10
+        global_interval: Annotated[int, Range(low=1)] = 10
         # |D_ct| (paper Sec. 3.6 and code: 20 pairs). |D_gt| 0 is one series per
         # client (official code: `--N -1`; the paper does not state it).
-        client_synthetic_size: int = 20
-        global_synthetic_size: int = 0
+        client_synthetic_size: Annotated[int, Range(low=1)] = 20
+        global_synthetic_size: Annotated[int, Range(low=0)] = 0
         # official code: an update element is kept while its sign agrees with the
         # running frequency of its past signs by more than this threshold.
-        consistency_threshold: float = 0.3
+        consistency_threshold: Annotated[float, Range(low=0.0, high=1.0)] = 0.3
         # official code (the paper is silent): MTT inner loop, SGD steps of the
         # student on `synthetic_batch_size` synthetic pairs, batch_y blended with
         # the target model's prediction (`alpha`, soft labels).
-        synthetic_steps: int = 20
-        synthetic_batch_size: int = 64
+        synthetic_steps: Annotated[int, Range(low=1)] = 20
+        synthetic_batch_size: Annotated[int, Range(low=1)] = 64
         inner_learning_rate: float = 3e-4
         soft_label_ratio: float = 0.2
         # paper vs code: Adam on the synthetic series at 0.1 (code `lr_feat`); the
@@ -91,49 +92,24 @@ class FedTREND(Traditional):
         synthetic_learning_rate: float = 0.0
         # Outer MTT iterations (paper: 300; official code: 300 + 1), each matching
         # one sampled segment `multistep` times (official code).
-        construction_iterations: int = 300
-        multistep: int = 2
+        construction_iterations: Annotated[int, Range(low=0)] = 300
+        multistep: Annotated[int, Range(low=1)] = 2
         # official code: D_gt segments span 2 rounds (`expert_epochs`).
-        global_segment: int = 2
+        global_segment: Annotated[int, Range(low=1)] = 2
         # official code: the global model is refined in the 8 rounds after each D_gt
         # construction, one SGD pass at the local learning rate and momentum on
         # batches of 64; paper vs code: the paper refines in every round.
-        refinement_rounds: int = 8
-        refinement_epochs: int = 1
-        refinement_batch_size: int = 64
+        refinement_rounds: Annotated[int, Range(low=0)] = 8
+        refinement_epochs: Annotated[int, Range(low=0)] = 1
+        refinement_batch_size: Annotated[int, Range(low=1)] = 64
         refinement_learning_rate: float = 5e-4
         refinement_momentum: float = 0.9
 
         def __post_init__(self) -> None:
-            if self.reference not in REFERENCES:
-                raise ValueError(f"FedTREND reference must be one of {REFERENCES}")
-            if min(self.client_interval, self.global_interval) < 1:
-                raise ValueError("FedTREND intervals must be >= 1")
-            if self.global_segment < 1:
-                raise ValueError("FedTREND global_segment must be >= 1")
+            check(self)
             # official code: segment starts are drawn below interval - segment.
             if self.global_interval <= self.global_segment:
                 raise ValueError("FedTREND global_interval must exceed global_segment")
-            if self.client_synthetic_size < 1 or self.global_synthetic_size < 0:
-                raise ValueError("FedTREND synthetic sizes must be positive")
-            if not 0.0 <= self.consistency_threshold <= 1.0:
-                raise ValueError("FedTREND consistency_threshold lies in [0, 1]")
-            if (
-                min(
-                    self.synthetic_steps,
-                    self.synthetic_batch_size,
-                    self.multistep,
-                    self.refinement_batch_size,
-                )
-                < 1
-                or min(
-                    self.construction_iterations,
-                    self.refinement_rounds,
-                    self.refinement_epochs,
-                )
-                < 0
-            ):
-                raise ValueError("FedTREND step, batch and round counts must be valid")
             if self.synthetic_learning_rate == 0.0:
                 self.synthetic_learning_rate = 0.1 if self.reference == "code" else 3e-4
 

@@ -1,27 +1,26 @@
 """Shared scalar conformal settings and validation/test stream lifecycle."""
 
-import math
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Annotated, Any, Callable, Literal
 
 import torch
 from torch import Tensor, nn
 
 from kairots.evaluation.Frozen import Frozen
+from kairots.limits import Range, check
 
 
 class _Conformal(Frozen):
     @dataclass(kw_only=True)
     class Config(Frozen.Config):
-        miscoverage: float = 0.1
-        score: str = "absolute"
+        miscoverage: Annotated[
+            float, Range(low=0, high=1, low_open=True, high_open=True, finite=True)
+        ] = 0.1
+        score: Literal["absolute", "cqr"] = "absolute"
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if not math.isfinite(self.miscoverage) or not 0 < self.miscoverage < 1:
-                raise ValueError("miscoverage must be finite and in (0, 1)")
-            if self.score not in ("absolute", "cqr"):
-                raise ValueError("score must be 'absolute' or 'cqr'")
+            check(self)
 
     def evaluate_calibrated_stream(
         self,

@@ -34,14 +34,19 @@ It gates the block output with an attention map (a SepConv, batch norm, ReLU, re
 A chain of stride-2 SepConvs then reaches the last block's width, followed by average pooling and a linear layer.
 Adaptation: the attention map is resized to the block output's size, where the baseline doubles it, because series images can have odd sizes.
 `inference` "last" scores the deepest output; "ensemble" averages the logits of every exit and the final classifier, as DepthFL does.
+"confident" is ScaleFL's adaptive inference (Algorithm 4, after MSDNet).
+Each sample takes the first exit whose top softmax probability reaches `exit_threshold`, and the deepest output otherwise.
+Adaptation: one threshold for every exit; MSDNet and the ScaleFL code tune one per exit on validation data to meet a compute budget, which is not done here.
+Every exit is still computed, so the option changes the scores, not the compute.
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Model, Sliceable
 
 
@@ -59,9 +64,11 @@ class CNN(Model, Sliceable):
         hidden_sizes: tuple[int, ...] = (64, 128, 256, 512)
         exits: tuple[int, ...] = ()
         exit_head: Literal["convolutional", "bottleneck"] = "convolutional"
-        exit_layers: int = 3
+        exit_layers: Annotated[int, Range(low=1)] = 3
         depth: int = 0
-        inference: Literal["last", "ensemble"] = "last"
+        inference: Literal["last", "ensemble", "confident"] = "last"
+        # Top softmax probability at which a sample leaves at an exit ("confident").
+        exit_threshold: Annotated[float, Range(low=0, high=1, low_open=True)] = 0.9
 
         def __post_init__(self) -> None:
             if not self.hidden_sizes or min(self.hidden_sizes) < 1:
@@ -80,12 +87,7 @@ class CNN(Model, Sliceable):
                 and (self.depth - 1 not in self.exits)
             ):
                 raise ValueError("a cut CNN must end at an exit")
-            if self.exit_head not in ("convolutional", "bottleneck"):
-                raise ValueError("CNN exit_head is convolutional or bottleneck")
-            if self.exit_layers < 1:
-                raise ValueError("CNN exit_layers must be positive")
-            if self.inference not in ("last", "ensemble"):
-                raise ValueError("CNN inference is last or ensemble")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)
@@ -145,6 +147,15 @@ class CNN(Model, Sliceable):
         scores = self.exit_scores(batch_x=batch_x)
         if self.config.inference == "ensemble":
             return torch.stack(scores).mean(dim=0)
+        if self.config.inference == "confident":
+            # From the deepest exit back, so the first confident exit wins.
+            chosen = scores[-1]
+            for score in reversed(scores[:-1]):
+                confident = score.softmax(dim=-1).amax(dim=-1) >= (
+                    self.config.exit_threshold
+                )
+                chosen = torch.where(confident.unsqueeze(-1), score, chosen)
+            return chosen
         return scores[-1]
 
     def width_layout(self, *, name: str) -> dict[int, tuple[int, int, str, int]]:

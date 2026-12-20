@@ -36,10 +36,11 @@ The Latent Chaos analysis (Appendix B) measures representations and specifies no
 """
 
 from dataclasses import dataclass, fields
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Model
 from kairots.registry import get
 
@@ -55,46 +56,26 @@ class LatentTSF(Model):
         name: str = "LatentTSF"
         head: str = "Forecasting"
         backbone: str = "DLinear"
-        input_length: int = 96
-        output_length: int = 96
-        input_channels: int = 7
-        d_model: int = 32
-        d_ff: int = 64
-        encoder_layers: int = 2
-        decoder_layers: int = 1
-        heads: int = 4
-        dropout: float = 0.1
-        stage: str = "forecasting"
+        input_length: Annotated[int, Range(low=0, low_open=True)] = 96
+        output_length: Annotated[int, Range(low=0, low_open=True)] = 96
+        input_channels: Annotated[int, Range(low=0, low_open=True)] = 7
+        d_model: Annotated[int, Range(low=0, low_open=True)] = 32
+        d_ff: Annotated[int, Range(low=0, low_open=True)] = 64
+        encoder_layers: Annotated[int, Range(low=1)] = 2
+        decoder_layers: Annotated[int, Range(low=0)] = 1
+        heads: Annotated[int, Range(low=1)] = 4
+        dropout: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = 0.1
+        stage: Literal["autoencoder", "forecasting"] = "forecasting"
         freeze_encoder: bool = True
         freeze_decoder: bool = True
         latent_normalization: bool = True
 
         def __post_init__(self) -> None:
-            if self.stage not in ("autoencoder", "forecasting"):
-                raise ValueError(
-                    "LatentTSF stage must be 'autoencoder' or 'forecasting'"
-                )
+            check(self)
             if self.backbone not in LatentTSF.BACKBONES:
                 raise ValueError(
                     f"LatentTSF backbone must be one of {list(LatentTSF.BACKBONES)}"
                 )
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.d_model,
-                    self.d_ff,
-                )
-                <= 0
-            ):
-                raise ValueError("LatentTSF dimensions must be positive")
-            if self.encoder_layers < 1 or self.decoder_layers < 0 or self.heads < 1:
-                raise ValueError(
-                    "encoder_layers and heads must be positive and decoder_layers non-negative"
-                )
-            if not 0.0 <= self.dropout < 1.0:
-                raise ValueError("dropout must be in [0, 1)")
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

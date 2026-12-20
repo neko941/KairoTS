@@ -36,12 +36,13 @@ Not implemented: the masked-language-model Transformer experiment and the KD-sim
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job, Message
 from kairots.strategies.Sliced import Sliced
 
@@ -62,9 +63,9 @@ class DepthFL(Sliced):
         static_norm: bool = False
         mask: bool = False
         distill: bool = True
-        rampup: int = 300
+        rampup: Annotated[int, Range(low=0)] = 300
         feddyn: bool = True
-        alpha: float = 0.1
+        alpha: Annotated[float, Range(low=0, low_open=True)] = 0.1
         join_ratio: float = 0.1
 
         def __post_init__(self) -> None:
@@ -77,8 +78,7 @@ class DepthFL(Sliced):
                 raise ValueError("DepthFL proportions are one per depth")
             if self.scale or self.static_norm or self.mask:
                 raise ValueError("DepthFL has no Scaler, static norm or label mask")
-            if self.rampup < 0 or self.alpha <= 0:
-                raise ValueError("DepthFL rampup is >= 0 and alpha > 0")
+            check(self)
 
     @dataclass(kw_only=True)
     class Client(Sliced.Client):

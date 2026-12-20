@@ -5,12 +5,12 @@ from __future__ import annotations
 import importlib.util
 import os
 import shutil
-import sys
 from pathlib import Path
 from typing import Literal
 
 from torch import Tensor
 from torch.utils._python_dispatch import _get_current_dispatch_mode_stack
+from torch.utils.cpp_extension import is_ninja_available
 
 HAS_TRITON = importlib.util.find_spec("triton") is not None
 
@@ -35,13 +35,9 @@ def has_cuda_toolchain() -> bool:
     """Return whether `nvcc`, a host C++ compiler, and `ninja` are available for JIT compilation."""
     if find_cuda_home() is None:
         return False
-    has_ninja = (
-        shutil.which("ninja") is not None
-        or (Path(sys.executable).parent / "ninja").is_file()
-        or (Path(sys.executable).parent / "ninja.exe").is_file()
-        or importlib.util.find_spec("ninja") is not None
-    )
-    if not has_ninja:
+    # The same check torch's JIT loader runs (`ninja --version` on PATH): a `ninja`
+    # module or a file beside the interpreter is not enough for it.
+    if not is_ninja_available():
         return False
     if os.name == "nt":
         return shutil.which("cl") is not None

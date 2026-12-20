@@ -9,7 +9,7 @@ from kairots.models.CGMambaNet import _GCN, CGMambaNet, _FrontEnd, _Mamba2, _sca
 @pytest.mark.parametrize("components", ["full", "cnn", "baseline"])
 def test_every_ablation_scores_a_window(components: str) -> None:
     model = CGMambaNet(
-        config=CGMambaNet.Config(components=components, mamba_layers=2)
+        config=CGMambaNet.Config(components=components, mamba_layers=2)  # pyright: ignore[reportArgumentType]
     ).eval()
     scores = model(batch_x=torch.randn(2, 2000, 16))
     assert scores.shape == (2, 2)

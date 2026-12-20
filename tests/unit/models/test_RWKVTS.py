@@ -138,9 +138,9 @@ def test_rwkvts_channel_independence_and_head_prefix() -> None:
 
 
 def test_rwkvts_rejects_invalid_config_and_shapes() -> None:
-    with pytest.raises(ValueError, match="encoder_layers >= 2"):
+    with pytest.raises(ValueError, match="encoder_layers must be >= 2"):
         RWKVTS.Config(encoder_layers=1)
-    with pytest.raises(ValueError, match="heads >= 2"):
+    with pytest.raises(ValueError, match="heads must be >= 2"):
         RWKVTS.Config(heads=1)
     with pytest.raises(ValueError, match="heads"):
         RWKVTS.Config(d_model=15, heads=2)

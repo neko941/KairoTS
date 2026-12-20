@@ -34,14 +34,15 @@ The correlation factor defaults to 1; the scripts use 3.
 
 import math
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
-from torch.nn import functional
 
 from kairots.layers.DataEmbedding import DataEmbedding, split_input, validate_calendar
+from kairots.layers.FeedForward import FeedForward
 from kairots.layers.SeriesDecomposition import decompose
+from kairots.limits import Range, check
 from kairots.models.base import (
     Dropout,
     EmbeddingDimensions,
@@ -71,10 +72,10 @@ class Autoformer(Model, Sliceable):
         d_model: int = 512
         d_ff: int = 2048
         attention_heads: int = 8
-        encoder_layers: int = 2
-        decoder_layers: int = 1
-        moving_average: int = 25
-        correlation_factor: int = 1
+        encoder_layers: Annotated[int, Range(low=1)] = 2
+        decoder_layers: Annotated[int, Range(low=1)] = 1
+        moving_average: Annotated[int, Range(low=1)] = 25
+        correlation_factor: Annotated[int, Range(low=1)] = 1
         dropout: float = 0.05
         activation: Literal["gelu", "relu"] = "gelu"
 
@@ -83,19 +84,9 @@ class Autoformer(Model, Sliceable):
                 raise ValueError("Autoformer needs 0 < label_length <= input_length")
             if self.d_model % self.attention_heads:
                 raise ValueError("Autoformer d_model must divide by attention_heads")
-            if (
-                min(self.encoder_layers, self.decoder_layers, self.correlation_factor)
-                < 1
-            ):
-                raise ValueError(
-                    "Autoformer layer counts and correlation_factor must be positive"
-                )
-            if self.moving_average < 1 or self.moving_average % 2 == 0:
+            check(self)
+            if self.moving_average % 2 == 0:
                 raise ValueError("Autoformer moving_average must be odd")
-            if self.calendar_embedding not in ("timeF", "fixed", "learned"):
-                raise ValueError(
-                    "Autoformer calendar_embedding is timeF, fixed or learned"
-                )
 
     @staticmethod
     def validate(*, experiment: Any) -> None:
@@ -225,29 +216,19 @@ class _AutoCorrelation(nn.Module):
         return self.output(attended)
 
 
-class _FeedForward(nn.Module):
-    def __init__(self, *, config: Autoformer.Config) -> None:
-        super().__init__()
-        self.expand = nn.Conv1d(config.d_model, config.d_ff, kernel_size=1, bias=False)
-        self.contract = nn.Conv1d(
-            config.d_ff, config.d_model, kernel_size=1, bias=False
-        )
-        self.dropout = nn.Dropout(config.dropout)
-        self.activation = (
-            functional.relu if config.activation == "relu" else functional.gelu
-        )
-
-    def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
-        hidden = self.dropout(self.activation(self.expand(features.transpose(1, 2))))
-        return self.dropout(self.contract(hidden).transpose(1, 2))
-
-
 class _EncoderLayer(nn.Module):
     def __init__(self, *, config: Autoformer.Config) -> None:
         super().__init__()
         self.kernel = config.moving_average
         self.attention = _AutoCorrelation(config=config)
-        self.feedforward = _FeedForward(config=config)
+        self.feedforward = FeedForward(
+            d_model=config.d_model,
+            d_ff=config.d_ff,
+            dropout=config.dropout,
+            activation=config.activation,
+            convolution=True,
+            bias=False,
+        )
         self.dropout = nn.Dropout(config.dropout)
 
     def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
@@ -265,7 +246,14 @@ class _DecoderLayer(nn.Module):
         self.kernel = config.moving_average
         self.self_attention = _AutoCorrelation(config=config)
         self.cross_attention = _AutoCorrelation(config=config)
-        self.feedforward = _FeedForward(config=config)
+        self.feedforward = FeedForward(
+            d_model=config.d_model,
+            d_ff=config.d_ff,
+            dropout=config.dropout,
+            activation=config.activation,
+            convolution=True,
+            bias=False,
+        )
         self.dropout = nn.Dropout(config.dropout)
         self.projection = nn.Conv1d(
             config.d_model,

@@ -29,12 +29,13 @@ Needs torchvision (ConvNeXt-Tiny) and matplotlib (Viridis); `pretrained` downloa
 
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.limits import check
 from kairots.models.base import Dropout, HiddenWidth, Model
 
 IMAGE_SIZE = 224
@@ -69,15 +70,14 @@ class ConvNeXtBiLSTM(Model):
         pretrained: bool = True
         lowest_learning_rate: float = 5e-8
         # "both", "se", "mhsa" or "none".
-        attention: str = "both"
+        attention: Literal["both", "se", "mhsa", "none"] = "both"
 
         def __post_init__(self) -> None:
             if self.num_classes != 2:
                 raise ValueError("ConvNeXtBiLSTM is a binary detector: num_classes 2")
             if self.input_channels != 1:
                 raise ValueError("ConvNeXtBiLSTM reads one EEG channel per sample")
-            if self.attention not in ("both", "se", "mhsa", "none"):
-                raise ValueError("ConvNeXtBiLSTM attention is both, se, mhsa or none")
+            check(self)
             if not 0 < self.minimum_frequency < self.maximum_frequency:
                 raise ValueError("ConvNeXtBiLSTM needs 0 < minimum < maximum frequency")
 

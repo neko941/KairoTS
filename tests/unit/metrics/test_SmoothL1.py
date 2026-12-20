@@ -31,5 +31,5 @@ def test_smooth_l1_matches_torch_merges_and_skips_unscored() -> None:
     assert SmoothL1(config=config)(
         prediction=prediction, target=masked
     ) == pytest.approx(expected.item())
-    with pytest.raises(ValueError, match="non-negative"):
+    with pytest.raises(ValueError, match="beta must be >= 0"):
         SmoothL1.Config(beta=-1.0)

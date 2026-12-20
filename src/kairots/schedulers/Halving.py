@@ -10,10 +10,13 @@ The rate is read back from the optimizer.
 So a client update that resumes from a saved optimizer and scheduler state continues."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 from torch import Tensor
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LRScheduler
+
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -21,11 +24,10 @@ class Halving:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Halving"
-        interval: int = 5
+        interval: Annotated[int, Range(low=1)] = 5
 
         def __post_init__(self) -> None:
-            if self.interval < 1:
-                raise ValueError("Halving interval must be >= 1")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

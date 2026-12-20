@@ -117,6 +117,41 @@ XGBoost declares the native `Estimator` learner as a requirement.
 Omission selects it automatically.
 An explicitly conflicting gradient learner is rejected.
 
+## Field limits
+
+A `Config` field states its limits next to its type, and `kairots.limits.check` enforces them in one place.
+
+```python
+from typing import Annotated, Literal
+
+from kairots.limits import OneOf, Range, check
+
+
+@dataclass(kw_only=True)
+class Config:
+    name: str = "Example"
+    rate: Annotated[float, Range(low=0, high=1, high_open=True)] = 0.1
+    alpha: Annotated[float, Range(low=0, low_open=True, finite=True)] = 1.0
+    mode: Literal["fast", "exact"] = "fast"
+    activation: Annotated[str, OneOf(ACTIVATIONS)] = "gelu"
+
+    def __post_init__(self) -> None:
+        check(self)
+```
+
+`check` raises `ValueError` naming the component, the field, the limit and the value, as in `Example rate must be in [0, 1), got 1.0`.
+A `None` value is not checked, and a `Literal` type lists the field's choices.
+Every config read from a file or the command line is checked too.
+So a limit on a shared base (`EmbeddingDimensions.d_model`, `Dropout.dropout`) holds for every model that inherits it.
+Keep a check that relates two fields (`d_model % attention_heads`) as plain code in `__post_init__`.
+
+The limits are shown wherever the fields are.
+`python -m kairots show models Transformer` prints each field with its type, default and allowed values.
+Each component's reference page has an "Allowed values" table, and the [catalogue page](https://neko941.github.io/KairoTS/catalogue/) shows them beside each setting.
+`python -m kairots schema` prints a JSON Schema of config files, which the docs site publishes as `kairots.schema.json`.
+A config that starts with `"$schema": "https://neko941.github.io/KairoTS/kairots.schema.json"` gets field completion and limit warnings in an editor that reads JSON Schema (VS Code does).
+The schema checks one field at a time against the component its `name` selects, so rules that relate fields still run when the config loads.
+
 ## Rules for every component
 
 1. The class name equals the file name (`metrics/MAE.py` defines `MAE`).

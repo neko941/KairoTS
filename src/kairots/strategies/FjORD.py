@@ -28,18 +28,21 @@ With p below p_max the loss is (1 - alpha) CE(p) + alpha T^2 KL(teacher || stude
 alpha = T = 1 (the paper's best) leaves KL + CE(p_max); a step that draws p_max itself takes CE(p_max) alone.
 The paper leaves open what "max" in its CE term means, the KL direction and the loss at p = p_max: these are this port's choices.
 
-Not implemented: the eFD and FjORD + eFD baselines (Sec. 5).
+A client's optimizer starts fresh every round, as in Algorithm 1.
+`keep_optimizer_state` (an option, off by default) keeps it between a client's rounds while its p_max is unchanged; a new p_max starts it fresh.
+The eFD and FjORD + eFD baselines (Sec. 5) are the `eFD` strategy.
 """
 
 import random
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
 from torch.func import functional_call
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.strategies.PartialTraining import STATISTICS
 from kairots.strategies.Sliced import Sliced, _First, nested_grid
@@ -61,16 +64,16 @@ class FjORD(Sliced):
         static_norm: bool = False
         mask: bool = False
         distill: bool = False
-        alpha: float = 1.0
-        temperature: float = 1.0
+        alpha: Annotated[float, Range(low=0, high=1)] = 1.0
+        temperature: Annotated[float, Range(low=0, low_open=True)] = 1.0
         join_ratio: float = 0.1
+        # Keep each client's optimizer state between its rounds while its width stays
+        # the same (the paper and code start it fresh each round).
+        keep_optimizer_state: bool = False
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if not 0 <= self.alpha <= 1:
-                raise ValueError("FjORD alpha lies in [0, 1]")
-            if self.temperature <= 0:
-                raise ValueError("FjORD temperature must be positive")
+            check(self)
             if list(self.model_rates) != sorted(set(self.model_rates)):
                 raise ValueError("FjORD model_rates are increasing widths")
             if self.scale or self.static_norm or self.mask:
@@ -238,6 +241,10 @@ class FjORD(Sliced):
         self.norms: dict[float, dict[str, Tensor]] = {}
         self.pending: tuple[Any, dict[float, dict[str, Tensor]]] = (None, {})
         self.trainer: Any = None
+
+    def keeps_optimizer(self) -> bool:
+        """Kept only on request: nested first positions keep the moments in place."""
+        return self.config.keep_optimizer_state
 
     def indices(self, *, field: str, width: int, keep: int, client_id: int) -> Tensor:
         """Ordered Dropout keeps the first `keep` positions."""

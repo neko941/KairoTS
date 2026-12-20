@@ -29,7 +29,7 @@ datasets/  runs/  tmp/                    data, run outputs, scratch (all untrac
 | `augmentations/` | optional `data.augmentation` on training inputs only: `Jitter` |
 | `scalers/` | `Standard`, fitted on each client's train portion; `Identity` (no scaling) |
 | `models/<Model>.py` | a recipe with its body and task heads (a head owns its task's parts) (`DLinear`: forecasting, classification, quantile and Gaussian likelihood heads; `RNN`, `LSTM`, `GRU`: PyTorch recurrent baselines for forecasting and classification; `SegRNN`, `RWKVTS`: segment-recurrent and RWKV-5 forecasting; `CGMambaNet`: CNN, GCN, Mamba2 and BiLSTM seizure prediction; `TimesNet`: one body for forecasting, reconstruction and classification; `Naive`: last value, no parameters; `Naive2`: the M4 seasonally adjusted naive benchmark, read from a padded whole-history input; `ESRNN`: Smyl's exponential smoothing and dilated LSTM hybrid, fitted once on every series' last training window; `ETS`: automatic exponential smoothing state space models chosen by AICc per series; `TiDE`: reads calendar and past-observed covariates; `XGBoost`: booster bytes in a uint8 buffer; `SplitNN`: one bottom model per channel-owning party and a top model at the label party; `GRUD`: a GRU with input and hidden-state decay that reads the masks and time channel of an irregular panel; `CfC`: a closed-form continuous-time cell that reads the masks and time channel of an irregular panel; `Policy`: an MLP from a window's history to action logits for every horizon step; `Denoiser`: an MLP noise predictor over the flattened window with a sinusoidal step embedding); a model may declare `TASKS`, `STRATEGIES` (strategies that never average it) and `COVARIATES` (it reads the covariate layout of `tasks/Forecasting.py`) |
-| `layers/` | building blocks shared by two or more models (`Recurrent.py`, `RevIN.py`, `TemporalLinear.py`, `PositionalEmbedding.py`); a block stays in its model's directory until a second model needs it, except inverted-attention variants share `layers/InvertedTransformer.py` |
+| `layers/` | building blocks shared by two or more models (`Recurrent.py`, `RevIN.py`, `TemporalLinear.py`, `PositionalEmbedding.py` with `sinusoid`, `FeedForward.py`, `SeriesDecomposition.py`, `DataEmbedding.py` with `token_convolution`, `SmoothedRecurrent.py` for ESRNN and ESRNNBatched, `HistogramTrees.py` for XGBoost and FFORMAStyle); a block stays in its model's directory until a second model needs it, except inverted-attention variants share `layers/InvertedTransformer.py` |
 | `kernels/` | optional GPU kernels (`wkv5` Triton + verbatim `bfloat16` CUDA JIT for `RWKVTS`, `mamba2` Triton scan for `CGMambaNet`) with automatic pure-PyTorch fallback on CPU, missing backends, or active dispatch modes (`FlopCounterMode`) |
 | `learners/` | local fitting: `Gradient`; `Stateless` (no optimizer, 0 epochs) for parameter-free models such as `Naive`; `Estimator` (one native `model.fit` per epoch: XGBoost, and `ESRNN` and `ETS`, which fit through `layers/FittedSeries.py` and forecast the series they fitted); `Reinforce` (policy gradient on `environments/Battery.py` rewards) |
 | `environments/` | decision problems with `reset`/`step` on batched tensors: `Battery` (arbitrage against a load-driven price, charge limits, no randomness) |
@@ -96,9 +96,14 @@ Split windows are stored as inclusive `[first, last]` ranges in `splits/<split_k
 - Client data is cached once per worker.
   Ray actors live for the whole run.
   The round broadcast is put once per round.
-- Set `runtime.device` to `multi_cuda` with the Serial executor and Frozen evaluation to split batches across visible CUDA GPUs.
-  Use `CUDA_VISIBLE_DEVICES` to select the cards and expose at least two.
-  Gradient training reduces gradients onto the first GPU and runs the optimizer there.
+- Set `runtime.device` to `multi_cuda` to use every visible CUDA GPU; use `CUDA_VISIBLE_DEVICES` to select the cards and expose at least two.
+  It runs on the Ray executor, also when the config names Serial, and clients train in parallel.
+  Each worker holds an even share of the GPUs, at most one, and the run's config records it as `num_gpus`.
+  Set `num_workers` to the GPU count for one GPU each (the default 2 suits two GPUs), or `num_gpus` for another share.
+  Every job carries its own seed and results return in job order, so it matches a Serial run on one GPU where CUDA's operations are deterministic.
+  Name the Serial executor with one worker (`"name": "Serial", "num_workers": 1`) to split each batch across the GPUs in one process instead.
+  That mode needs Frozen evaluation and a Gradient or Estimator learner.
+  Its Gradient training reduces gradients onto the first GPU and runs the optimizer there.
   Native estimators keep their own fitting device, so OLS still fits on CPU.
   Validation and test use the same parallel forward path and score the full batch on the first GPU.
   Batch normalization uses each replica's shard during training and keeps running statistics from the first replica.

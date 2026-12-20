@@ -8,8 +8,9 @@ import json
 import time
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any, Literal
 
+from kairots.limits import OneOf, check
 from kairots.reasoning import TSQA, TSRBench
 
 BENCHMARKS = ("TSRBench", "TSQA")
@@ -18,13 +19,13 @@ BENCHMARKS = ("TSRBench", "TSQA")
 @dataclass(kw_only=True)
 class Config:
     name: str = "LLM"
-    benchmark: str = "TSRBench"
+    benchmark: Annotated[str, OneOf(BENCHMARKS)] = "TSRBench"
     model: str = "Qwen/Qwen3-1.7B"
     # A Hugging Face commit of `model`; empty takes the latest.
     revision: str = ""
     data_dir: str = "datasets/TSRBench"
     # TSQA only: the split to answer.
-    split: str = "test"
+    split: Literal["train", "test"] = "test"
     seeds: tuple[int, ...] = (0,)
     dtype: str = "auto"
     tensor_parallel: int = 1
@@ -38,10 +39,7 @@ class Config:
     runs_dir: str = "runs"
 
     def __post_init__(self) -> None:
-        if self.benchmark not in BENCHMARKS:
-            raise ValueError(f"reasoning benchmark must be one of {BENCHMARKS}")
-        if self.split not in ("train", "test"):
-            raise ValueError("reasoning split is 'train' or 'test'")
+        check(self)
         if not self.seeds:
             raise ValueError("reasoning seeds must not be empty")
 

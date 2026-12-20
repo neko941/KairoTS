@@ -25,6 +25,7 @@ from typing import Literal
 from torch import Tensor
 
 from kairots.layers.GatedTokens import GatedTokens
+from kairots.limits import check
 
 
 class XLinearGT(GatedTokens):
@@ -41,8 +42,7 @@ class XLinearGT(GatedTokens):
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.reference not in ("paper", "code"):
-                raise ValueError("XLinearGT reference is paper or code")
+            check(self)
 
     def _endogenous(self, *, config: GatedTokens.Config) -> int:
         assert isinstance(config, XLinearGT.Config)

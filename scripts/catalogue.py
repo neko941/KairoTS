@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from kairots._catalog import group_names  # noqa: E402
 from kairots._docs import header  # noqa: E402
+from kairots.limits import OneOf, Range  # noqa: E402
 from kairots.registry import info, module, names  # noqa: E402
 
 TEMPLATE = ROOT / "docs" / "catalogue" / "template.html"
@@ -135,6 +136,92 @@ def own_fields(*, node: ast.ClassDef) -> list[str]:
         for item in config.body
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
     ]
+
+
+def _choices(*, tree: ast.Module, node: ast.ClassDef, value: ast.expr) -> Any:
+    """`OneOf`'s argument as written: a literal, or a module or class constant."""
+    if isinstance(value, ast.Name):
+        for scope in (node.body, tree.body):
+            for item in scope:
+                targets = (
+                    item.targets
+                    if isinstance(item, ast.Assign)
+                    else [item.target]
+                    if isinstance(item, ast.AnnAssign) and item.value is not None
+                    else []
+                )
+                if any(isinstance(t, ast.Name) and t.id == value.id for t in targets):
+                    assert isinstance(item, (ast.Assign, ast.AnnAssign))
+                    assert item.value is not None
+                    return _choices(tree=tree, node=node, value=item.value)
+        return None
+    try:
+        return ast.literal_eval(value)
+    except ValueError:
+        return None
+
+
+def field_limits(*, tree: ast.Module, node: ast.ClassDef) -> dict[str, str]:
+    """Each own Config field's declared limits as text (kairots.limits), read from its annotation."""
+    config = next(
+        (
+            item
+            for item in node.body
+            if isinstance(item, ast.ClassDef) and item.name == "Config"
+        ),
+        None,
+    )
+    found: dict[str, str] = {}
+    for item in config.body if config is not None else ():
+        if not (isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)):
+            continue
+        declared: list[Range | OneOf] = []
+        annotation, extras = item.annotation, []
+        if (
+            isinstance(annotation, ast.Subscript)
+            and isinstance(annotation.value, ast.Name)
+            and annotation.value.id == "Annotated"
+            and isinstance(annotation.slice, ast.Tuple)
+        ):
+            annotation, *extras = annotation.slice.elts
+        # A Literal counts as choices on its own or in `X | None`, as limits() reads it.
+        if isinstance(annotation, ast.BinOp):
+            sides = [
+                side
+                for side in (annotation.left, annotation.right)
+                if not (isinstance(side, ast.Constant) and side.value is None)
+            ]
+            annotation = sides[0] if len(sides) == 1 else annotation
+        if (
+            isinstance(annotation, ast.Subscript)
+            and isinstance(annotation.value, ast.Name)
+            and annotation.value.id == "Literal"
+        ):
+            choices = _choices(tree=tree, node=node, value=annotation.slice)
+            if choices is not None:
+                declared.append(
+                    OneOf(choices if isinstance(choices, tuple) else (choices,))
+                )
+        for part in extras:
+            if not (isinstance(part, ast.Call) and isinstance(part.func, ast.Name)):
+                continue
+            if part.func.id == "Range":
+                declared.append(
+                    Range(
+                        **{
+                            keyword.arg: ast.literal_eval(keyword.value)
+                            for keyword in part.keywords
+                            if keyword.arg is not None
+                        }
+                    )
+                )
+            elif part.func.id == "OneOf" and part.args:
+                choices = _choices(tree=tree, node=node, value=part.args[0])
+                if choices is not None:
+                    declared.append(OneOf(choices))
+        if declared:
+            found[item.target.id] = "; ".join(str(limit) for limit in declared)
+    return found
 
 
 def class_constant(*, node: ast.ClassDef, name: str, category: str) -> Any:
@@ -325,6 +412,7 @@ def build() -> dict[str, Any]:
                 "code": "",
                 "configs": uses.get((initial, name), 0),
                 "knobs": [],
+                "lim": {},
                 "pid": "",
                 "about": docstring.split("\n", 1)[0],
                 "id": index,
@@ -339,6 +427,11 @@ def build() -> dict[str, Any]:
                     if field not in SHARED or kind != "Model"
                 ]
                 row["knobs"] = [field for field in row["knobs"] if field != "name"]
+                # Allowed values of the settings that declare them, shown beside each.
+                allowed = field_limits(tree=tree, node=node)
+                row["lim"] = {
+                    field: allowed[field] for field in row["knobs"] if field in allowed
+                }
             if kind == "Model":
                 declared = class_constant(node=node, name="TASKS", category=category)
                 if declared is None:

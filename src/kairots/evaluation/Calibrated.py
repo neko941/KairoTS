@@ -15,12 +15,13 @@ Train and validation phases report reconstruction loss only.
 Test windows tile the test fold (`Predefined.series`), so the flattened scores form its timeline."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 
 from kairots.evaluation.base import Scoring, metric_config
+from kairots.limits import Range, check
 from kairots.registry import get
 
 
@@ -40,14 +41,15 @@ class Calibrated:
             default_factory=lambda: {"validation": (), "test": ("F1", "AdjustedF1")}
         )
         # Percent of calibration steps above the threshold (TSLib SMD: 0.5).
-        anomaly_ratio: float = 0.5
+        anomaly_ratio: Annotated[
+            float, Range(low=0.0, low_open=True, high=100.0, high_open=True)
+        ] = 0.5
         calibration: str = "validation"
 
         def __post_init__(self) -> None:
             if self.calibration not in self.PHASES:
                 raise ValueError(f"calibration must be one of {sorted(self.PHASES)}")
-            if not 0.0 < self.anomaly_ratio < 100.0:
-                raise ValueError("anomaly_ratio is a percent in (0, 100)")
+            check(self)
 
     def __init__(self, *, config: Config, loss_function: Any) -> None:
         self.config = config

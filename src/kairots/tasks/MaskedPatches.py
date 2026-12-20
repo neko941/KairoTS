@@ -27,9 +27,12 @@ Scoring masks restart from `seed` for every client and evaluation.
 """
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor
+
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -43,19 +46,16 @@ class MaskedPatches:
     @dataclass(kw_only=True)
     class Config:
         name: str = "MaskedPatches"
-        patch_length: int = 12
-        stride: int = 12
-        mask_ratio: float = 0.4
+        patch_length: Annotated[int, Range(low=1)] = 12
+        stride: Annotated[int, Range(low=1)] = 12
+        mask_ratio: Annotated[
+            float, Range(low=0.0, low_open=True, high=1.0, high_open=True)
+        ] = 0.4
         revin: bool = True
         seed: int = 0
 
         def __post_init__(self) -> None:
-            if min(self.patch_length, self.stride) < 1:
-                raise ValueError(
-                    "MaskedPatches patch_length and stride must be positive"
-                )
-            if not 0.0 < self.mask_ratio < 1.0:
-                raise ValueError("MaskedPatches mask_ratio must be in (0, 1)")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

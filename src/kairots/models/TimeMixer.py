@@ -35,7 +35,7 @@ Difference: the `conv` down-sampling is a registered, trained layer; the referen
 """
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
@@ -44,6 +44,7 @@ from torch.nn import functional
 from kairots.layers.DataEmbedding import DataEmbedding, validate_calendar
 from kairots.layers.RevIN import RevIN
 from kairots.layers.SeriesDecomposition import decompose
+from kairots.limits import Range, check
 from kairots.models.base import (
     Dropout,
     EmbeddingDimensions,
@@ -76,11 +77,11 @@ class TimeMixer(Model, Sliceable):
         dropout: float = 0.1
         channel_independence: bool = True
         decomposition_method: Literal["moving_average", "dft"] = "moving_average"
-        moving_average: int = 25
+        moving_average: Annotated[int, Range(low=1)] = 25
         top_k: int = 5
         use_normalization: bool = True
-        down_sampling_layers: int = 3
-        down_sampling_window: int = 2
+        down_sampling_layers: Annotated[int, Range(low=1)] = 3
+        down_sampling_window: Annotated[int, Range(low=1)] = 2
         down_sampling_method: Literal["avg", "max", "conv"] = "avg"
 
         def __post_init__(self) -> None:
@@ -92,22 +93,9 @@ class TimeMixer(Model, Sliceable):
                 raise ValueError(
                     "TimeMixer input_length is too short for its down-sampling"
                 )
-            if self.down_sampling_layers < 1 or self.down_sampling_window < 1:
-                raise ValueError(
-                    "TimeMixer needs at least one down-sampling layer and a positive window"
-                )
-            if self.moving_average < 1 or self.moving_average % 2 == 0:
+            check(self)
+            if self.moving_average % 2 == 0:
                 raise ValueError("TimeMixer moving_average must be odd")
-            if self.decomposition_method not in ("moving_average", "dft"):
-                raise ValueError(
-                    "TimeMixer decomposition_method is moving_average or dft"
-                )
-            if self.down_sampling_method not in ("avg", "max", "conv"):
-                raise ValueError("TimeMixer down_sampling_method is avg, max or conv")
-            if self.calendar_embedding not in ("timeF", "fixed", "learned"):
-                raise ValueError(
-                    "TimeMixer calendar_embedding is timeF, fixed or learned"
-                )
             if self.future_calendar and not self.calendar_channels:
                 raise ValueError("TimeMixer future_calendar needs calendar features")
 

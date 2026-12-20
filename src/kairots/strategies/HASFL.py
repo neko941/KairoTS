@@ -19,12 +19,13 @@ The epsilon, cap distribution and LR floor follow official code: hasfl/config.py
 """
 
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.strategies.Sliced import Sliced
 from kairots.strategies.Traditional import Traditional
@@ -52,9 +53,9 @@ class HASFL(Sliced):
         scale: bool = False
         static_norm: bool = False
         mask: bool = False
-        warmup: int = 10
-        adapt_interval: int = 5
-        norm_interval: int = 20
+        warmup: Annotated[int, Range(low=0)] = 10
+        adapt_interval: Annotated[int, Range(low=0, low_open=True)] = 5
+        norm_interval: Annotated[int, Range(low=0, low_open=True)] = 20
         reference: Literal["code", "paper"] = "code"
         p_min: float | None = None
         gamma: float = 0.25
@@ -70,12 +71,7 @@ class HASFL(Sliced):
                 raise ValueError(
                     "HASFL uses no Scaler, static normalization, or label mask"
                 )
-            if self.warmup < 0 or min(self.adapt_interval, self.norm_interval) <= 0:
-                raise ValueError(
-                    "HASFL needs a nonnegative warm-up and positive intervals"
-                )
-            if self.reference not in ("code", "paper"):
-                raise ValueError("HASFL reference must be code or paper")
+            check(self)
             if not (0 < self.base_rate < 1 and self.gamma > 0 and 0 <= self.beta < 1):
                 raise ValueError(
                     "HASFL needs p_min in (0, 1), gamma > 0, and beta in [0, 1)"

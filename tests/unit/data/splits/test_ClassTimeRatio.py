@@ -61,7 +61,7 @@ def test_source_folds_are_kept_unless_ignored() -> None:
 
 
 def test_config_rejects_bad_ratios_and_series_use() -> None:
-    with pytest.raises(ValueError, match="ratios"):
+    with pytest.raises(ValueError, match="test_ratio must be in"):
         ClassTimeRatio.Config(test_ratio=0.0)
     with pytest.raises(ValueError, match="no train"):
         ClassTimeRatio.Config(test_ratio=0.5, validation_ratio=0.5)

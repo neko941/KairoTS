@@ -1,8 +1,9 @@
 """Shared period releases and checkpointed replay for continual schedules."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
+from kairots.limits import Range, check
 from kairots.registry import get
 from kairots.replay.base import Replay
 from kairots.runtime.contracts import ClientState
@@ -15,10 +16,11 @@ class Continual(Offline):
     @dataclass(kw_only=True)
     class Config(Offline.Config, Replay.Config):
         name: str = "Continual"
-        periods: int = 2
+        periods: Annotated[int, Range(low=2)] = 2
 
         def __post_init__(self) -> None:
-            if self.periods < 2 or self.capacity < 1 or self.replay_size < 0:
+            check(self)
+            if self.capacity < 1 or self.replay_size < 0:
                 raise ValueError(
                     "Continual needs periods >= 2, capacity > 0 and replay_size >= 0"
                 )

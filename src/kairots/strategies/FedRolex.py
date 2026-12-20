@@ -24,10 +24,12 @@ The paper names no label mask; the official code turns it on (config.yml `mask` 
 """
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.strategies.Sliced import Sliced
 
 
@@ -38,13 +40,12 @@ class FedRolex(Sliced):
     @dataclass(kw_only=True)
     class Config(Sliced.Config):
         name: str = "FedRolex"
-        overlap: float = 1.0
+        overlap: Annotated[float, Range(low=0, high=1)] = 1.0
         join_ratio: float = 0.1
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if not 0 <= self.overlap <= 1:
-                raise ValueError("overlap lies in [0, 1]")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

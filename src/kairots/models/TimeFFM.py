@@ -38,13 +38,14 @@ Ablations:
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
 from kairots.layers.RevIN import RevIN
+from kairots.limits import Range, check
 from kairots.models.base import Model
 
 SHARED = "shared."
@@ -62,19 +63,19 @@ class TimeFFM(Model):
 
         name: str = "TimeFFM"
         head: str = "Forecasting"
-        input_length: int = 96
-        output_length: int = 96
-        input_channels: int = 7
-        output_channels: int = 7
-        patch_length: int = 16
-        stride: int = 16
+        input_length: Annotated[int, Range(low=1)] = 96
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        output_channels: Annotated[int, Range(low=1)] = 7
+        patch_length: Annotated[int, Range(low=1)] = 16
+        stride: Annotated[int, Range(low=1)] = 16
         # "gpt2" is the released checkpoint; 0 infers the width from the backbone.
         backbone: str = "gpt2"
-        encoder_layers: int = 6
-        d_model: int = 0
-        prototypes: int = 100
-        prompt_tokens: int = 12
-        attention_heads: int = 8
+        encoder_layers: Annotated[int, Range(low=1)] = 6
+        d_model: Annotated[int, Range(low=0)] = 0
+        prototypes: Annotated[int, Range(low=1)] = 100
+        prompt_tokens: Annotated[int, Range(low=1)] = 12
+        attention_heads: Annotated[int, Range(low=1)] = 8
         embedding_dropout: float = 0.3
         attention_dropout: float = 0.1
         head_dropout: float = 0.1
@@ -82,23 +83,8 @@ class TimeFFM(Model):
         prompt: bool = True
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.output_channels,
-                    self.patch_length,
-                    self.stride,
-                    self.encoder_layers,
-                    self.prototypes,
-                    self.prompt_tokens,
-                    self.attention_heads,
-                )
-                < 1
-                or self.d_model < 0
-                or self.output_channels > self.input_channels
-            ):
+            check(self)
+            if self.output_channels > self.input_channels:
                 raise ValueError(
                     "TimeFFM dimensions must be positive, d_model >= 0, outputs <= inputs"
                 )

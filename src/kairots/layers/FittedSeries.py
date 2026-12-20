@@ -7,6 +7,7 @@ A series is recognized by the SHA-1 of its kept float32 values, so a forecast re
 
 import hashlib
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import torch
@@ -57,10 +58,19 @@ def pack_keys(*, items: list[Series]) -> Tensor:
     )
 
 
-def lookup(*, keys: Tensor, forecasts: Tensor, batch_x: Tensor, name: str) -> Tensor:
+def lookup(
+    *,
+    keys: Tensor,
+    forecasts: Tensor,
+    batch_x: Tensor,
+    name: str,
+    cache: dict[str, Any] | None = None,
+) -> Tensor:
     """Stored forecasts `[batch, output_length, 1]` of the series whose input is each row of `batch_x`.
 
-    Before fitting, as in a shape check, the forecasts are zeros."""
+    Before fitting, as in a shape check, the forecasts are zeros.
+    `cache`, a dict the model keeps, holds the key index between calls while `keys` is the same tensor.
+    Without it every call indexes every key again, which dominates evaluation over many series."""
     if keys.shape[0] == 0:
         return torch.zeros(
             batch_x.shape[0],
@@ -69,13 +79,32 @@ def lookup(*, keys: Tensor, forecasts: Tensor, batch_x: Tensor, name: str) -> Te
             device=batch_x.device,
             dtype=batch_x.dtype,
         )
-    index = {bytes(key.tolist()): row for row, key in enumerate(keys)}
+    if cache is not None and cache.get("keys") is keys:
+        index = cache["index"]
+    else:
+        stored_keys = keys.detach().cpu().numpy()
+        index = {key.tobytes(): row for row, key in enumerate(stored_keys)}
+        if cache is not None:
+            cache.update(keys=keys, index=index)
+    histories = batch_x[:, :, 0].detach().cpu().to(torch.float32)
     rows = []
-    for row in range(batch_x.shape[0]):
-        values = batch_x[row, :, 0].detach().cpu().to(torch.float32)
+    for values in histories:
         key = series_key(values=values[torch.isfinite(values)].numpy())
         if key not in index:
             raise KeyError(f"{name} was not fitted on this series")
         rows.append(index[key])
     stored = forecasts[rows].to(device=batch_x.device, dtype=batch_x.dtype)
     return stored.unsqueeze(-1)
+
+
+def carry_index(*, cache: dict[str, Any], before: Tensor, after: Tensor) -> None:
+    """Keep a lookup cache's key index when a state load brings back the same keys.
+
+    An evaluation that loads each client's parameters reloads the keys as a new tensor every time.
+    Equal keys keep their index instead of indexing every series again per client."""
+    if (
+        cache.get("keys") is before
+        and before.shape == after.shape
+        and torch.equal(before.to(after.device), after)
+    ):
+        cache["keys"] = after

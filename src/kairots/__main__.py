@@ -10,7 +10,7 @@ from dataclasses import asdict
 from itertools import product
 from math import prod
 from pathlib import Path
-from typing import Any, get_args, get_type_hints
+from typing import Any, Literal, get_args, get_type_hints
 
 from kairots._docs import check_docs
 from kairots.analysis.landscape import Config as LandscapeConfig
@@ -66,6 +66,72 @@ def _list(*, arguments: list[str]) -> None:
                 f"{key}={value}" for key, value in sorted(constants.items())
             )
             print(f"  {name}" + (f"  ({details})" if details else ""))
+
+
+def _show(*, arguments: list[str]) -> None:
+    """Print one component's config fields with their defaults and allowed values."""
+    from dataclasses import MISSING, fields, is_dataclass
+
+    from kairots.limits import limits
+
+    parser = argparse.ArgumentParser(
+        prog="python -m kairots show",
+        description="Show a component's config fields, defaults and allowed values.",
+    )
+    parser.add_argument("category", choices=categories())
+    parser.add_argument("name")
+    parsed = parser.parse_args(arguments)
+    try:
+        component = get(category=parsed.category, name=parsed.name)
+    except KeyError as error:
+        parser.error(str(error))
+    config_type = getattr(component, "Config", None)
+    if not is_dataclass(config_type):
+        print(f"{parsed.name} has no config fields")
+        return
+    declared = dict(limits(config_type))
+    hints = get_type_hints(config_type)
+    for item in fields(config_type):
+        if not item.init or item.name == "name":
+            continue
+        default = (
+            repr(item.default)
+            if item.default is not MISSING
+            else "required"
+            if item.default_factory is MISSING
+            else repr(item.default_factory())
+        )
+        hint = hints[item.name]
+        # A Literal's choices are printed as its allowed values.
+        kind = (
+            type(get_args(hint)[0]).__name__
+            if getattr(hint, "__origin__", None) is Literal
+            else hint.__name__
+            if isinstance(hint, type)
+            else str(hint).replace("typing.", "")
+        )
+        allowed = "; ".join(str(limit) for limit in declared.get(item.name, ()))
+        print(
+            f"{item.name}: {kind} = {default}"
+            + (f"  (must be {allowed})" if allowed else "")
+        )
+
+
+def _schema(*, arguments: list[str]) -> None:
+    """Print the JSON Schema of config files (kairots.config.json_schema)."""
+    from kairots.config.json_schema import build
+
+    parser = argparse.ArgumentParser(
+        prog="python -m kairots schema",
+        description="Print the JSON Schema that config files can name with $schema.",
+    )
+    parser.add_argument("--out", type=Path, help="write it to this file instead")
+    parsed = parser.parse_args(arguments)
+    text = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
+    if parsed.out is None:
+        print(text, end="")
+    else:
+        parsed.out.write_text(text, encoding="utf-8")
 
 
 def _check(*, arguments: list[str]) -> int:
@@ -370,6 +436,12 @@ def main(*, arguments: list[str] | None = None) -> None:
     if argv[:1] == ["list"]:
         _list(arguments=argv[1:])
         return
+    if argv[:1] == ["show"]:
+        _show(arguments=argv[1:])
+        return
+    if argv[:1] == ["schema"]:
+        _schema(arguments=argv[1:])
+        return
     if argv[:1] == ["report"]:
         _report(arguments=argv[1:])
         return
@@ -381,7 +453,7 @@ def main(*, arguments: list[str] | None = None) -> None:
         argv.pop(0)
     parser = argparse.ArgumentParser(
         usage=(
-            "python -m kairots [prepare|list|report|landscape] "
+            "python -m kairots [prepare|list|show|schema|report|landscape] "
             "--config FILE [--namespace.field VALUE]"
         )
     )

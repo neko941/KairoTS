@@ -83,7 +83,7 @@ def test_segrnn_channel_independence_and_shared_rnn_parameters() -> None:
 
 
 def test_segrnn_rejects_invalid_config_and_shapes() -> None:
-    with pytest.raises(ValueError, match="positive"):
+    with pytest.raises(ValueError, match="d_model must be >= 1"):
         SegRNN.Config(d_model=0)
     with pytest.raises(ValueError, match="input_length"):
         SegRNN.Config(input_length=10, output_length=8, segment_length=4)

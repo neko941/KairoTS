@@ -29,6 +29,7 @@ import torch
 from torch import Tensor
 
 from kairots.layers.LeastSquares import LeastSquares
+from kairots.limits import check
 
 EPSILON = 1e-5
 
@@ -46,8 +47,7 @@ class OLSIN(LeastSquares):
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.normalization not in ("instance", "mean"):
-                raise ValueError("OLSIN normalization is instance or mean")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.normalization = config.normalization

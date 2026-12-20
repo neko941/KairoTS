@@ -3,7 +3,8 @@
 import importlib.util
 from pathlib import Path
 
-from kairots.registry import names
+from kairots.limits import limits
+from kairots.registry import get, names
 
 _SPEC = importlib.util.spec_from_file_location(
     "catalogue", Path(__file__).parents[2] / "scripts/catalogue.py"
@@ -57,3 +58,21 @@ def test_metrics_carry_the_review_paper_fields_only_where_it_covers_them() -> No
     assert rows["MSE"]["dir"] == "min"
     # The paper covers point-forecast error measures only, so R2 stays blank.
     assert not rows["R2"]["err"]
+
+
+def test_catalogue_shows_the_limits_each_setting_declares() -> None:
+    # The page reads limits from the source text (no import); they must match the
+    # limits the Config itself declares (kairots.limits).
+    kinds = {kind: category for kind, _, category in catalogue.KINDS}
+    data = catalogue.build()
+    for row in data["ALL"]:
+        config_type = get(category=kinds[row["kind"]], name=row["name"]).Config
+        declared = {
+            field: "; ".join(str(limit) for limit in found)
+            for field, found in limits(config_type)
+            if field in row["knobs"]
+        }
+        assert row["lim"] == declared, row["name"]
+    by_name = {row["name"]: row for row in data["ALL"]}
+    assert by_name["FjORD"]["lim"]["alpha"] == "in [0, 1]"
+    assert by_name["CfC"]["lim"]["backbone_activation"].startswith("one of ['silu'")

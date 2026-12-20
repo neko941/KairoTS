@@ -39,15 +39,17 @@ The official self-supervised settings are `padding_patch: "trim_start"` and `str
 They also set `residual_attention: false`, `activation: "relu"` and `dropout_before_head: true`.
 """
 
-import math
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
-from torch.nn import functional
 
+from kairots.layers.FeedForward import FeedForward
+from kairots.layers.PositionalEmbedding import sinusoid
 from kairots.layers.RevIN import RevIN
+from kairots.layers.SeriesDecomposition import decompose
+from kairots.limits import OneOf, Range, check
 from kairots.models.base import (
     Dropout,
     EmbeddingDimensions,
@@ -80,17 +82,17 @@ class PatchTST(Model, Sliceable):
 
         name: str = "PatchTST"
         head: str = "Forecasting"
-        input_length: int = 336
-        output_length: int = 96
-        input_channels: int = 7
-        patch_length: int = 16
-        stride: int = 8
+        input_length: Annotated[int, Range(low=1)] = 336
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        patch_length: Annotated[int, Range(low=1)] = 16
+        stride: Annotated[int, Range(low=1)] = 8
         padding_patch: Literal["end", "none", "trim_start"] = "end"
         shared_projection: bool = True
-        d_model: int = 128
-        d_ff: int = 256
-        encoder_layers: int = 3
-        attention_heads: int = 16
+        d_model: Annotated[int, Range(low=1)] = 128
+        d_ff: Annotated[int, Range(low=1)] = 256
+        encoder_layers: Annotated[int, Range(low=1)] = 3
+        attention_heads: Annotated[int, Range(low=1)] = 16
         dropout: float = 0.2
         attention_dropout: float = 0.0
         head_dropout: float = 0.0
@@ -98,7 +100,7 @@ class PatchTST(Model, Sliceable):
         pre_norm: bool = False
         residual_attention: bool = True
         activation: Literal["gelu", "relu"] = "gelu"
-        positional: str = "zeros"
+        positional: Annotated[str, OneOf(POSITIONAL)] = "zeros"
         learn_positional: bool = True
         revin: bool = True
         affine: bool = False
@@ -109,37 +111,17 @@ class PatchTST(Model, Sliceable):
         dropout_before_head: bool = False
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.patch_length,
-                    self.stride,
-                    self.d_model,
-                    self.d_ff,
-                    self.encoder_layers,
-                    self.attention_heads,
-                )
-                < 1
-            ):
-                raise ValueError("PatchTST sizes must be positive")
+            check(self)
             if self.patch_length > self.input_length:
                 raise ValueError("PatchTST patch_length exceeds input_length")
             if self.d_model % self.attention_heads:
                 raise ValueError("PatchTST d_model must divide by attention_heads")
-            if self.positional not in POSITIONAL:
-                raise ValueError(f"PatchTST positional must be one of {POSITIONAL}")
-            if self.padding_patch not in ("end", "none", "trim_start"):
-                raise ValueError("PatchTST padding_patch is end, none or trim_start")
             if self.head == "Imputation" and (
                 self.decomposition or self.padding_patch == "end"
             ):
                 raise ValueError(
                     "PatchTST pre-training has no decomposition or end padding"
                 )
-            if self.norm not in ("batch", "layer"):
-                raise ValueError("PatchTST norm is batch or layer")
             if self.decomposition and self.kernel_size % 2 == 0:
                 raise ValueError("PatchTST kernel_size must be odd")
 
@@ -168,19 +150,8 @@ class PatchTST(Model, Sliceable):
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         if not self.config.decomposition:
             return self.backbone(batch_x)
-        half = (self.config.kernel_size - 1) // 2
-        padded = torch.cat(
-            [
-                batch_x[:, :1].expand(-1, half, -1),
-                batch_x,
-                batch_x[:, -1:].expand(-1, half, -1),
-            ],
-            dim=1,
-        )
-        trend = functional.avg_pool1d(
-            padded.transpose(1, 2), kernel_size=self.config.kernel_size, stride=1
-        ).transpose(1, 2)
-        return self.residual(batch_x - trend) + self.trend(trend)
+        seasonal, trend = decompose(features=batch_x, kernel=self.config.kernel_size)
+        return self.residual(seasonal) + self.trend(trend)
 
 
 class _Backbone(nn.Module):
@@ -290,7 +261,13 @@ class _EncoderLayer(nn.Module):
         self.scale = (width // self.heads) ** -0.5
         self.dropout_attention = nn.Dropout(config.dropout)
         self.attention_norm = _norm(config=config)
-        self.feedforward = _FeedForward(config=config)
+        self.feedforward = FeedForward(
+            d_model=config.d_model,
+            d_ff=config.d_ff,
+            dropout=config.dropout,
+            activation=config.activation,
+            output_dropout=False,
+        )
         self.dropout_feedforward = nn.Dropout(config.dropout)
         self.feedforward_norm = _norm(config=config)
 
@@ -350,20 +327,6 @@ class _Attention(nn.Module):
         self.output = nn.Linear(width, width)
 
 
-class _FeedForward(nn.Module):
-    """d_model -> d_ff (`expand`), activation, dropout, d_ff -> d_model (`contract`)."""
-
-    def __init__(self, *, config: PatchTST.Config) -> None:
-        super().__init__()
-        self.expand = nn.Linear(config.d_model, config.d_ff)
-        self.activation = nn.GELU() if config.activation == "gelu" else nn.ReLU()
-        self.dropout = nn.Dropout(config.dropout)
-        self.contract = nn.Linear(config.d_ff, config.d_model)
-
-    def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
-        return self.contract(self.dropout(self.activation(self.expand(features))))
-
-
 class _BatchNorm(nn.Module):
     """BatchNorm over d_model for [rows, tokens, d_model] (the official Transpose, BatchNorm1d, Transpose)."""
 
@@ -413,10 +376,5 @@ def _positional(*, config: PatchTST.Config, patches: int) -> nn.Parameter:
             values = 2 * (grid**exponent) * (columns**exponent) - 1
         values = _normalized(values=values)
     else:
-        position = torch.arange(patches).unsqueeze(1)
-        rate = torch.exp(torch.arange(0, width, 2) * -(math.log(10000.0) / width))
-        values = torch.zeros(patches, width)
-        values[:, 0::2] = torch.sin(position * rate)
-        values[:, 1::2] = torch.cos(position * rate)
-        values = _normalized(values=values)
+        values = _normalized(values=sinusoid(rows=patches, width=width))
     return nn.Parameter(values, requires_grad=learn)

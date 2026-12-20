@@ -11,7 +11,7 @@ from kairots.strategies.FedA2L import FedA2L
 def test_config_rejects_invalid_tuning_parameters() -> None:
     with pytest.raises(ValueError, match="bounds"):
         FedA2L.Config(learning_rate_lower_bound=0.1, learning_rate_upper_bound=0.01)
-    with pytest.raises(ValueError, match="intervals"):
+    with pytest.raises(ValueError, match="tuning_interval must be >= 1"):
         FedA2L.Config(tuning_interval=0)
 
 

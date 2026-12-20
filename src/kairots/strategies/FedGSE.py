@@ -35,12 +35,13 @@ Not implemented: the synthetic and analogous public data options.
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.models.CNN import CNN
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.runtime.device import execution_device
@@ -63,19 +64,14 @@ class FedGSE(Masked):
     class Config(PartialTraining.WidthConfig):
         name: str = "FedGSE"
         labels: Literal["CSL", "SPL"] = "CSL"
-        public_ratio: float = 0.01
-        similar: int = 128
+        public_ratio: Annotated[float, Range(low=0, low_open=True, high=1)] = 0.01
+        similar: Annotated[int, Range(low=1)] = 128
         join_ratio: float = 0.1
-        p: float = 2.0
+        p: Annotated[float, Range(finite=True)] = 2.0
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.labels not in ("CSL", "SPL"):
-                raise ValueError("labels is CSL or SPL")
-            if not 0 < self.public_ratio <= 1 or self.similar < 1:
-                raise ValueError("public_ratio lies in (0, 1] and similar is positive")
-            if not math.isfinite(self.p):
-                raise ValueError("FedGSE Scaler exponent p must be finite")
+            check(self)
 
     @dataclass(kw_only=True)
     class Client(Masked.Client):

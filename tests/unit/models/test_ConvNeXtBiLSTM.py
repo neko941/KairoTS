@@ -108,7 +108,7 @@ def _model(*, attention: str = "both") -> "ConvNeXtBiLSTM":
     from kairots.models.ConvNeXtBiLSTM import ConvNeXtBiLSTM
 
     return ConvNeXtBiLSTM(
-        config=ConvNeXtBiLSTM.Config(pretrained=False, attention=attention)
+        config=ConvNeXtBiLSTM.Config(pretrained=False, attention=attention)  # pyright: ignore[reportArgumentType]
     )
 
 

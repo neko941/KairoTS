@@ -10,7 +10,7 @@ STFT = {"fft_size": 256, "hop_length": 256, "window": "hann"}
 
 @pytest.mark.parametrize("branches", ["fusion", "cnn_lstm", "resnet"])
 def test_every_branch_scores_two_classes(branches: str) -> None:
-    model = EEGFuseFormer(config=EEGFuseFormer.Config(branches=branches, **STFT))
+    model = EEGFuseFormer(config=EEGFuseFormer.Config(branches=branches, **STFT))  # pyright: ignore[reportArgumentType]
     model.eval()
     assert model(batch_x=torch.randn(3, 1280, 18)).shape == (3, 2)
 

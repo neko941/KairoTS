@@ -42,11 +42,13 @@ The official notebook reports GluonTS's `m_sum_mean_wQuantileLoss`: quantile los
 
 import math
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.models.base import ConditionalDiffusion, Dropout, Model, ResidualStack
 
 
@@ -64,17 +66,17 @@ class TimeGrad(Model):
         name: str = "TimeGrad"
         head: str = "Samples"
         input_length: int = 44
-        output_length: int = 30
-        input_channels: int = 8
+        output_length: Annotated[int, Range(low=1)] = 30
+        input_channels: Annotated[int, Range(low=2)] = 8
         output_channels: int = 8
         calendar_channels: int = 4
         lags: tuple[int, ...] = (1, 7, 14)
-        cells: int = 40
-        recurrent_layers: int = 2
-        conditioning: int = 100
-        width: int = 8
-        layers: int = 8
-        diffusion_steps: int = 100
+        cells: Annotated[int, Range(low=1)] = 40
+        recurrent_layers: Annotated[int, Range(low=1)] = 2
+        conditioning: Annotated[int, Range(low=1)] = 100
+        width: Annotated[int, Range(low=1)] = 8
+        layers: Annotated[int, Range(low=1)] = 8
+        diffusion_steps: Annotated[int, Range(low=1, high=500)] = 100
         beta_end: float = 0.1
         seed: int = 0
 
@@ -89,28 +91,12 @@ class TimeGrad(Model):
                 raise ValueError(
                     "TimeGrad history must include context and maximum lag"
                 )
-            if self.output_channels != self.input_channels or self.input_channels < 2:
+            check(self)
+            if self.output_channels != self.input_channels:
                 raise ValueError(
                     "TimeGrad jointly forecasts all channels, at least two"
                 )
-            if (
-                min(
-                    self.output_length,
-                    self.cells,
-                    self.recurrent_layers,
-                    self.conditioning,
-                    self.width,
-                    self.layers,
-                    self.diffusion_steps,
-                    self.samples,
-                )
-                < 1
-            ):
-                raise ValueError("TimeGrad dimensions and counts must be positive")
-            if (
-                not 0 < self.beta_start <= self.beta_end < 1
-                or self.diffusion_steps > 500
-            ):
+            if not 0 < self.beta_start <= self.beta_end < 1:
                 raise ValueError("TimeGrad needs betas in (0, 1) and at most 500 steps")
 
     def __init__(self, *, config: Config) -> None:

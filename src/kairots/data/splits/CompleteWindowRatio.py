@@ -3,12 +3,13 @@
 from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 import polars as pl
 
 from kairots.data.splits.base import Window
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -29,14 +30,14 @@ class CompleteWindowRatio:
         train_windows: int = 0
         # Few-shot budget as a share; 0 is off.
         # A budget of train_fraction keeps int(train_fraction * windows) train windows.
-        train_fraction: float = 0.0
+        train_fraction: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = 0.0
         # Which end of the train period a budget keeps: "last" (most recent before the cut)
         # or "first" (earliest, as the FeDPM few-shot loader does).
         train_budget_from: Literal["last", "first"] = "last"
         # What the scaler fits under a budget: "budget" (the kept windows) or "full"
         # (the whole train period, as the FeDPM data extraction does).
         train_budget_scaler: Literal["budget", "full"] = "budget"
-        stride: int = 1
+        stride: Annotated[int, Range(low=1)] = 1
         # Rows where the validation and test target periods begin and where the used
         # rows end, replacing `ratios` (the fixed borders of the ETT benchmark
         # loaders, which ignore rows after the last border); all 0 is off. Equal first
@@ -48,16 +49,9 @@ class CompleteWindowRatio:
         continuity: Literal["dates", "rows"] = "dates"
 
         def __post_init__(self) -> None:
-            if self.stride < 1:
-                raise ValueError("window stride must be positive")
-            if not 0.0 <= self.train_fraction < 1.0:
-                raise ValueError("train_fraction lies in [0, 1)")
+            check(self)
             if self.train_fraction and self.train_windows:
                 raise ValueError("set train_windows or train_fraction, not both")
-            if self.train_budget_from not in ("last", "first"):
-                raise ValueError("train_budget_from must be 'last' or 'first'")
-            if self.train_budget_scaler not in ("budget", "full"):
-                raise ValueError("train_budget_scaler must be 'budget' or 'full'")
             first, second, last = self.cut_rows
             if any(self.cut_rows) and not 0 < first <= second < last:
                 raise ValueError(

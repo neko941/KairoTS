@@ -6,9 +6,12 @@ For "round", it restarts every client update and falls across that update's opti
 
 import math
 from dataclasses import dataclass
+from typing import Literal
 
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import CosineAnnealingLR, LambdaLR, LRScheduler
+
+from kairots.limits import check
 
 
 @dataclass(kw_only=True)
@@ -17,14 +20,13 @@ class Cosine:
     class Config:
         name: str = "Cosine"
         minimum_rate: float = 0.0
-        span: str = "run"
+        span: Literal["run", "round"] = "run"
         # Fall across this many iterations, then hold `minimum_rate` (0: the whole run).
         decay_iterations: int = 0
         warmup_iterations: int = 0
 
         def __post_init__(self) -> None:
-            if self.span not in ("run", "round"):
-                raise ValueError("Cosine span is 'run' or 'round'")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

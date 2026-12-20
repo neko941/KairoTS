@@ -42,11 +42,12 @@ The paper says per variate, and its Table 1 uses local normalization only.
 import io
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor
 
+from kairots.limits import OneOf, Range, check
 from kairots.models.base import Model
 
 REFERENCES = ("code", "paper")
@@ -65,51 +66,39 @@ class SearchCast(Model):
     class Config:
         name: str = "SearchCast"
         head: str = "Forecasting"
-        reference: str = "code"
+        reference: Annotated[str, OneOf(REFERENCES)] = "code"
         # The longest searchable context; windows carry this much context.
         input_length: int = 2048
-        output_length: int = 96
-        input_channels: int = 7
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
         min_lookback: int = 32
-        horizon_group_size: int = 24
+        horizon_group_size: Annotated[int, Range(low=1)] = 24
         # Channels per search group; 0 puts every channel in one group.
-        series_group_size: int = 1
+        series_group_size: Annotated[int, Range(low=0)] = 1
         pool_series: bool = False
         # "global", "local" or "search".
         scaler_scope: str = SEARCHED
         # "mean", "robust" or "search".
         scaler_method: str = SEARCHED
         # Fixed local ratio in (0, 1]; 0 searches it.
-        local_ratio: float = 0.0
+        local_ratio: Annotated[float, Range(low=0, high=1)] = 0.0
         # "none", "time", "freq" or "search".
         noise_type: str = SEARCHED
         # Fixed augmentation scale; 0 searches it.
-        aug_sigma: float = 0.0
+        aug_sigma: Annotated[float, Range(low=0)] = 0.0
         # 0 picks the value of `reference` (code 30 and 1, paper 20 and 3).
-        trials: int = 0
-        folds: int = 0
+        trials: Annotated[int, Range(low=0)] = 0
+        folds: Annotated[int, Range(low=0)] = 0
         # Weight on the standard deviation of fold MSEs added to their mean.
         fold_penalty: float = 0.0
-        refit_rows: int = 0
+        refit_rows: Annotated[int, Range(low=0)] = 0
         seed: int = 0
 
         def __post_init__(self) -> None:
-            if self.reference not in REFERENCES:
-                raise ValueError(f"SearchCast reference must be one of {REFERENCES}")
+            check(self)
             if not 1 <= self.min_lookback <= self.input_length:
                 raise ValueError(
                     "SearchCast min_lookback must lie in [1, input_length]"
-                )
-            if (
-                min(self.output_length, self.input_channels, self.horizon_group_size)
-                < 1
-            ):
-                raise ValueError(
-                    "SearchCast output, channel and group sizes must be positive"
-                )
-            if self.series_group_size < 0 or self.refit_rows < 0:
-                raise ValueError(
-                    "SearchCast series_group_size and refit_rows must be nonnegative"
                 )
             if self.scaler_scope not in ("global", "local", SEARCHED):
                 raise ValueError("SearchCast scaler_scope is global, local or search")
@@ -117,16 +106,10 @@ class SearchCast(Model):
                 raise ValueError("SearchCast scaler_method is mean, robust or search")
             if self.noise_type not in ("none", "time", "freq", SEARCHED):
                 raise ValueError("SearchCast noise_type is none, time, freq or search")
-            if not 0 <= self.local_ratio <= 1 or self.aug_sigma < 0:
-                raise ValueError(
-                    "SearchCast local_ratio lies in [0, 1], aug_sigma >= 0"
-                )
             if self.trials == 0:
                 self.trials = 30 if self.reference == "code" else 20
             if self.folds == 0:
                 self.folds = 1 if self.reference == "code" else 3
-            if self.trials < 1 or self.folds < 1:
-                raise ValueError("SearchCast trials and folds must be positive")
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

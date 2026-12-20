@@ -44,14 +44,15 @@ It runs under `Centralized` with the `Estimator` learner; `group_size` series of
 
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol
 
 import numpy as np
 import torch
 from numpy.typing import NDArray
 from torch import Tensor
 
-from kairots.layers.FittedSeries import collect, lookup, pack_keys
+from kairots.layers.FittedSeries import carry_index, collect, lookup, pack_keys
+from kairots.limits import Range, check
 from kairots.models.base import Model
 
 # Largest period with seasonal models, as in forecast::ets.
@@ -81,9 +82,9 @@ class ETS(Model):
         name: str = "ETS"
         head: str = "Forecasting"
         input_length: int = 2794
-        output_length: int = 18
+        output_length: Annotated[int, Range(low=1)] = 18
         input_channels: int = 1
-        seasonality: int = 1
+        seasonality: Annotated[int, Range(low=1)] = 1
         errors: tuple[Literal["A", "M"], ...] = ("A", "M")
         trends: tuple[Literal["N", "A"], ...] = ("N", "A")
         seasons: tuple[Literal["N", "A", "M"], ...] = ("N", "A", "M")
@@ -93,14 +94,13 @@ class ETS(Model):
         bounds: Literal["usual", "admissible", "both"] = "both"
         lower: tuple[float, float, float, float] = (1e-4, 1e-4, 1e-4, 0.8)
         upper: tuple[float, float, float, float] = (0.9999, 0.9999, 0.9999, 0.98)
-        max_iterations: int = 2000
+        max_iterations: Annotated[int, Range(low=1)] = 2000
         # Series fitted together (in lockstep) and parallel processes over those groups.
-        group_size: int = 1024
-        workers: int = 1
+        group_size: Annotated[int, Range(low=1)] = 1024
+        workers: Annotated[int, Range(low=1)] = 1
 
         def __post_init__(self) -> None:
-            if self.output_length < 1 or self.seasonality < 1:
-                raise ValueError("ETS output_length and seasonality must be >= 1")
+            check(self)
             if not (self.errors and self.trends and self.seasons and self.damped):
                 raise ValueError(
                     "ETS needs at least one error, trend, season and damping choice"
@@ -109,10 +109,6 @@ class ETS(Model):
                 low > high for low, high in zip(self.lower, self.upper, strict=True)
             ):
                 raise ValueError("ETS lower bounds must not exceed upper bounds")
-            if min(self.max_iterations, self.group_size, self.workers) < 1:
-                raise ValueError(
-                    "ETS max_iterations, group_size and workers must be >= 1"
-                )
             if self.input_channels != 1:
                 raise ValueError("ETS forecasts one series channel")
 
@@ -120,6 +116,8 @@ class ETS(Model):
         super().__init__(config=config)
         # Series keys (layers/FittedSeries.py) and their forecasts.
         self.register_buffer("keys", torch.empty(0, 20, dtype=torch.uint8))
+        # The key index of `keys`, kept between lookups (layers/FittedSeries.py).
+        self.lookup_cache: dict[str, Any] = {}
         self.register_buffer("forecasts", torch.empty(0, config.output_length))
 
     def _load_from_state_dict(  # positional: PyTorch state loading hook.
@@ -132,6 +130,7 @@ class ETS(Model):
         unexpected_keys: list[str],
         error_msgs: list[str],
     ) -> None:
+        before = self.keys
         for name in ("keys", "forecasts"):
             if prefix + name in state_dict:
                 setattr(self, name, torch.empty_like(state_dict[prefix + name]))
@@ -144,6 +143,7 @@ class ETS(Model):
             unexpected_keys,
             error_msgs,
         )
+        carry_index(cache=self.lookup_cache, before=before, after=self.keys)
 
     def fit_batches(self, *, batches: list[tuple[Tensor, Tensor]]) -> float:
         """Fit every series behind these windows and keep the forecasts of its chosen model."""
@@ -177,7 +177,11 @@ class ETS(Model):
 
     def forecasting(self, *, batch_x: Tensor) -> Tensor:
         return lookup(
-            keys=self.keys, forecasts=self.forecasts, batch_x=batch_x, name="ETS"
+            keys=self.keys,
+            forecasts=self.forecasts,
+            batch_x=batch_x,
+            name="ETS",
+            cache=self.lookup_cache,
         )
 
 

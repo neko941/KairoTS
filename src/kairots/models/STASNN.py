@@ -33,11 +33,12 @@ Also unstated: two attention heads, the classifier LIF as one step from rest, an
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Model
 
 
@@ -55,7 +56,7 @@ class STASNN(Model):
         kernel: int = 5
         pool: int = 2
         threshold: float = 1.0
-        tau: float = 2.0
+        tau: Annotated[float, Range(low=1)] = 2.0
         alpha: float = 2.0
         reduction: int = 2
         heads: int = 2
@@ -70,8 +71,7 @@ class STASNN(Model):
                 raise ValueError(
                     "STASNN input_channels must divide by reduction and heads"
                 )
-            if self.tau < 1:
-                raise ValueError("STASNN tau must be at least 1")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

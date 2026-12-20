@@ -45,14 +45,16 @@ The source choices are in docs/explanation/notes.md (Informer source choices).
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
-from torch.nn import functional
 
 from kairots.layers.Attention import Attention
+from kairots.layers.DataEmbedding import token_convolution
+from kairots.layers.FeedForward import FeedForward
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
+from kairots.limits import Range, check
 from kairots.models.base import Dropout, EmbeddingDimensions, Model, Sliceable
 
 
@@ -67,38 +69,25 @@ class Informer(Model, Sliceable):
 
         name: str = "Informer"
         head: str = "Forecasting"
-        input_length: int = 96
-        output_length: int = 96
+        input_length: Annotated[int, Range(low=4)] = 96
+        output_length: Annotated[int, Range(low=1)] = 96
         label_length: int = 48
-        input_channels: int = 7
-        output_channels: int = 7
+        input_channels: Annotated[int, Range(low=1)] = 7
+        output_channels: Annotated[int, Range(low=1)] = 7
         calendar_channels: int = 4
-        d_model: int = 512
-        d_ff: int = 2048
-        encoder_heads: int = 16
-        decoder_heads: int = 8
-        sampling_factor: int = 5
+        d_model: Annotated[int, Range(low=1)] = 512
+        d_ff: Annotated[int, Range(low=1)] = 2048
+        encoder_heads: Annotated[int, Range(low=1)] = 16
+        decoder_heads: Annotated[int, Range(low=1)] = 8
+        sampling_factor: Annotated[int, Range(low=1)] = 5
 
         def __post_init__(self) -> None:
-            if self.input_length < 4 or not 0 < self.label_length < self.input_length:
+            if not 0 < self.label_length < self.input_length:
                 raise ValueError(
                     "Informer needs input_length >= 4 and "
                     "0 < label_length < input_length"
                 )
-            if (
-                min(
-                    self.output_length,
-                    self.input_channels,
-                    self.output_channels,
-                    self.d_model,
-                    self.d_ff,
-                    self.encoder_heads,
-                    self.decoder_heads,
-                    self.sampling_factor,
-                )
-                < 1
-            ):
-                raise ValueError("Informer dimensions and counts must be positive")
+            check(self)
             if self.output_channels > self.input_channels:
                 raise ValueError(
                     "Informer output_channels cannot exceed input_channels"
@@ -111,7 +100,7 @@ class Informer(Model, Sliceable):
                 raise ValueError(
                     "Informer d_model must be even and divisible by both head counts"
                 )
-            if self.calendar_channels not in (4, 5) or not 0 <= self.dropout < 1:
+            if self.calendar_channels not in (4, 5):
                 raise ValueError(
                     "Informer needs 4 or 5 calendar channels and dropout in [0, 1)"
                 )
@@ -206,11 +195,8 @@ class _DataEmbedding(nn.Module):
         dropout: float,
     ) -> None:
         super().__init__()
-        self.value = nn.Conv1d(
-            input_channels, d_model, kernel_size=3, padding=1, padding_mode="circular"
-        )
-        nn.init.kaiming_normal_(
-            self.value.weight, mode="fan_in", nonlinearity="leaky_relu"
+        self.value = token_convolution(
+            input_channels=input_channels, d_model=d_model, bias=True
         )
         self.position = PositionalEmbedding(d_model=d_model, max_length=max_length)
         self.calendar = nn.ModuleList(
@@ -248,18 +234,6 @@ class _Distillation(nn.Module):
         return self.layers(features.transpose(1, 2)).transpose(1, 2)
 
 
-class _FeedForward(nn.Module):
-    def __init__(self, *, d_model: int, d_ff: int, dropout: float) -> None:
-        super().__init__()
-        self.expand = nn.Linear(d_model, d_ff)
-        self.contract = nn.Linear(d_ff, d_model)
-        self.dropout = nn.Dropout(dropout)
-
-    def forward(self, *, features: Tensor) -> Tensor:
-        hidden = self.dropout(functional.gelu(self.expand(features)))
-        return self.dropout(self.contract(hidden))
-
-
 class _DecoderLayer(nn.Module):
     def __init__(
         self,
@@ -282,7 +256,7 @@ class _DecoderLayer(nn.Module):
         self.cross_attention = Attention(
             d_model=d_model, heads=heads, sparse=False, dropout=dropout
         )
-        self.feedforward = _FeedForward(d_model=d_model, d_ff=d_ff, dropout=dropout)
+        self.feedforward = FeedForward(d_model=d_model, d_ff=d_ff, dropout=dropout)
         self.self_attention_norm = nn.LayerNorm(d_model)
         self.cross_attention_norm = nn.LayerNorm(d_model)
         self.feedforward_norm = nn.LayerNorm(d_model)
@@ -301,7 +275,7 @@ class _DecoderLayer(nn.Module):
                 self.cross_attention(queries=hidden, keys=encoded, values=encoded)
             )
         )
-        return self.feedforward_norm(hidden + self.feedforward(features=hidden))
+        return self.feedforward_norm(hidden + self.feedforward(hidden))
 
 
 class _EncoderLayer(nn.Module):
@@ -322,7 +296,7 @@ class _EncoderLayer(nn.Module):
             sampling_factor=sampling_factor,
             dropout=dropout,
         )
-        self.feedforward = _FeedForward(d_model=d_model, d_ff=d_ff, dropout=dropout)
+        self.feedforward = FeedForward(d_model=d_model, d_ff=d_ff, dropout=dropout)
         self.attention_norm = nn.LayerNorm(d_model)
         self.feedforward_norm = nn.LayerNorm(d_model)
         self.dropout = nn.Dropout(dropout)
@@ -334,7 +308,7 @@ class _EncoderLayer(nn.Module):
                 self.attention(queries=features, keys=features, values=features)
             )
         )
-        return self.feedforward_norm(hidden + self.feedforward(features=hidden))
+        return self.feedforward_norm(hidden + self.feedforward(hidden))
 
 
 class _Encoder(nn.Module):

@@ -31,11 +31,12 @@ The per-round, per-layer redraw of eFD and the per-step dropout of FjORD + eFD a
 
 import random
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.strategies.FjORD import FjORD
 from kairots.strategies.Sliced import Sliced
@@ -50,14 +51,13 @@ class eFD(FjORD):
     class Config(FjORD.Config):
         name: str = "eFD"
         variant: Literal["eFD", "FjORD+eFD"] = "eFD"
-        dropout_cap: float = 0.25
+        dropout_cap: Annotated[
+            float, Range(low=0, low_open=True, high=1, high_open=True)
+        ] = 0.25
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.variant not in ("eFD", "FjORD+eFD"):
-                raise ValueError("eFD variant is eFD or FjORD+eFD")
-            if not 0 < self.dropout_cap < 1:
-                raise ValueError("eFD dropout_cap lies in (0, 1)")
+            check(self)
             if self.variant == "eFD" and self.distill:
                 raise ValueError("eFD trains one width per client: no distillation")
 

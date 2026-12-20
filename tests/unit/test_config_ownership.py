@@ -179,6 +179,7 @@ _REVIEWED_HOMES = {
         "kairots.data.splits.Predefined.Predefined.Config": "stratified fold RNG",
         "kairots.models.CSDI.CSDI.Config": "imputation target-pattern RNG",
         "kairots.models.ESRNN.ESRNN.Config": "ensemble run and input-noise RNG",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "ensemble run and input-noise RNG",
         "kairots.models.SearchCast.SearchCast.Config": "TPE sampler and augmentation RNG",
         "kairots.models.TimeGrad.TimeGrad.Config": "forecast sampling RNG",
         "kairots.models.XGBoost.XGBoost.Config": "native booster RNG",
@@ -515,6 +516,7 @@ _REVIEWED_HOMES = {
         "kairots.models.EEGFuseFormer.EEGFuseFormer.Config": "STFT window function",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "STFT window length in samples",
         "kairots.models.ESRNN.ESRNN.Config": "input window length in steps",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "input window length in steps",
     },
     "embedding": {
         "kairots.models.CGMambaNet.CGMambaNet.Config": "patch embedding width d",
@@ -527,14 +529,17 @@ _REVIEWED_HOMES = {
     "categories": {
         "kairots.data.sources.M4.M4.Config": "adds M4 domain one-hot channels",
         "kairots.models.ESRNN.ESRNN.Config": "count of domain one-hot input channels",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "count of domain one-hot input channels",
         "kairots.models.PiXTime.PiXTime.Config": "variable category of each VE Table row",
     },
     "workers": {
         "kairots.models.ESRNN.ESRNN.Config": "processes for the ensemble's repeated runs",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "processes for the ensemble's repeated runs",
         "kairots.models.ETS.ETS.Config": "processes for the series groups",
     },
     "dilations": {
         "kairots.models.ESRNN.ESRNN.Config": "dilations of each dilated LSTM block",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "dilations of each dilated LSTM block",
         "kairots.models.LightweightTCN.LightweightTCN.Config": "dilations of the TCN layers",
     },
     "depth": {
@@ -559,6 +564,95 @@ _REVIEWED_HOMES = {
         "kairots.models.CfC.CfC.Config": "continuous-time cell architecture",
         "kairots.models.SegRNN.SegRNN.Config": "recurrent cell type",
         "kairots.models.ESRNN.ESRNN.Config": "dilated LSTM cell type",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "dilated LSTM cell type",
+    },
+    "rate_schedule": {
+        "kairots.models.ESRNN.ESRNN.Config": "Adam rate changes by epoch",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "Adam rate changes by epoch",
+    },
+    "state_penalty": {
+        "kairots.models.ESRNN.ESRNN.Config": "cell-state penalty weight",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "cell-state penalty weight",
+    },
+    "noise": {
+        "kairots.models.ESRNN.ESRNN.Config": "input noise standard deviation",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "input noise standard deviation",
+    },
+    "quantile": {
+        "kairots.models.ESRNN.ESRNN.Config": "pinball training quantile",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "pinball training quantile",
+    },
+    "series_rate_multiplier": {
+        "kairots.models.ESRNN.ESRNN.Config": "per-series rate over the network rate",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "per-series rate over the network rate",
+    },
+    "training_epochs": {
+        "kairots.models.ESRNN.ESRNN.Config": "training epochs per run",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "training epochs per run",
+    },
+    "nets": {
+        "kairots.models.ESRNN.ESRNN.Config": "networks in the ensemble of specialists",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "networks in the ensemble of specialists",
+    },
+    "max_length": {
+        "kairots.models.ESRNN.ESRNN.Config": "last points of a series kept",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "last points of a series kept",
+    },
+    "level_penalty": {
+        "kairots.models.ESRNN.ESRNN.Config": "level variability penalty",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "level variability penalty",
+    },
+    "averaged_epochs": {
+        "kairots.models.ESRNN.ESRNN.Config": "last epochs averaged into the forecast",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "last epochs averaged into the forecast",
+    },
+    "top": {
+        "kairots.models.ESRNN.ESRNN.Config": "best networks kept per series",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "best networks kept per series",
+    },
+    "runs": {
+        "kairots.models.ESRNN.ESRNN.Config": "independent runs averaged",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "independent runs averaged",
+    },
+    "gradient_clip": {
+        "kairots.models.ESRNN.ESRNN.Config": "global gradient-norm clip",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "global gradient-norm clip",
+    },
+    "chunks": {
+        "kairots.models.ESRNN.ESRNN.Config": "series chunks of the simple ensemble",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "series chunks of the simple ensemble",
+    },
+    "nonlinear": {
+        "kairots.models.ESRNN.ESRNN.Config": "tanh layer before the adapter",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "tanh layer before the adapter",
+    },
+    "initial_rate": {
+        "kairots.models.ESRNN.ESRNN.Config": "initial Adam rate",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "initial Adam rate",
+    },
+    "season_lengths": {
+        "kairots.models.ESRNN.ESRNN.Config": "seasonal periods smoothed",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "seasonal periods smoothed",
+    },
+    "series_batch": {
+        "kairots.models.ESRNN.ESRNN.Config": "series per update",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "series per update",
+    },
+    "ensemble": {
+        "kairots.models.ESRNN.ESRNN.Config": "simple or specialists ensemble",
+        "kairots.models.ESRNNBatched.ESRNNBatched.Config": "simple or specialists ensemble",
+    },
+    "max_depth": {
+        "kairots.models.XGBoost.XGBoost.Config": "boosted tree depth",
+        "kairots.models.FFORMAStyle.FFORMAStyle.Config": "boosted tree depth of the member weights",
+    },
+    "shrinkage": {
+        "kairots.models.XGBoost.XGBoost.Config": "boosting learning rate",
+        "kairots.models.FFORMAStyle.FFORMAStyle.Config": "boosting learning rate of the member weights",
+    },
+    "num_trees": {
+        "kairots.models.XGBoost.XGBoost.Config": "boosting rounds",
+        "kairots.models.FFORMAStyle.FFORMAStyle.Config": "boosting rounds of the member weights",
     },
 }
 

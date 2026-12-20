@@ -39,11 +39,13 @@ The official trainer keeps the final fixed-budget weights, so this reproduction 
 
 import math
 from dataclasses import dataclass
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.models.base import ConditionalDiffusion, Model, ResidualStack
 
 MAX_PARALLEL_SAMPLES = 128
@@ -64,34 +66,22 @@ class CSDI(Model):
     class Config(ConditionalDiffusion.Config, ResidualStack.Config):
         name: str = "CSDI"
         head: str = "Samples"
-        input_length: int = 24
+        input_length: Annotated[int, Range(low=1)] = 24
         output_length: int = 24
-        input_channels: int = 7
-        heads: int = 8
-        diffusion_steps: int = 50
+        input_channels: Annotated[int, Range(low=1)] = 7
+        heads: Annotated[int, Range(low=1)] = 8
+        diffusion_steps: Annotated[int, Range(low=1)] = 50
         beta_end: float = 0.5
-        target_strategy: str = "random"
+        target_strategy: Literal["random", "historical", "mix", "test"] = "random"
         target_pattern: tuple[tuple[bool, ...], ...] = ()
         seed: int = 0
 
         def __post_init__(self) -> None:
-            if self.width < 1 or self.heads < 1 or self.width % self.heads:
+            if self.width % self.heads:
                 raise ValueError("CSDI width must be divisible by heads")
-            if (
-                min(
-                    self.layers,
-                    self.diffusion_steps,
-                    self.samples,
-                    self.input_channels,
-                    self.input_length,
-                )
-                < 1
-            ):
-                raise ValueError("CSDI dimensions and counts must be positive")
             if not 0 < self.beta_start <= self.beta_end < 1:
                 raise ValueError("CSDI beta schedule must lie in (0, 1)")
-            if self.target_strategy not in ("random", "historical", "mix", "test"):
-                raise ValueError("unknown CSDI target strategy")
+            check(self)
             if self.target_strategy == "test" and not self.target_pattern:
                 raise ValueError("test target strategy needs target_pattern")
             if self.target_pattern and (

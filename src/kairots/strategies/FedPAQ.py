@@ -19,11 +19,12 @@ KairoTS defines the quantizer's wire layout.
 import math
 import random
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job, Result
 from kairots.strategies.RealQuantized import RealQuantized
 
@@ -39,15 +40,14 @@ class FedPAQ(RealQuantized):
     @dataclass(kw_only=True)
     class Config(RealQuantized.Config):
         name: str = "FedPAQ"
-        levels: int = 8
+        levels: Annotated[int, Range(low=0)] = 8
         # None retains pre-0.0.8 behavior for existing configs.
         local_steps: int | None = None
         # None retains the existing join_ratio-based selection behavior.
         participants: int | None = None
 
         def __post_init__(self) -> None:
-            if self.levels < 0:
-                raise ValueError("FedPAQ levels must be >= 0")
+            check(self)
             if self.local_steps is not None and (
                 isinstance(self.local_steps, bool)
                 or not isinstance(self.local_steps, int)

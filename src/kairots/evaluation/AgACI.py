@@ -17,13 +17,14 @@ See https://proceedings.mlr.press/v162/zaffran22a.html.
 
 import math
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 
 from kairots.evaluation._conformal import _Conformal
 from kairots.evaluation.ACI import ACI
+from kairots.limits import Range, check
 
 AUTHOR_GAMMA_GRID = (
     0.0,
@@ -72,8 +73,8 @@ class AgACI(_Conformal):
         # This is the author's simulation grid, not a paper-wide default.
         gamma_grid: tuple[float, ...] = AUTHOR_GAMMA_GRID
         # The author's synthetic simulation caps; the paper leaves M endpoint-specific.
-        lower_cap: float = -1000.0
-        upper_cap: float = 1000.0
+        lower_cap: Annotated[float, Range(finite=True)] = -1000.0
+        upper_cap: Annotated[float, Range(finite=True)] = 1000.0
 
         def __post_init__(self) -> None:
             super().__post_init__()
@@ -83,8 +84,7 @@ class AgACI(_Conformal):
                 raise ValueError(
                     "AgACI gamma_grid must contain finite nonnegative values"
                 )
-            if not math.isfinite(self.lower_cap) or not math.isfinite(self.upper_cap):
-                raise ValueError("AgACI endpoint caps must be finite")
+            check(self)
             if self.lower_cap > self.upper_cap:
                 raise ValueError("AgACI lower_cap must not exceed upper_cap")
             if self.finetune_epochs:

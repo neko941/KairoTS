@@ -31,10 +31,12 @@ The positional encoding starts at zero, and layers use PyTorch default initializ
 """
 
 from dataclasses import dataclass
+from typing import Literal
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import check
 from kairots.models.base import Dropout, Model
 
 
@@ -51,7 +53,7 @@ class CNN3DTransformer(Model):
         input_channels: int = 18
         num_classes: int = 2
         # "serial", "cnn", "transformer" or "parallel" (Fig. 7).
-        architecture: str = "serial"
+        architecture: Literal["serial", "cnn", "transformer", "parallel"] = "serial"
         window: int = 64
         hop: int = 32
         filters: tuple[int, ...] = (16, 32, 64)
@@ -64,10 +66,7 @@ class CNN3DTransformer(Model):
         output_relu: bool = True
 
         def __post_init__(self) -> None:
-            if self.architecture not in ("serial", "cnn", "transformer", "parallel"):
-                raise ValueError(
-                    "CNN3DTransformer architecture is serial, cnn, transformer or parallel"
-                )
+            check(self)
             if len(self.filters) != 3:
                 raise ValueError("CNN3DTransformer has three convolutions")
 

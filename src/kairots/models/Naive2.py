@@ -25,11 +25,13 @@ It has no parameters, so select it with the `Stateless` learner.
 
 import math
 from dataclasses import dataclass
+from typing import Annotated
 
 import numpy as np
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.models.base import Model
 
 # 90% one-sided normal quantile used by the reference seasonality test.
@@ -44,13 +46,12 @@ class Naive2(Model):
     class Config:
         name: str = "Naive2"
         head: str = "Forecasting"
-        output_length: int = 18
+        output_length: Annotated[int, Range(low=1)] = 18
         # Seasonal period; the source fills it (M4: 1, 4, 12, 1, 1, 24) and a different value is refused.
-        seasonality: int = 12
+        seasonality: Annotated[int, Range(low=1)] = 12
 
         def __post_init__(self) -> None:
-            if self.seasonality < 1 or self.output_length < 1:
-                raise ValueError("Naive2 seasonality and output_length must be >= 1")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

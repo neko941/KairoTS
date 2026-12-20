@@ -14,10 +14,12 @@ Samples the source marks `test` or `validation` (held-out subjects) keep that fo
 
 import math
 from dataclasses import dataclass
+from typing import Annotated
 
 import polars as pl
 
 from kairots.data.splits.base import Minimum
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -25,19 +27,18 @@ class ClassTimeRatio:
     @dataclass(kw_only=True)
     class Config(Minimum.Config):
         name: str = "ClassTimeRatio"
-        test_ratio: float = 0.2
-        validation_ratio: float = 0.0
-        gap: int = 1
+        test_ratio: Annotated[
+            float, Range(low=0, low_open=True, high=1, high_open=True)
+        ] = 0.2
+        validation_ratio: Annotated[float, Range(low=0, high=1, high_open=True)] = 0.0
+        gap: Annotated[int, Range(low=0)] = 1
         ignore_folds: bool = False
         min_windows: int = 1
 
         def __post_init__(self) -> None:
-            if not 0 < self.test_ratio < 1 or not 0 <= self.validation_ratio < 1:
-                raise ValueError("ClassTimeRatio ratios must lie in [0, 1)")
+            check(self)
             if self.test_ratio + self.validation_ratio >= 1:
                 raise ValueError("ClassTimeRatio leaves no train share")
-            if self.gap < 0:
-                raise ValueError("ClassTimeRatio gap must be >= 0")
 
     def __init__(self, *, config: Config | None = None) -> None:
         self.config = config or self.Config()

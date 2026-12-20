@@ -39,7 +39,9 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.layers.DataEmbedding import token_convolution
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
+from kairots.layers.RevIN import RevIN
 from kairots.models.base import (
     Dropout,
     EmbeddingDimensions,
@@ -116,16 +118,8 @@ class _InceptionBlock(nn.Module):
 class _TokenEmbedding(nn.Module):
     def __init__(self, *, input_channels: int, d_model: int) -> None:
         super().__init__()
-        self.convolution = nn.Conv1d(
-            in_channels=input_channels,
-            out_channels=d_model,
-            kernel_size=3,
-            padding=1,
-            padding_mode="circular",
-            bias=False,
-        )
-        nn.init.kaiming_normal_(
-            self.convolution.weight, mode="fan_in", nonlinearity="leaky_relu"
+        self.convolution = token_convolution(
+            input_channels=input_channels, d_model=d_model
         )
 
     def forward(self, *, features: Tensor) -> Tensor:
@@ -284,24 +278,24 @@ class _Forecasting(nn.Module):
             else None
         )
         self.projection = nn.Linear(config.d_model, config.input_channels, bias=True)
+        self.revin = RevIN(input_channels=config.input_channels)
 
     def forward(self, *, batch_x: Tensor, body: _Body) -> Tensor:
-        # TSLib's per-window normalization. _Imputation gets no mask, so the
+        # TSLib's per-window normalization (RevIN without affine). _Imputation gets no mask, so the
         # statistics include the zeroed hidden positions (TSLib `imputation` uses
         # observed ones only).
         marks = None
         if self.calendar_channels:
             marks = batch_x[:, : self.input_length, self.channels :]
             batch_x = batch_x[:, : self.input_length, : self.channels]
-        means = batch_x.mean(dim=1, keepdim=True).detach()
-        centered = batch_x - means
-        stdev = torch.sqrt(centered.var(dim=1, keepdim=True, unbiased=False) + 1e-5)
-        features = body.embed(batch_x=centered / stdev, marks=marks)
+        features = body.embed(
+            batch_x=self.revin(features=batch_x, mode="norm"), marks=marks
+        )
         if self.predict_linear is not None:
             features = self.predict_linear(features.permute(0, 2, 1)).permute(0, 2, 1)
         features = body.transform(features=features)
         forecast = self.projection(features)[:, -self.output_length :, :]
-        return forecast * stdev + means
+        return self.revin(features=forecast, mode="denorm")
 
 
 class _Imputation(nn.Module):

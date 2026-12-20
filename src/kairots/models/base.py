@@ -4,9 +4,11 @@ Diffusion settings carry method-specific profile overrides."""
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 from torch import Tensor, nn
+
+from kairots.limits import Range
 
 HEAD_METHODS = {
     "forecasting": "Forecasting",
@@ -88,7 +90,7 @@ class Diffusion:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Diffusion"
-        diffusion_steps: int = 1000
+        diffusion_steps: Annotated[int, Range(low=1)] = 1000
         beta_start: float = 1e-4
         beta_end: float = 0.02
 
@@ -97,35 +99,35 @@ class ConditionalDiffusion:
     @dataclass(kw_only=True)
     class Config(Diffusion.Config):
         name: str = "ConditionalDiffusion"
-        samples: int = 100
+        samples: Annotated[int, Range(low=1)] = 100
 
 
 class FeatureWidth:
     @dataclass(kw_only=True)
     class Config:
         name: str = "FeatureWidth"
-        width: int = 64
+        width: Annotated[int, Range(low=1)] = 64
 
 
 class ResidualStack:
     @dataclass(kw_only=True)
     class Config(FeatureWidth.Config):
         name: str = "ResidualStack"
-        layers: int = 4
+        layers: Annotated[int, Range(low=1)] = 4
 
 
 class HiddenWidth:
     @dataclass(kw_only=True)
     class Config:
         name: str = "HiddenWidth"
-        hidden: int = 64
+        hidden: Annotated[int, Range(low=1)] = 64
 
 
 class Dropout:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Dropout"
-        dropout: float = 0.1
+        dropout: Annotated[float, Range(low=0, high=1, high_open=True)] = 0.1
 
 
 class EmbeddingDimensions:
@@ -134,12 +136,12 @@ class EmbeddingDimensions:
         """Vaswani et al.: d_model embedding width and d_ff intermediate width."""
 
         name: str = "EmbeddingDimensions"
-        d_model: int = 16
-        d_ff: int = 32
+        d_model: Annotated[int, Range(low=1)] = 16
+        d_ff: Annotated[int, Range(low=1)] = 32
 
 
 class EncoderDepth:
     @dataclass(kw_only=True)
     class Config:
         name: str = "EncoderDepth"
-        encoder_layers: int = 2
+        encoder_layers: Annotated[int, Range(low=1)] = 2

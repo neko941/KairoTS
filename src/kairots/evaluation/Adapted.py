@@ -15,13 +15,14 @@ This is TENT's online setting.
 Adapted state and optimizer moments never leave the test phase."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import torch
 from torch import Tensor, nn
 
 from kairots.evaluation.Frozen import Frozen
 from kairots.learners.base import Learning
+from kairots.limits import check
 from kairots.optimizers.base import UpdateBudget
 from kairots.registry import get
 
@@ -34,11 +35,10 @@ class Adapted(Frozen):
         adaptation: str = "TENT"
         # TENT's defaults: one Adam step per test batch at learning rate 1e-3.
         learning_rate: float = 1e-3
-        reset: str = "client"
+        reset: Literal["client", "batch"] = "client"
 
         def __post_init__(self) -> None:
-            if self.reset not in ("client", "batch"):
-                raise ValueError("reset must be 'client' or 'batch'")
+            check(self)
             if self.steps < 0:
                 raise ValueError("steps must be non-negative")
 

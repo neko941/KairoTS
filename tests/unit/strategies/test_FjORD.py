@@ -183,3 +183,53 @@ def test_fjord_updates_the_recurrent_weights_not_only_the_head() -> None:
     )
     for name, value in model.state_dict().items():
         assert not torch.equal(value, before[name]), name
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_fjord_keeps_the_optimizer_state_only_on_request_and_at_one_width(
+    keep: bool,
+) -> None:
+    from kairots.runtime.contracts import ClientState, Job, Result
+
+    config = LSTM.Config(
+        head="Classification", input_channels=2, hidden=8, num_classes=3
+    )
+    strategy = _strategy(
+        model=config, model_rates=(0.5, 1.0), keep_optimizer_state=keep
+    )
+    loaded: list[dict[str, Any]] = []
+
+    def update(*, job: Job, client: Any, model_config: Any) -> Result:
+        loaded.append(job.state.optimizer_state)
+        return Result(
+            operation_id=job.operation_id,
+            uplink=Message(sender="client", receiver="server", tensors={}),
+            state=replace(job.state, optimizer_state={"step": len(loaded)}),
+            metrics={},
+            train_samples=1,
+        )
+
+    worker = SimpleNamespace(
+        client_experiment=lambda *, client_id: SimpleNamespace(model=config),
+        update=update,
+    )
+    state = ClientState()
+    for rate in (0.5, 0.5, 1.0):
+        job = Job(
+            operation_id=(0, 0, "fit"),
+            operation="fit",
+            downlink=Message(
+                sender="server",
+                receiver="client:0",
+                tensors={},
+                scalars={"model_rate": rate},
+            ),
+            state=state,
+            seed=0,
+            client_id=0,
+        )
+        state = strategy.client_update(worker=worker, job=job).state
+    # Fresh by default; kept from the previous round at the same width, fresh again
+    # when the width changes.
+    assert loaded == ([{}, {"step": 1}, {}] if keep else [{}, {}, {}])
+    assert state.optimizer_state == ({"step": 3} if keep else {})

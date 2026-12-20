@@ -24,7 +24,12 @@ from kairots.runtime.contracts import (
     TrainingBatch,
     TrainingExample,
 )
-from kairots.runtime.device import execution_device, move_module, synchronize
+from kairots.runtime.device import (
+    execution_device,
+    move_module,
+    splits_batches,
+    synchronize,
+)
 from kairots.runtime.seeds import configure_determinism
 from kairots.strategies.base import Strategy
 
@@ -233,7 +238,7 @@ class Worker:
         learner_config = self.experiment.learner
         learner = (
             self.learner_type(config=learner_config, parallel=True)
-            if config.device == "multi_cuda"
+            if splits_batches(runtime=config)
             and info(category="learners", name=learner_config.name).get("PARALLEL")
             else self.learner_type(config=learner_config)
         )
@@ -508,5 +513,16 @@ class Worker:
             timing={
                 "data_seconds": timing["data_seconds"] + stream_timing["data_seconds"],
                 "fit_seconds": max(0.0, fit_seconds - stream_timing["data_seconds"]),
+                # On a GPU, the peak memory this worker's process has allocated there,
+                # so clients.jsonl shows which jobs trained on CUDA.
+                **(
+                    {
+                        "cuda_memory_bytes": float(
+                            torch.cuda.max_memory_allocated(device)
+                        )
+                    }
+                    if device.type == "cuda"
+                    else {}
+                ),
             },
         )

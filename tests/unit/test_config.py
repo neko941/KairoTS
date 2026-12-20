@@ -38,14 +38,36 @@ def test_ray_gpu_resources_match_explicit_device_policy() -> None:
     assert accepted.runtime.num_gpus == 0.5
 
 
-def test_multi_cuda_requires_serial_and_frozen_evaluation() -> None:
-    runtime = {"name": "Serial", "device": "multi_cuda"}
-    assert (
-        Experiment.from_dict(values={"runtime": runtime}).runtime.device == "multi_cuda"
+def test_multi_cuda_defaults_to_parallel_clients() -> None:
+    """Several GPUs run clients in parallel (Ray, one GPU share per worker) unless Serial is named."""
+    parallel = Experiment.from_dict(values={"runtime": {"device": "multi_cuda"}})
+    assert (parallel.runtime.name, parallel.runtime.device) == ("Ray", "multi_cuda")
+    # Each client trains on one GPU, so any learner and evaluation works there.
+    Experiment.from_dict(
+        values={
+            "runtime": {"device": "multi_cuda"},
+            "evaluation": {"name": "Prequential"},
+        }
     )
-    with pytest.raises(ValueError, match="requires Serial"):
-        Experiment.from_dict(values={"runtime": {**runtime, "name": "Ray"}})
-    with pytest.raises(ValueError, match="requires Frozen evaluation"):
+    assert Experiment.from_dict(values={}).runtime.name == "Serial"
+
+
+def test_multi_cuda_serial_splits_batches_and_needs_frozen_evaluation(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from kairots.config import schema
+
+    # A config that names Serial (nearly all do) still trains clients in parallel,
+    # and the console says so once.
+    monkeypatch.setattr(schema, "_SWITCH_NOTED", [])
+    named = {"name": "Serial", "device": "multi_cuda"}
+    assert Experiment.from_dict(values={"runtime": named}).runtime.name == "Ray"
+    Experiment.from_dict(values={"runtime": named})
+    printed = capsys.readouterr().err
+    assert printed.count("multi_cuda: runtime Serial switched to Ray") == 1
+    runtime = {"name": "Serial", "device": "multi_cuda", "num_workers": 1}
+    assert Experiment.from_dict(values={"runtime": runtime}).runtime.name == "Serial"
+    with pytest.raises(ValueError, match="with Serial requires Frozen evaluation"):
         Experiment.from_dict(
             values={"runtime": runtime, "evaluation": {"name": "Prequential"}}
         )
@@ -55,10 +77,10 @@ def test_multi_cuda_requires_serial_and_frozen_evaluation() -> None:
     ("runtime", "message"),
     [
         ({"device": "tpu"}, "runtime.device"),
-        ({"num_workers": 0}, "runtime.num_workers"),
+        ({"num_workers": 0}, "num_workers must be >= 1"),
         ({"num_workers": 1.5}, "runtime.num_workers"),
-        ({"num_gpus": -0.5}, "runtime.num_gpus"),
-        ({"num_gpus": float("inf")}, "runtime.num_gpus"),
+        ({"num_gpus": -0.5}, "num_gpus must be finite and >= 0"),
+        ({"num_gpus": float("inf")}, "num_gpus must be finite and >= 0"),
     ],
 )
 def test_runtime_resource_fields_reject_invalid_values(

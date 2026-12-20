@@ -18,6 +18,7 @@ from typing import Any, Literal
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import check
 from kairots.registry import get, info
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.runtime.device import execution_device
@@ -51,8 +52,7 @@ class PartialTraining(Heterogeneous):
                 or any(p <= 0 for p in self.proportions)
             ):
                 raise ValueError("proportions are positive, one per model rate")
-            if self.assignment not in ("dynamic", "fix"):
-                raise ValueError("assignment is dynamic or fix")
+            check(self)
 
     @dataclass(kw_only=True)
     class Client(Strategy.Client):

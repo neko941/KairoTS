@@ -862,9 +862,18 @@
     "keys",
     "forecasts"
   ],
+  "ESRNNBatched": [
+    "keys",
+    "forecasts"
+  ],
   "ETS": [
     "keys",
     "forecasts"
+  ],
+  "FFORMAStyle": [
+    "keys",
+    "forecasts",
+    "weights"
   ],
   "FITS": [
     "weight_real",

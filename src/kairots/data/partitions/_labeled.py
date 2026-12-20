@@ -7,10 +7,12 @@ This is the HeteroFL official code's test split (`non_iid(dataset['test'], num_u
 A test label no client holds is split among all clients."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import numpy as np
 import polars as pl
+
+from kairots.limits import Range
 
 
 class Labeled:
@@ -19,7 +21,7 @@ class Labeled:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Labeled"
-        num_clients: int = 2
+        num_clients: Annotated[int, Range(low=1)] = 2
         seed: int = 0
 
     @staticmethod
@@ -84,11 +86,11 @@ class Coverage:
     @dataclass(kw_only=True)
     class Config(Labeled.Config):
         name: str = "Coverage"
-        classes_per_client: int = 2
+        classes_per_client: Annotated[int, Range(low=1)] = 2
 
 
 class Concentrated:
     @dataclass(kw_only=True)
     class Config(Labeled.Config):
         name: str = "Concentrated"
-        alpha: float = 0.5
+        alpha: Annotated[float, Range(low=0, low_open=True, finite=True)] = 0.5

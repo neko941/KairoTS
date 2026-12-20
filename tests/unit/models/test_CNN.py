@@ -254,6 +254,26 @@ def test_cnn_exits_score_every_held_classifier_and_cut_models_are_prefixes() -> 
             ensemble.classification(batch_x=batch_x),
             torch.stack(model.exit_scores(batch_x=batch_x)).mean(0),
         )
+        # Adaptive inference: a sample leaves at the first exit as sure as the
+        # threshold, else at the deepest output.
+        scores = model.exit_scores(batch_x=batch_x)
+        sure = [score.softmax(-1).amax(-1) for score in scores]
+        threshold = float(sure[0][0] + sure[0][1]) / 2
+        confident = CNN(
+            config=replace(config, inference="confident", exit_threshold=threshold)
+        )
+        confident.load_state_dict(model.state_dict())
+        confident.eval()
+        chosen = confident.classification(batch_x=batch_x)
+        for row in range(2):
+            exit_index = next(
+                (index for index in range(2) if sure[index][row] >= threshold), 2
+            )
+            assert torch.allclose(chosen[row], scores[exit_index][row])
+        always = CNN(config=replace(config, inference="confident", exit_threshold=1.0))
+        always.load_state_dict(model.state_dict())
+        always.eval()
+        assert torch.allclose(always.classification(batch_x=batch_x), scores[-1])
         cut = CNN(config=replace(config, depth=2))
         assert set(cut.state_dict()) < set(model.state_dict())
         assert (

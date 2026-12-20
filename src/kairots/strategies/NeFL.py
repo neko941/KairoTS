@@ -34,11 +34,12 @@ The CNN has no residual blocks, so it supports NeFL-W only.
 
 import random
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job, Message
 from kairots.strategies.Sliced import Sliced, _meta, nested_grid
 
@@ -57,7 +58,7 @@ class NeFL(Sliced):
         model_rates: tuple[float, ...] = tuple(gamma**0.5 for gamma in _GAMMAS)
         submodel_layers: tuple[tuple[int, ...], ...] = ()
         assignment: Literal["dynamic", "fix"] = "fix"
-        flex: int = 2
+        flex: Annotated[int, Range(low=0)] = 2
         learnable_step: bool = True
         scale: bool = False
         static_norm: bool = False
@@ -70,8 +71,7 @@ class NeFL(Sliced):
                 self.model_rates
             ):
                 raise ValueError("NeFL submodel_layers are one tuple per submodel")
-            if self.flex < 0:
-                raise ValueError("NeFL flex is a tier count >= 0")
+            check(self)
             if self.scale or self.static_norm or self.mask:
                 raise ValueError("NeFL has no Scaler, static norm or label mask")
 

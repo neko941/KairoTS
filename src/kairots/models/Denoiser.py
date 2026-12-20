@@ -7,10 +7,12 @@ It mixes every step and channel of the window."""
 
 import math
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import FeatureWidth, Model
 
 
@@ -24,11 +26,12 @@ class Denoiser(Model):
         head: str = "Generation"
         input_length: int = 24
         input_channels: int = 7
-        width: int = 256
+        width: Annotated[int, Range(low=2)] = 256
         depth: int = 2
 
         def __post_init__(self) -> None:
-            if self.width < 2 or self.width % 2:
+            check(self)
+            if self.width % 2:
                 raise ValueError("Denoiser width must be even")
 
     def __init__(self, *, config: Config) -> None:

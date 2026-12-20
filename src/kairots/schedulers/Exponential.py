@@ -7,28 +7,26 @@ After update `n` the rate is `learning_rate * factor ** max(0, n - hold)`.
 The first epoch then runs at lr / 25 (XLinear's released code)."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import ExponentialLR, LambdaLR, LRScheduler
+
+from kairots.limits import Range, check
 
 
 class Exponential:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Exponential"
-        factor: float = 0.9
+        factor: Annotated[float, Range(low=0, low_open=True, high=1)] = 0.9
         # Updates before the rate starts to fall.
-        hold: int = 0
+        hold: Annotated[int, Range(low=0)] = 0
         # Multiplier of the first update's rate only (1 leaves it unchanged).
-        first_factor: float = 1.0
+        first_factor: Annotated[float, Range(low=0, low_open=True, high=1)] = 1.0
 
         def __post_init__(self) -> None:
-            if not 0 < self.factor <= 1:
-                raise ValueError("Exponential factor must lie in (0, 1]")
-            if self.hold < 0:
-                raise ValueError("Exponential hold must be nonnegative")
-            if not 0 < self.first_factor <= 1:
-                raise ValueError("Exponential first_factor must lie in (0, 1]")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

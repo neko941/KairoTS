@@ -29,10 +29,12 @@ Scoring draws restart from `seed` for every client, so scoring noise and samples
 Scoring belongs to the `Generative` protocol."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.models.base import Diffusion
 
 
@@ -56,16 +58,13 @@ class Generation:
     @dataclass(kw_only=True)
     class Config(Diffusion.Config):
         name: str = "Generation"
-        clip: float = 5.0
+        clip: Annotated[float, Range(low=0)] = 5.0
         seed: int = 0
 
         def __post_init__(self) -> None:
-            if self.diffusion_steps < 1:
-                raise ValueError("Generation diffusion_steps must be >= 1")
             if not 0.0 < self.beta_start <= self.beta_end < 1.0:
                 raise ValueError("Generation needs 0 < beta_start <= beta_end < 1")
-            if self.clip < 0:
-                raise ValueError("Generation clip must be >= 0")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

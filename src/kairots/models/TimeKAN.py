@@ -21,11 +21,14 @@ Lines whose behavior comes from the code are commented `official code:` or `pape
 """
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor, nn
 
+from kairots.layers.DataEmbedding import token_convolution
 from kairots.layers.RevIN import RevIN
+from kairots.limits import OneOf, Range, check
 from kairots.models.base import Dropout, EncoderDepth, Model
 
 REFERENCES = ("paper", "code")
@@ -47,20 +50,17 @@ class TimeKAN(Model):
         input_channels: int = 7
         d_model: int = 16
         # k - 1 pooled levels below the input (official `down_sampling_layers`).
-        down_sampling_layers: int = 2
+        down_sampling_layers: Annotated[int, Range(low=1)] = 2
         # Average-pooling window d (official `down_sampling_window`).
-        down_sampling_window: int = 2
+        down_sampling_window: Annotated[int, Range(low=2)] = 2
         # Lowest Chebyshev order b (official `begin_order`, default 1).
         lowest_order: int = 1
-        reference: str = "paper"
+        reference: Annotated[str, OneOf(REFERENCES)] = "paper"
 
         def __post_init__(self) -> None:
             if self.head != "Forecasting":
                 raise ValueError("TimeKAN has only a Forecasting head")
-            if self.reference not in REFERENCES:
-                raise ValueError(f"TimeKAN reference must be one of {REFERENCES}")
-            if self.down_sampling_layers < 1 or self.down_sampling_window < 2:
-                raise ValueError("TimeKAN needs >= 1 pooled level and a window >= 2")
+            check(self)
             # paper vs code: the paper pads before pooling (eq. 1) without saying how;
             # the code pools without padding and floors. Paper mode accepts only
             # lengths the pooling divides, where both agree.
@@ -193,17 +193,7 @@ class _ValueEmbedding(nn.Module):
         # official code uses a kernel-3 circular Conv1d token embedding without bias
         # (`TokenEmbedding`, kaiming-normal fan_in, leaky_relu).
         if convolutional:
-            self.layer: nn.Module = nn.Conv1d(
-                1,
-                d_model,
-                kernel_size=3,
-                padding=1,
-                padding_mode="circular",
-                bias=False,
-            )
-            nn.init.kaiming_normal_(
-                self.layer.weight, mode="fan_in", nonlinearity="leaky_relu"
-            )
+            self.layer: nn.Module = token_convolution(input_channels=1, d_model=d_model)
         else:
             self.layer = nn.Linear(1, d_model)
         # official code: `DataEmbedding_wo_pos` applies dropout (paper silent).

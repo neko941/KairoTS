@@ -27,13 +27,15 @@ The memory is the only module the FeDPM strategy exchanges.
 
 import math
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.layers.PositionalEmbedding import sinusoid
 from kairots.layers.RevIN import RevIN
+from kairots.limits import OneOf, Range, check
 from kairots.models.base import Model
 
 SHARED = "pmr.embedding.weight"
@@ -52,31 +54,35 @@ class FeDPM(Model):
     class Config:
         name: str = "FeDPM"
         head: str = "Forecasting"
-        input_length: int = 96
-        output_length: int = 96
-        input_channels: int = 7
-        output_channels: int = 7
-        compression_factor: int = 4
-        memory_size: int = 256
-        memory_dimension: int = 64
+        input_length: Annotated[int, Range(low=1)] = 96
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        output_channels: Annotated[int, Range(low=1)] = 7
+        compression_factor: Annotated[int, Range(low=1)] = 4
+        memory_size: Annotated[int, Range(low=1)] = 256
+        memory_dimension: Annotated[int, Range(low=1)] = 64
         commitment_cost: float = 0.25
         beta: float = 0.1
-        encoder_type: Literal["transformer", "cnn", "fc", "lstm", "gru"] = "transformer"
-        encoder_hidden: int = 128
-        encoder_heads: int = 8
-        encoder_layers: int = 2
+        encoder_type: Annotated[
+            Literal["transformer", "cnn", "fc", "lstm", "gru"], OneOf(ENCODERS)
+        ] = "transformer"
+        encoder_hidden: Annotated[int, Range(low=1)] = 128
+        encoder_heads: Annotated[int, Range(low=1)] = 8
+        encoder_layers: Annotated[int, Range(low=1)] = 2
         encoder_dropout: float = 0.1
-        encoder_residual_layers: int = 2
-        encoder_residual_hidden: int = 64
-        rnn_layers: int = 2
-        decoder_type: Literal["transformer", "cnn", "fc", "lstm", "gru"] = "transformer"
-        decoder_width: int = 64
-        decoder_hidden: int = 256
-        decoder_heads: int = 4
-        decoder_layers: int = 4
+        encoder_residual_layers: Annotated[int, Range(low=1)] = 2
+        encoder_residual_hidden: Annotated[int, Range(low=1)] = 64
+        rnn_layers: Annotated[int, Range(low=1)] = 2
+        decoder_type: Annotated[
+            Literal["transformer", "cnn", "fc", "lstm", "gru"], OneOf(DECODERS)
+        ] = "transformer"
+        decoder_width: Annotated[int, Range(low=1)] = 64
+        decoder_hidden: Annotated[int, Range(low=1)] = 256
+        decoder_heads: Annotated[int, Range(low=1)] = 4
+        decoder_layers: Annotated[int, Range(low=1)] = 4
         decoder_dropout: float = 0.0
-        decoder_residual_layers: int = 2
-        decoder_residual_hidden: int = 64
+        decoder_residual_layers: Annotated[int, Range(low=1)] = 2
+        decoder_residual_hidden: Annotated[int, Range(low=1)] = 64
         reference: Literal["paper", "code"] = "paper"
         mustd: bool = False
         mustd_hidden: tuple[int, ...] = (512, 512)
@@ -84,47 +90,17 @@ class FeDPM(Model):
         revin_epsilon: float = 1e-5
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.output_channels,
-                    self.compression_factor,
-                    self.memory_size,
-                    self.memory_dimension,
-                    self.encoder_hidden,
-                    self.encoder_heads,
-                    self.encoder_layers,
-                    self.encoder_residual_layers,
-                    self.encoder_residual_hidden,
-                    self.rnn_layers,
-                    self.decoder_width,
-                    self.decoder_hidden,
-                    self.decoder_heads,
-                    self.decoder_layers,
-                    self.decoder_residual_layers,
-                    self.decoder_residual_hidden,
-                )
-                < 1
-                or not self.mustd_hidden
-                or min(self.mustd_hidden) < 1
-            ):
+            if not self.mustd_hidden or min(self.mustd_hidden) < 1:
                 raise ValueError("FeDPM dimensions must be positive")
             if self.output_channels != self.input_channels:
                 raise ValueError(
                     "FeDPM forecasts every input channel: output_channels must equal input_channels"
                 )
-            if self.reference not in ("paper", "code"):
-                raise ValueError("FeDPM reference must be 'paper' or 'code'")
+            check(self)
             if self.mustd and self.reference == "paper":
                 raise ValueError(
                     "FeDPM MuStd has no loss in the paper: use reference='code'"
                 )
-            if self.encoder_type not in ENCODERS:
-                raise ValueError(f"FeDPM encoder_type must be one of {ENCODERS}")
-            if self.decoder_type not in DECODERS:
-                raise ValueError(f"FeDPM decoder_type must be one of {DECODERS}")
             if self.compression_factor > self.input_length:
                 raise ValueError("FeDPM compression_factor exceeds input_length")
             if self.memory_dimension % self.encoder_heads:
@@ -720,15 +696,9 @@ class _PositionalEncoding(nn.Module):
     def __init__(self, *, width: int, dropout: float, length: int) -> None:
         super().__init__()
         self.dropout = nn.Dropout(dropout)
-        position = torch.arange(0, length, dtype=torch.float32).unsqueeze(1)
-        divisor = torch.exp(
-            torch.arange(0, width, 2, dtype=torch.float32)
-            * (-math.log(10000.0) / width)
+        self.register_buffer(
+            "encoding", sinusoid(rows=length, width=width).unsqueeze(1)
         )
-        encoding = torch.zeros(length, width)
-        encoding[:, 0::2] = torch.sin(position * divisor)
-        encoding[:, 1::2] = torch.cos(position * divisor)
-        self.register_buffer("encoding", encoding.unsqueeze(1))
 
     def forward(self, series: Tensor) -> Tensor:  # positional: nn.Module call.
         return self.dropout(series + self.encoding[: series.shape[0]])

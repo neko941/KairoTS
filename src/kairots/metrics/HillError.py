@@ -7,10 +7,12 @@ It does not estimate an optimal threshold.
 It does not test whether a distribution has a Pareto tail."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.metrics.VaRError import VaRError
 
 
@@ -24,11 +26,10 @@ class HillError(VaRError):
     @dataclass(kw_only=True)
     class Config(VaRError.Config):
         name: str = "HillError"
-        tail_count: int = 50
+        tail_count: Annotated[int, Range(low=1)] = 50
 
         def __post_init__(self) -> None:
-            if self.tail_count < 1:
-                raise ValueError("HillError tail_count must be positive")
+            check(self)
 
     def __init__(self, *, config: Config | None = None) -> None:
         super().__init__(config=config)

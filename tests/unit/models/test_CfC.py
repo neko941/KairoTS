@@ -17,7 +17,7 @@ def _panel() -> torch.Tensor:
 
 def _model(*, cell: str = "CfC") -> CfC:
     torch.manual_seed(11)
-    config = CfC.Config(input_length=8, input_channels=4, cell=cell, hidden=6)
+    config = CfC.Config(input_length=8, input_channels=4, cell=cell, hidden=6)  # pyright: ignore[reportArgumentType]
     return CfC(config=config).eval()
 
 
@@ -38,7 +38,7 @@ def test_cells_have_their_heads() -> None:
     assert not hasattr(_model(cell="CfS"), "time_a")
     assert hasattr(_model(cell="mmRNN"), "lstm_input")
     with pytest.raises(ValueError, match="cell"):
-        CfC.Config(cell="LTC")
+        CfC.Config(cell="LTC")  # pyright: ignore[reportArgumentType]
 
 
 def test_weighted_cross_entropy_matches_torch() -> None:

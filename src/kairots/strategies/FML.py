@@ -18,12 +18,13 @@ Clients are scored with their private model.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.registry import get
 from kairots.runtime.contracts import ClientState, Job, Message, Result
 from kairots.strategies.base import Strategy
@@ -38,12 +39,11 @@ class FML(Heterogeneous):
     @dataclass(kw_only=True)
     class Config(Heterogeneous.Config):
         name: str = "FML"
-        alpha: float = 0.5
-        beta: float = 0.5
+        alpha: Annotated[float, Range(low=0.0, high=1.0)] = 0.5
+        beta: Annotated[float, Range(low=0.0, high=1.0)] = 0.5
 
         def __post_init__(self) -> None:
-            if not 0.0 <= self.alpha <= 1.0 or not 0.0 <= self.beta <= 1.0:
-                raise ValueError("FML alpha and beta must lie in [0, 1]")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

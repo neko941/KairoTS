@@ -18,12 +18,13 @@ Segments are embedded linearly with ReLU and encoded by a single-layer shared re
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
 
 from kairots.layers.RevIN import RevIN
+from kairots.limits import Range, check
 from kairots.models.base import Dropout, Model
 
 
@@ -37,41 +38,23 @@ class SegRNN(Model):
 
         name: str = "SegRNN"
         head: str = "Forecasting"
-        input_length: int = 720
-        output_length: int = 96
-        input_channels: int = 7
-        d_model: int = 512
-        segment_length: int = 48
-        dropout: float = 0.5
+        input_length: Annotated[int, Range(low=1)] = 720
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        d_model: Annotated[int, Range(low=1)] = 512
+        segment_length: Annotated[int, Range(low=1)] = 48
+        dropout: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = 0.5
         cell: Literal["gru", "lstm", "rnn"] = "gru"
         decoding: Literal["pmf", "rmf"] = "pmf"
         channel_embedding: bool = True
         revin: bool = False
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.d_model,
-                    self.segment_length,
-                )
-                < 1
-            ):
-                raise ValueError(
-                    "SegRNN lengths, channels, and widths must be positive"
-                )
+            check(self)
             if self.input_length % self.segment_length:
                 raise ValueError("SegRNN input_length must divide by segment_length")
             if self.output_length % self.segment_length:
                 raise ValueError("SegRNN output_length must divide by segment_length")
-            if not 0.0 <= self.dropout < 1.0:
-                raise ValueError("SegRNN dropout must lie in [0, 1)")
-            if self.cell not in ("gru", "lstm", "rnn"):
-                raise ValueError("SegRNN cell must be gru, lstm, or rnn")
-            if self.decoding not in ("pmf", "rmf"):
-                raise ValueError("SegRNN decoding must be pmf or rmf")
             if (
                 self.decoding == "pmf"
                 and self.channel_embedding

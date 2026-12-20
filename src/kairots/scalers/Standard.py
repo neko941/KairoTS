@@ -7,9 +7,12 @@ Statistics skip missing values.
 An unobserved channel keeps mean 0 and scale 1."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor
+
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -19,7 +22,7 @@ class Standard:
         name: str = "Standard"
         imputation: str | None = None
         # Fit on the first `fit_rows` training rows only; 0 uses them all.
-        fit_rows: int = 0
+        fit_rows: Annotated[int, Range(low=0)] = 0
         # Leaks the test period: fit on the whole used series, up to the last test row.
         # Only for reproducing code that does so (Fed-TREND's data.py); off fits train rows.
         whole_series: bool = False
@@ -27,8 +30,7 @@ class Standard:
         def __post_init__(self) -> None:
             if self.imputation not in (None, "masked"):
                 raise ValueError("data.scaler.imputation must be None or 'masked'")
-            if self.fit_rows < 0:
-                raise ValueError("data.scaler.fit_rows must be nonnegative")
+            check(self)
             if self.whole_series and self.fit_rows:
                 raise ValueError("data.scaler.whole_series excludes fit_rows")
 

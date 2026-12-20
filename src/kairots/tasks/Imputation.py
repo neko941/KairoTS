@@ -13,9 +13,12 @@ Scoring masks restart from `seed` for every client and evaluation.
 Validation and test therefore always hide the same positions."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor
+
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -29,12 +32,13 @@ class Imputation:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Imputation"
-        mask_ratio: float = 0.25
+        mask_ratio: Annotated[
+            float, Range(low=0.0, low_open=True, high=1.0, high_open=True)
+        ] = 0.25
         seed: int = 0
 
         def __post_init__(self) -> None:
-            if not 0.0 < self.mask_ratio < 1.0:
-                raise ValueError("Imputation mask_ratio must be in (0, 1)")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

@@ -3,7 +3,8 @@ import pytest
 import torch
 
 from kairots.layers.FittedSeries import Series, series_key
-from kairots.models.ESRNN import ESRNN, _Network, _run_job, _walk
+from kairots.layers.SmoothedRecurrent import Network, run_job, walk
+from kairots.models.ESRNN import ESRNN
 
 
 def _items(*, count: int = 5, period: int = 4) -> list[Series]:
@@ -62,14 +63,14 @@ def test_esrnn_batched_walk_matches_one_series_at_a_time(
         level_penalty=50.0,
     )
     torch.manual_seed(0)
-    network = _Network(config=config)
+    network = Network(config=config)
     items = _items()
     rows = torch.randn(len(items), 1 + len(periods) + sum(periods)) * 0.3 + 0.5
-    whole = _walk(
+    whole = walk(
         config=config, network=network, items=items, rows=rows, train_noise_only=True
     )
     for index, item in enumerate(items):
-        one = _walk(
+        one = walk(
             config=config,
             network=network,
             items=[item],
@@ -83,12 +84,12 @@ def test_esrnn_batched_walk_matches_one_series_at_a_time(
 
 
 def test_esrnn_non_seasonal_level_is_simple_exponential_smoothing() -> None:
-    from kairots.models.ESRNN import _smooth
+    from kairots.layers.SmoothedRecurrent import smooth
 
     config = _config(season_lengths=())
     values = torch.tensor([[10.0, 12.0, 11.0, 13.0]])
     rows = torch.tensor([[0.0]])
-    levels, seasons = _smooth(config=config, values=values, rows=rows)
+    levels, seasons = smooth(config=config, values=values, rows=rows)
     assert seasons == []
     expected = [10.0]
     for value in values[0, 1:].tolist():
@@ -100,8 +101,8 @@ def test_esrnn_non_seasonal_level_is_simple_exponential_smoothing() -> None:
 def test_esrnn_runs_repeat_and_forecast_every_series(*, ensemble: str) -> None:
     config = _config(ensemble=ensemble, series_batch=2)
     items = _items(count=6)
-    first, loss = _run_job((config, items, 0))
-    second, _ = _run_job((config, items, 0))
+    first, loss = run_job((config, items, 0))
+    second, _ = run_job((config, items, 0))
     assert first.shape == (6, 8) and np.isfinite(first).all() and np.isfinite(loss)
     assert np.array_equal(first, second)
 

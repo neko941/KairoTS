@@ -19,11 +19,12 @@ Every value is float32, on the wire and in the solve.
 
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import ClientState, Job, Message, Result
 from kairots.strategies.Traditional import Traditional
 
@@ -52,14 +53,13 @@ class FedRidge(Traditional):
     class Config(Traditional.Config):
         name: str = "FedRidge"
         iterations: int = 1
-        gamma: float = 0.1
+        gamma: Annotated[float, Range(low=0, low_open=True, finite=True)] = 0.1
         projection_seed: int = 20260922
 
         def __post_init__(self) -> None:
             if self.iterations != 1:
                 raise ValueError("FedRidge requires exactly one iteration")
-            if not math.isfinite(self.gamma) or self.gamma <= 0:
-                raise ValueError("FedRidge gamma must be positive and finite")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

@@ -8,11 +8,12 @@ The intercept is never penalized: the windows are centered first, as scikit-lear
 `fit` solves in float64 by an incremental QR over row blocks, so the rows never sit in memory twice; it is the same minimizer as an SVD solver."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor
 
+from kairots.limits import Range, check
 from kairots.models.base import Model
 
 # Rows per QR block.
@@ -33,19 +34,16 @@ class LeastSquares(Model):
     class Config:
         name: str = "LeastSquares"
         head: str = "Forecasting"
-        input_length: int = 720
-        output_length: int = 96
-        input_channels: int = 7
-        ridge: float = 0.0
+        input_length: Annotated[int, Range(low=1)] = 720
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        ridge: Annotated[float, Range(low=0)] = 0.0
         individual: bool = False
         # 0 keeps every training row.
-        max_train_samples: int = 0
+        max_train_samples: Annotated[int, Range(low=0)] = 0
 
         def __post_init__(self) -> None:
-            if min(self.input_length, self.output_length, self.input_channels) < 1:
-                raise ValueError("OLS lengths and channels must be positive")
-            if self.ridge < 0 or self.max_train_samples < 0:
-                raise ValueError("OLS ridge and max_train_samples must be nonnegative")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

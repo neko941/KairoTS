@@ -48,12 +48,13 @@ There is no global model to score: every domain is evaluated with its own state 
 
 from collections import deque
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.models.FeDPM import SHARED, USAGE
 from kairots.registry import get
 from kairots.runtime.contracts import ClientState, Message
@@ -71,8 +72,8 @@ class FeDPM(Traditional):
         join_ratio: float = 1.0
         reset_optimizer_each_round: bool = True
         aggregation: Literal["cos_similarity", "fedavg"] = "cos_similarity"
-        similarity_threshold: float = 0.7
-        gamma: float = 0.95
+        similarity_threshold: Annotated[float, Range(low=-1.0, high=1.0)] = 0.7
+        gamma: Annotated[float, Range(low=0.0, high=1.0)] = 0.95
         memory_fill: Literal["client_personalized", "random_isolated", "none"] = (
             "client_personalized"
         )
@@ -86,24 +87,7 @@ class FeDPM(Traditional):
                 raise ValueError(
                     "FeDPM trains every domain each round: join_ratio must be 1"
                 )
-            if self.aggregation not in ("cos_similarity", "fedavg"):
-                raise ValueError(
-                    "FeDPM aggregation must be 'cos_similarity' or 'fedavg'"
-                )
-            if self.memory_fill not in (
-                "client_personalized",
-                "random_isolated",
-                "none",
-            ):
-                raise ValueError("FeDPM memory_fill is unknown")
-            if self.reference not in ("paper", "code"):
-                raise ValueError("FeDPM reference must be 'paper' or 'code'")
-            if not -1.0 <= self.similarity_threshold <= 1.0:
-                raise ValueError("FeDPM similarity_threshold lies in [-1, 1]")
-            if not 0.0 <= self.gamma <= 1.0:
-                raise ValueError("FeDPM gamma lies in [0, 1]")
-            if self.dp_noise not in ("none", "gaussian", "laplace", "exponential"):
-                raise ValueError("FeDPM dp_noise is unknown")
+            check(self)
             if self.dp_noise != "none" and self.dp_noise_scale <= 0.0:
                 raise ValueError("FeDPM dp_noise_scale must be positive")
 

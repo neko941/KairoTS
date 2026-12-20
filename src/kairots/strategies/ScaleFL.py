@@ -32,17 +32,19 @@ Where the official code differs, the paper is the default and the code is an opt
 - The code traces channel dependencies for its width indices; the CNN's widths are plain, so the upper-left block is exact.
 Adaptation: the CNN keeps cumulative batch-norm statistics, averaged like any element; the paper turns statistics tracking off.
 
-Not implemented: confidence-based adaptive inference (Algorithm 4) and the BERT text exits.
+Confidence-based adaptive inference (Algorithm 4) is the CNN's `inference` "confident": a sample leaves at the first exit as sure as `exit_threshold`.
+Not implemented: the BERT text exits.
 """
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.runtime.contracts import Job
 from kairots.strategies.Sliced import Sliced, _meta
 
@@ -63,8 +65,8 @@ class ScaleFL(Sliced):
         depths: tuple[int, ...] = (1, 2, 3, 4)
         assignment: Literal["dynamic", "fix"] = "fix"
         beta: float = 0.1
-        temperature: float = 3.0
-        distill_after: float = 0.0
+        temperature: Annotated[float, Range(low=0, low_open=True)] = 3.0
+        distill_after: Annotated[float, Range(low=0, high=1)] = 0.0
         scale: bool = False
         static_norm: bool = False
         mask: bool = False
@@ -82,10 +84,7 @@ class ScaleFL(Sliced):
                 raise ValueError("ScaleFL budgets lie in (0, 1]")
             if self.proportions and len(self.proportions) != self.level_count():
                 raise ValueError("ScaleFL proportions are one per level")
-            if not 0 <= self.distill_after <= 1 or self.temperature <= 0:
-                raise ValueError(
-                    "ScaleFL distill_after lies in [0, 1], temperature > 0"
-                )
+            check(self)
             if self.static_norm or self.mask:
                 raise ValueError("ScaleFL has no static norm or label mask")
 

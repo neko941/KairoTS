@@ -35,11 +35,12 @@ The strategy requires the Gradient learner and keeps per-client metric histories
 
 from dataclasses import dataclass, replace
 from math import exp, log, sqrt, tanh
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import Range, check
 from kairots.registry import get
 from kairots.runtime.contracts import ClientState
 from kairots.strategies.Decentralized import Decentralized
@@ -54,21 +55,18 @@ class FedA2L(Decentralized):
     class Config(Decentralized.Config):
         name: str = "FedA2L"
         learning_rate_upper_bound: float = 0.02
-        learning_rate_lower_bound: float = 0.0001
-        swin: int = 5
-        tuning_interval: int = 1
-        start_tuning: int = 10
-        kt: float = 0.1
+        learning_rate_lower_bound: Annotated[float, Range(low=0, low_open=True)] = (
+            0.0001
+        )
+        swin: Annotated[int, Range(low=1)] = 5
+        tuning_interval: Annotated[int, Range(low=1)] = 1
+        start_tuning: Annotated[int, Range(low=0)] = 10
+        kt: Annotated[float, Range(low=0)] = 0.1
 
         def __post_init__(self) -> None:
-            if self.learning_rate_lower_bound <= 0 or (
-                self.learning_rate_upper_bound < self.learning_rate_lower_bound
-            ):
+            if self.learning_rate_upper_bound < self.learning_rate_lower_bound:
                 raise ValueError("FedA2L learning-rate bounds are invalid")
-            if min(self.swin, self.tuning_interval) < 1 or self.start_tuning < 0:
-                raise ValueError("FedA2L tuning windows and intervals must be valid")
-            if self.kt < 0:
-                raise ValueError("FedA2L kt must be nonnegative")
+            check(self)
 
     @dataclass(kw_only=True)
     class Client(Decentralized.Client):

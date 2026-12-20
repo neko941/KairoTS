@@ -5,11 +5,13 @@ A non-finite target marks an unscored position (see `metrics/MSE.py`).
 With every target finite this equals `smooth_l1_loss(prediction, target, beta=beta)`."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import torch
 from torch import Tensor
 from torch.nn import functional
 
+from kairots.limits import Range, check
 from kairots.metrics._mean import add, mean, merge
 
 
@@ -22,11 +24,10 @@ class SmoothL1:
     @dataclass(kw_only=True)
     class Config:
         name: str = "SmoothL1"
-        beta: float = 1.0
+        beta: Annotated[float, Range(low=0.0)] = 1.0
 
         def __post_init__(self) -> None:
-            if self.beta < 0.0:
-                raise ValueError("SmoothL1 beta must be non-negative")
+            check(self)
 
     def __init__(self, *, config: Config | None = None) -> None:
         self.config = config or SmoothL1.Config()

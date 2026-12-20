@@ -25,11 +25,12 @@ Its G-STE slope (Eq. 14) is read in the code domain of the cited N2UQ, which is 
 import math
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor
 
+from kairots.limits import OneOf, Range, check
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.strategies.FakeQuantized import FakeQuantized
 from kairots.strategies.RealQuantized import RealQuantized
@@ -50,17 +51,16 @@ class QATFL(RealQuantized, FakeQuantized):
         # n_b: bits per quantized value, 2**bits levels; the starting bits under adaptive_bits.
         bits: int = 4
         # M: the last epochs of each local update that train with fake quantization.
-        qat_epochs: int = 1
-        quantizer: str = "uniform"
+        qat_epochs: Annotated[int, Range(low=0)] = 1
+        quantizer: Annotated[str, OneOf(QUANTIZERS)] = "uniform"
         adaptive_bits: bool = False
 
         def __post_init__(self) -> None:
             if isinstance(self.bits, bool) or not 1 <= self.bits <= MAX_BITS:
                 raise ValueError(f"QATFL bits must be between 1 and {MAX_BITS}")
-            if isinstance(self.qat_epochs, bool) or self.qat_epochs < 0:
+            if isinstance(self.qat_epochs, bool):
                 raise ValueError("QATFL qat_epochs must be >= 0")
-            if self.quantizer not in QUANTIZERS:
-                raise ValueError(f"QATFL quantizer must be one of {QUANTIZERS}")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

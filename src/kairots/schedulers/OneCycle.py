@@ -30,11 +30,13 @@ import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from itertools import accumulate
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from torch import Tensor, nn
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LRScheduler
+
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -44,35 +46,32 @@ class OneCycle:
     @dataclass(kw_only=True)
     class Config:
         name: str = "OneCycle"
-        maximum_rate: float = 0.01
+        maximum_rate: Annotated[float, Range(low=0, low_open=True)] = 0.01
         # Share of the steps spent raising the rate (torch `pct_start`).
-        warmup_fraction: float = 0.3
+        warmup_fraction: Annotated[
+            float, Range(low=0.0, low_open=True, high=1.0, high_open=True)
+        ] = 0.3
         # Relative lengths and peak-rate scales of cycles run back to back.
         cycle_lengths: tuple[int, ...] = (1,)
         cycle_scales: tuple[float, ...] = (1.0,)
         find_rate: bool = False
         finder_start: float = 1e-7
         finder_end: float = 10.0
-        finder_steps: int = 100
+        finder_steps: Annotated[int, Range(low=2)] = 100
         finder_mode: Literal["exp", "linear"] = "exp"
 
         def __post_init__(self) -> None:
-            if self.maximum_rate <= 0:
-                raise ValueError("OneCycle maximum_rate must be positive")
-            if not 0.0 < self.warmup_fraction < 1.0:
-                raise ValueError("OneCycle warmup_fraction lies in (0, 1)")
+            check(self)
             if not self.cycle_lengths or len(self.cycle_lengths) != len(
                 self.cycle_scales
             ):
                 raise ValueError("OneCycle needs one scale per cycle length")
             if min(self.cycle_lengths) < 1 or min(self.cycle_scales) <= 0:
                 raise ValueError("OneCycle cycle lengths and scales must be positive")
-            if self.finder_steps < 2 or not 0 < self.finder_start < self.finder_end:
+            if not 0 < self.finder_start < self.finder_end:
                 raise ValueError(
                     "OneCycle finder needs 2+ steps from a positive start up to its end"
                 )
-            if self.finder_mode not in ("exp", "linear"):
-                raise ValueError("OneCycle finder_mode is exp or linear")
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

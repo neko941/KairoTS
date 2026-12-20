@@ -5,12 +5,14 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import ray
+import torch
 from torch import Tensor
 
 from kairots.config.schema import Experiment
 from kairots.data.contracts import ClientRecord
 from kairots.registry import registered
 from kairots.runtime.contracts import Job, Result
+from kairots.runtime.device import gpu_share
 from kairots.runtime.executors.base import Executor
 from kairots.runtime.worker import Worker
 
@@ -29,8 +31,14 @@ class Ray:
 
         def __post_init__(self) -> None:
             super().__post_init__()
-            if self.device == "multi_cuda":
-                raise ValueError("runtime.device='multi_cuda' requires Serial")
+            if self.device == "multi_cuda" and self.num_gpus == 0:
+                # Each worker holds its share of the visible GPUs; resolving it here
+                # records the share in the run's config.
+                self.num_gpus = gpu_share(
+                    visible=torch.cuda.device_count(),
+                    workers=self.num_workers,
+                    requested=0.0,
+                )
             if self.device == "cuda" and self.num_gpus == 0:
                 raise ValueError("Ray with runtime.device='cuda' needs num_gpus > 0")
             if self.device == "cpu" and self.num_gpus > 0:
@@ -56,7 +64,19 @@ class Ray:
                 include_dashboard=False,
                 num_cpus=max(experiment.runtime.num_workers, 1),
             )
-        remote_worker = ray.remote(num_gpus=experiment.runtime.num_gpus)(Worker)
+        num_gpus = experiment.runtime.num_gpus
+        if getattr(experiment.runtime, "device", "auto") == "multi_cuda":
+            # Each worker holds its share of the visible GPUs, so clients train in parallel across them.
+            num_gpus = gpu_share(
+                visible=torch.cuda.device_count(),
+                workers=experiment.runtime.num_workers,
+                requested=num_gpus,
+            )
+            if num_gpus <= 0:
+                raise RuntimeError(
+                    "runtime.device='multi_cuda' found no CUDA GPU for the Ray workers"
+                )
+        remote_worker = ray.remote(num_gpus=num_gpus)(Worker)
         self.actors = [
             remote_worker.remote(
                 experiment=worker.experiment,

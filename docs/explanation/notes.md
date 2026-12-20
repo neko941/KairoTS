@@ -1,5 +1,30 @@
 # Design notes
 
+## Field limits and shared model blocks
+
+Plain limits on one field live on its annotation (`kairots.limits`): 159 of the 369 hand-written `__post_init__` checks moved there in 0.9.0.
+The 210 left relate fields (`d_model % attention_heads`, `label_length < input_length`), depend on another setting, or check each element of a tuple.
+A limit on a shared base (`EmbeddingDimensions`, `Dropout`, `EncoderDepth`, the labeled partitions) holds for every subclass.
+The schema checks every config it builds.
+NaN now fails every bounded field; before, a check like `x < 0` let it through.
+
+Blocks that several models wrote out inline now live in `layers/`.
+Each model's weights, outputs and gradients stay bit-identical (`scripts/fingerprint.py`).
+The position-wise feed-forward block (`FeedForward`) serves Transformer, Autoformer, Informer, PatchTST and the inverted encoder of the five i-models.
+The sinusoid table (`PositionalEmbedding.sinusoid`) serves the positional embedding, fixed calendar tables, PatchTST's `sincos` option and FeDPM.
+DLinear and PatchTST split trend and season with `SeriesDecomposition.decompose`, as Autoformer and TimeMixer already did.
+The kernel-3 circular token convolution (`DataEmbedding.token_convolution`) serves `DataEmbedding`, TimesNet, Informer (with bias) and TimeKAN's code variant.
+TimesNet's forecasting head normalizes with `RevIN`, which ten models already used.
+
+Some blocks stay as they are, because merging them would change results or add more options than it saves:
+
+- Attention: Transformer scales scores by `head**-0.5`, the inverted encoder divides by `head**0.5` and Informer's is ProbSparse, so the rounding differs.
+- Normalization: FITS keeps unbiased variance and gradients through the mean (its code), Policy uses `std + eps`, OLSIN and SearchCast work on the last axis.
+- Diffusion step embeddings: CSDI concatenates sin and cos, TimeGrad interleaves them and Denoiser uses another frequency grid.
+- Residual blocks of FeDPM, CSDI and TimeGrad, and the encoder and decoder layers, differ in structure.
+- Classification heads are one line each, sized by their model's config through its head table.
+- PiXTime's feed-forward leaves the activation to its layer, and patching is a one-line `unfold`.
+
 ## ES-RNN, ETS and FFORMA for M4
 
 `ESRNN` follows Smyl (2020) and the C++ code in M4-methods (method 118).
@@ -20,14 +45,30 @@ One series at a time (`series_batch: 1`, as in the C++) takes about 0.4 s per se
 `series_batch` shares one update across many series: it is much faster, but it takes fewer, averaged steps, so it is no longer the paper's optimization.
 `workers` runs the ensemble's repeats in parallel.
 
+`ESRNNBatched` is a KairoTS variant for a run in hours, registered under its own name so that `ESRNN` stays the faithful port.
+It is the same model and ensembles, trained on a GPU (`training_device` "auto") with 256 series per update and the mean of their losses.
+Measured on the CPU with synthetic Monthly-like series (2026-12-19), one series per update costs about 150 ms per series per epoch.
+256 series per update cost about 4 ms.
+A faithful Monthly run (48,000 series, 10 epochs, 9 runs) is then about 8 days on one core, and the variant about 5 hours on the CPU, less on a GPU.
+The network takes about 256 times fewer updates per epoch, and its settings were not tuned for that: its accuracy against Table 4 is unchecked.
+With `series_batch` 1, `batch_loss` "sum" and the CPU it gives `ESRNN`'s forecasts exactly (a test checks it).
+`configs/examples/forecasting/M4Monthly-ESRNNBatched.json` is the Monthly config on the variant.
+On server 5 (one GPU, 2026-12-20) its smoke run (1 run, 2 epochs) took about 2 minutes of data preparation and 6.5 minutes of training.
+
 `ETS` is a clean-room implementation of Hyndman, Koehler, Snyder and Grose (2002) and Hyndman, Akram and Archibald (2008).
 It is written from the papers because the R `forecast` package is GPL-3.
 It fits every allowed error, trend, season and damping combination by maximum likelihood and keeps the lowest AICc.
 Additive models match statsmodels' `ETSModel`.
 Multiplicative seasonal models follow the papers' state space updates, which differ from the Holt-Winters form statsmodels uses.
 
-FFORMA (Montero-Manso et al., 2020) is not included.
+FFORMA (Montero-Manso et al., 2020) itself is not included.
 It needs the nine R `forecast` methods (auto.arima, TBATS, NNETAR and others), 42 `tsfeatures` features and a custom XGBoost objective, all GPL-3 R code.
+`FFORMAStyle` is a KairoTS variant in its style, written from the paper only, with no R and no GPL code.
+It weighs KairoTS models (Naive, Naive2 and ETS by default; ES-RNN optional) by 20 of the 42 features, computed from their definitions.
+The weights come from KairoTS's own boosted trees, trained on each series' held-out last `output_length` points.
+As in the paper's objective, they minimize the OWA averaged with softmax weights.
+Every member is fitted twice (on the shortened and on the whole series), so with ETS a run costs about two ETS runs.
+`configs/examples/forecasting/M4Quarterly-FFORMAStyle.json` runs it on M4 Quarterly; its accuracy against the paper has not been measured.
 
 ## Sub-model depth: FjORD, DepthFL, ScaleFL and NeFL
 
@@ -96,8 +137,10 @@ The window just before each cut is dropped because, with overlapping strides, it
 An activity with fewer than two windows stays in train, and the rule has no randomness.
 UCI-HAR's own subject folds are ignored there (`ignore_folds`), so each subject holds both train and test.
 Whole-subject holdout (`test_subjects`) still works when clients are pooled (`IID` with one client, as CHBMIT's cross-patient configs do).
-Under `PerFile` it leaves every subject with no train or no test window, so every client is excluded and the run stops.
-Held-out subjects scored as unseen clients would need the store to keep clients with test windows only.
+Under `PerFile`, a held-out subject has test windows only and is scored as an unseen client (the `unseen_` metrics), never trained on.
+With `Predefined` the training subjects then have no test windows, so only the unseen population has a test score.
+`ClassTimeRatio` also tests the last 20% of each training subject.
+Subjects in `validation_subjects` have validation windows only, so under `PerFile` they are excluded.
 
 ## FeDPM source notes
 

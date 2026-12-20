@@ -25,7 +25,7 @@ def test_continual_is_a_non_selectable_base() -> None:
 def test_continual_subclasses_keep_shared_config_validation(
     *, periods: int, capacity: int, replay_size: int
 ) -> None:
-    with pytest.raises(ValueError, match="Continual needs"):
+    with pytest.raises(ValueError, match="Continual needs|periods must be >= 2"):
         ClassIncremental.Config(
             periods=periods, capacity=capacity, replay_size=replay_size
         )

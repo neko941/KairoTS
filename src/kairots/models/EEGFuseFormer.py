@@ -27,11 +27,12 @@ Needs torchvision (ResNet-18).
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import torch
 from torch import Tensor, nn
 
+from kairots.limits import check
 from kairots.models.base import Dropout, Model
 
 PROJECTION = 64
@@ -49,7 +50,7 @@ class EEGFuseFormer(Model):
         num_classes: int = 2
         dropout: float = 0.3
         # "fusion", "cnn_lstm" or "resnet".
-        branches: str = "fusion"
+        branches: Literal["fusion", "cnn_lstm", "resnet"] = "fusion"
         # STFT settings the paper leaves unstated; 0 or "" fails until set.
         fft_size: int = 0
         hop_length: int = 0
@@ -62,8 +63,7 @@ class EEGFuseFormer(Model):
         cnn_lstm_weight_decay: float = 1e-5
 
         def __post_init__(self) -> None:
-            if self.branches not in ("fusion", "cnn_lstm", "resnet"):
-                raise ValueError("EEGFuseFormer branches is fusion, cnn_lstm or resnet")
+            check(self)
             if self.branches != "cnn_lstm" and not (
                 self.fft_size > 0 and self.hop_length > 0 and self.window
             ):

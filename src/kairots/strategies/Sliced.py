@@ -24,6 +24,7 @@ With `scale`, a Scaler divides by r the output of every layer whose output width
 "fix" gives consecutive client blocks fixed rates in the same proportions.
 Rates are relative to the configured model, which is the global model.
 Each round is independent: the optimizer starts fresh, so a client whose width changes never loads mismatched state.
+A leaf may keep it (`keeps_optimizer`, FjORD's `keep_optimizer_state`) for a client whose rate is unchanged.
 `static_norm` is HeteroFL's static batch normalization (Sec. 3).
 After each aggregation, every training client runs the global model on its train windows and returns its batch-norm statistics, cumulative over batches.
 The server replaces the averaged running statistics with their sample-weighted mean.
@@ -200,6 +201,10 @@ class Sliced(PartialTraining):
             scalars=scalars,
         )
 
+    def keeps_optimizer(self) -> bool:
+        """Whether a client keeps its optimizer state between rounds at the same rate."""
+        return False
+
     def client_update(self, *, worker: Any, job: Job) -> Result:
         if job.operation == STATISTICS:
             return self.statistics(worker=worker, job=job)
@@ -216,13 +221,25 @@ class Sliced(PartialTraining):
                 and module.weight.shape[0] != full[f"{name}.weight"].shape[0]
             )
         labels = self.labels(worker=worker, job=job) if self.config.mask else ()
-        # Every round is independent: the optimizer starts fresh and is not kept.
+        # Every round is independent: the optimizer starts fresh and is not kept,
+        # unless the leaf keeps it (`keeps_optimizer`) for a client whose rate is the
+        # one it was saved at, so its moments fit the same submodel shapes.
+        keep = self.keeps_optimizer()
+        kept = (
+            job.state.optimizer_state
+            if keep and job.state.extra.get("optimizer_rate") == rate
+            else {}
+        )
         result: Result = worker.update(
-            job=replace(job, state=replace(job.state, optimizer_state={})),
+            job=replace(job, state=replace(job.state, optimizer_state=kept)),
             client=self.client_for(rate=rate, scaled=scaled, labels=labels, job=job),
             model_config=sub_config,
         )
-        state = replace(result.state, optimizer_state={})
+        state = (
+            replace(result.state, extra={**result.state.extra, "optimizer_rate": rate})
+            if keep
+            else replace(result.state, optimizer_state={})
+        )
         if not labels:
             return replace(result, state=state)
         tensors = dict(result.uplink.tensors)

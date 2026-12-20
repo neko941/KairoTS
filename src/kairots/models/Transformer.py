@@ -35,13 +35,15 @@ NeFL writes Y + s * SA(Y) and Y + s * FFN(Y); here the scaled branch enters the 
 """
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
 from kairots.layers.DataEmbedding import DataEmbedding, split_input, validate_calendar
+from kairots.layers.FeedForward import FeedForward
+from kairots.limits import Range, check
 from kairots.models.base import (
     Dropout,
     EmbeddingDimensions,
@@ -71,7 +73,7 @@ class Transformer(Model, Sliceable):
         d_model: int = 512
         d_ff: int = 2048
         attention_heads: int = 8
-        encoder_layers: int = 2
+        encoder_layers: Annotated[int, Range(low=1)] = 2
         decoder_layers: int = 1
         dropout: float = 0.05
         activation: Literal["gelu", "relu"] = "gelu"
@@ -88,8 +90,7 @@ class Transformer(Model, Sliceable):
                 )
             if self.d_model % self.attention_heads:
                 raise ValueError("Transformer d_model must divide by attention_heads")
-            if self.encoder_layers < 1:
-                raise ValueError("Transformer layer counts must be positive")
+            check(self)
             if self.head == "Classification":
                 if self.num_classes < 2:
                     raise ValueError("Transformer classification needs 2 classes")
@@ -102,10 +103,6 @@ class Transformer(Model, Sliceable):
                     )
                 if min(self.decoder_layers, self.output_length) < 1:
                     raise ValueError("Transformer layer counts must be positive")
-            if self.calendar_embedding not in ("timeF", "fixed", "learned"):
-                raise ValueError(
-                    "Transformer calendar_embedding is timeF, fixed or learned"
-                )
 
     @staticmethod
     def validate(*, experiment: Any) -> None:
@@ -211,28 +208,17 @@ class _Attention(nn.Module):
         return self.output(attended)
 
 
-class _FeedForward(nn.Module):
-    """Kernel-1 convolutions d_model -> d_ff -> d_model with dropout."""
-
-    def __init__(self, *, config: Transformer.Config, bias: bool = True) -> None:
-        super().__init__()
-        self.expand = nn.Conv1d(config.d_model, config.d_ff, kernel_size=1, bias=bias)
-        self.contract = nn.Conv1d(config.d_ff, config.d_model, kernel_size=1, bias=bias)
-        self.dropout = nn.Dropout(config.dropout)
-        self.activation = (
-            functional.relu if config.activation == "relu" else functional.gelu
-        )
-
-    def forward(self, features: Tensor) -> Tensor:  # positional: nn.Module call.
-        hidden = self.dropout(self.activation(self.expand(features.transpose(1, 2))))
-        return self.dropout(self.contract(hidden).transpose(1, 2))
-
-
 class _EncoderLayer(nn.Module):
     def __init__(self, *, config: Transformer.Config) -> None:
         super().__init__()
         self.attention = _Attention(config=config, causal=False)
-        self.feedforward = _FeedForward(config=config)
+        self.feedforward = FeedForward(
+            d_model=config.d_model,
+            d_ff=config.d_ff,
+            dropout=config.dropout,
+            activation=config.activation,
+            convolution=True,
+        )
         self.attention_norm = nn.LayerNorm(config.d_model)
         self.feedforward_norm = nn.LayerNorm(config.d_model)
         self.dropout = nn.Dropout(config.dropout)
@@ -256,7 +242,13 @@ class _DecoderLayer(nn.Module):
         super().__init__()
         self.self_attention = _Attention(config=config, causal=True)
         self.cross_attention = _Attention(config=config, causal=False)
-        self.feedforward = _FeedForward(config=config)
+        self.feedforward = FeedForward(
+            d_model=config.d_model,
+            d_ff=config.d_ff,
+            dropout=config.dropout,
+            activation=config.activation,
+            convolution=True,
+        )
         self.self_attention_norm = nn.LayerNorm(config.d_model)
         self.cross_attention_norm = nn.LayerNorm(config.d_model)
         self.feedforward_norm = nn.LayerNorm(config.d_model)

@@ -5,9 +5,12 @@ After `patience` updates without a relative improvement of `threshold`, every ra
 The defaults are torch's."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import ReduceLROnPlateau
+
+from kairots.limits import Range, check
 
 
 @dataclass(kw_only=True)
@@ -18,13 +21,14 @@ class Plateau:
     @dataclass(kw_only=True)
     class Config:
         name: str = "Plateau"
-        factor: float = 0.1
-        patience: int = 10
+        factor: Annotated[
+            float, Range(low=0, low_open=True, high=1, high_open=True)
+        ] = 0.1
+        patience: Annotated[int, Range(low=0)] = 10
         threshold: float = 1e-4
 
         def __post_init__(self) -> None:
-            if not 0 < self.factor < 1 or self.patience < 0:
-                raise ValueError("Plateau needs 0 < factor < 1 and patience >= 0")
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         self.config = config

@@ -71,7 +71,7 @@ def test_gradient_learner_trains_on_the_backcast_target() -> None:
 @pytest.mark.parametrize("form", ["complex", "real"])
 def test_form_matches_official_layers(form: str) -> None:
     torch.manual_seed(0)
-    model = FITS(config=FITS.Config(input_length=48, output_length=12, form=form))
+    model = FITS(config=FITS.Config(input_length=48, output_length=12, form=form))  # pyright: ignore[reportArgumentType]
     if form == "complex":
         assert not model.weight_imag.any() and not model.bias_imag.any()
         # Give the imaginary parts values so the check covers them.
@@ -107,7 +107,7 @@ def test_form_matches_official_layers(form: str) -> None:
 
 def test_unknown_form_is_refused() -> None:
     with pytest.raises(ValueError, match="form"):
-        FITS.Config(form="quaternion")
+        FITS.Config(form="quaternion")  # pyright: ignore[reportArgumentType]
 
 
 def test_anomaly_detection_reconstructs_from_a_downsampled_window() -> None:

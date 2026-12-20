@@ -1,17 +1,18 @@
 """Frozen global-model evaluation on the train, validation and test populations."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 
 from kairots.evaluation.base import Scoring, metric_config
+from kairots.limits import Range, check
 from kairots.metrics._mean import add
 from kairots.metrics.MASE import seasonal_scales
 from kairots.metrics.Return import Return
 from kairots.registry import get
-from kairots.runtime.device import move_tensor
+from kairots.runtime.device import move_tensor, splits_batches
 
 
 @dataclass(kw_only=True)
@@ -32,11 +33,10 @@ class Frozen:
         # Epochs each seen client fine-tunes a copy of the model it is scored with,
         # on its own train windows, before the final round is scored (`finetuned_*`);
         # the copy is discarded and never sent. 0 turns it off.
-        finetune_epochs: int = 0
+        finetune_epochs: Annotated[int, Range(low=0)] = 0
 
         def __post_init__(self) -> None:
-            if self.finetune_epochs < 0:
-                raise ValueError("finetune_epochs must be >= 0")
+            check(self)
 
     def __init__(self, *, config: Config, loss_function: Any) -> None:
         self.config = config
@@ -131,7 +131,7 @@ class Frozen:
         count_total = torch.zeros((), device=device)
         rows: list[dict[str, float]] = []
         runtime = getattr(experiment, "runtime", None)
-        parallel = getattr(runtime, "device", "") == "multi_cuda"
+        parallel = runtime is not None and splits_batches(runtime=runtime)
         with torch.no_grad():
             for index, (values, splits) in enumerate(clients):
                 if models is not None:

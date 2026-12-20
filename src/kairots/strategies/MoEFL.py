@@ -30,12 +30,13 @@ import copy
 import math
 import random
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Annotated, Any
 
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
 
+from kairots.limits import OneOf, Range, check
 from kairots.registry import get
 from kairots.runtime.contracts import ClientState, Job, Message, Result
 from kairots.strategies.base import Strategy
@@ -51,14 +52,16 @@ class MoEFL(Traditional):
     @dataclass(kw_only=True)
     class Config(Traditional.Config):
         name: str = "MoEFL"
-        reference: str = "code"
+        reference: Annotated[str, OneOf(REFERENCES)] = "code"
         # Fraction q of clients that opt out of FedAvg (they still get the global
         # model and train their mixture on all their data).
-        opt_out_fraction: float = 0.0
+        opt_out_fraction: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = (
+            0.0
+        )
         opt_out_seed: int = 0
         # official code: 500 epochs for the fine-tune and the mixture (paper agrees).
-        specialist_epochs: int = 500
-        mixture_epochs: int = 500
+        specialist_epochs: Annotated[int, Range(low=0)] = 500
+        mixture_epochs: Annotated[int, Range(low=0)] = 500
         # paper vs code: the paper fine-tunes at 1e-5 (CIFAR-10, Fashion-MNIST); the
         # code hard-codes 5e-5.
         specialist_learning_rate: float = 5e-5
@@ -67,21 +70,12 @@ class MoEFL(Traditional):
         train_gate_only: bool = False
         # official code: validate every 5 epochs; stop after 10 checks without an
         # absolute 0.01 drop in validation loss (the paper says only "early stopping").
-        validation_interval: int = 5
-        stopping_checks: int = 10
+        validation_interval: Annotated[int, Range(low=1)] = 5
+        stopping_checks: Annotated[int, Range(low=1)] = 10
         minimum_improvement: float = 0.01
 
         def __post_init__(self) -> None:
-            if self.reference not in REFERENCES:
-                raise ValueError(f"MoEFL reference must be one of {REFERENCES}")
-            if not 0.0 <= self.opt_out_fraction < 1.0:
-                raise ValueError("MoEFL opt_out_fraction lies in [0, 1)")
-            if min(self.specialist_epochs, self.mixture_epochs) < 0:
-                raise ValueError("MoEFL epochs must be >= 0")
-            if self.validation_interval < 1 or self.stopping_checks < 1:
-                raise ValueError(
-                    "MoEFL validation_interval and stopping_checks must be >= 1"
-                )
+            check(self)
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

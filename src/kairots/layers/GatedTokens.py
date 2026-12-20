@@ -13,12 +13,13 @@ Tasks: Forecasting
 
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import torch
 from torch import Tensor, nn
 
 from kairots.layers.RevIN import RevIN
+from kairots.limits import OneOf, Range, check
 from kairots.models.base import Model
 
 ACTIVATIONS = ("sigmoid", "swish", "tanh", "softmax")
@@ -58,40 +59,30 @@ class GatedTokens(Model):
 
         name: str = "GatedTokens"
         head: str = "Forecasting"
-        input_length: int = 96
-        output_length: int = 96
-        input_channels: int = 7
-        output_channels: int = 7
-        d_model: int = 512
+        input_length: Annotated[int, Range(low=1)] = 96
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        output_channels: Annotated[int, Range(low=1)] = 7
+        d_model: Annotated[int, Range(low=1)] = 512
         # Hidden widths and dropouts of the two gating modules (the paper's t_ff, c_ff, t_dropout, c_dropout).
-        temporal_hidden: int = 1
-        variate_hidden: int = 1
+        temporal_hidden: Annotated[int, Range(low=1)] = 1
+        variate_hidden: Annotated[int, Range(low=1)] = 1
         temporal_dropout: float = 0.0
         variate_dropout: float = 0.0
         embedding_dropout: float = 0.1
         head_dropout: float = 0.0
         # The official `usenorm`.
         use_normalization: bool = True
-        activation: Literal["sigmoid", "swish", "tanh", "softmax"] = "sigmoid"
+        activation: Annotated[
+            Literal["sigmoid", "swish", "tanh", "softmax"], OneOf(ACTIVATIONS)
+        ] = "sigmoid"
         # Unspecified by the paper (no code for this ablation): swish's beta, and whether
         # softmax normalizes over the gate's features (its last axis) or its tokens.
         swish_beta: float = 1.0
         softmax_axis: Literal["features", "tokens"] = "features"
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.output_channels,
-                    self.d_model,
-                    self.temporal_hidden,
-                    self.variate_hidden,
-                )
-                < 1
-            ):
-                raise ValueError(f"{self.name} lengths, channels and widths are >= 1")
+            check(self)
             if self.output_channels > self.input_channels:
                 raise ValueError(f"{self.name} output_channels exceeds input_channels")
             dropouts = (
@@ -102,12 +93,6 @@ class GatedTokens(Model):
             )
             if not all(0 <= rate < 1 for rate in dropouts):
                 raise ValueError(f"{self.name} dropouts lie in [0, 1)")
-            if self.activation not in ACTIVATIONS:
-                raise ValueError(
-                    f"{self.name} activation is one of {list(ACTIVATIONS)}"
-                )
-            if self.softmax_axis not in ("features", "tokens"):
-                raise ValueError(f"{self.name} softmax_axis is features or tokens")
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)

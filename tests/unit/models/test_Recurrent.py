@@ -230,9 +230,9 @@ def test_recurrent_separates_head_prefix_and_backpropagates(
 def test_recurrent_rejects_invalid_config_and_shapes(
     model_type: type[Any], _: type[nn.RNNBase]
 ) -> None:
-    with pytest.raises(ValueError, match="positive"):
+    with pytest.raises(ValueError, match="hidden must be >= 1"):
         model_type.Config(hidden=0)
-    with pytest.raises(ValueError, match="positive"):
+    with pytest.raises(ValueError, match="recurrent_layers must be >= 1"):
         model_type.Config(recurrent_layers=0)
     with pytest.raises(ValueError, match="dropout"):
         model_type.Config(dropout=1.0)

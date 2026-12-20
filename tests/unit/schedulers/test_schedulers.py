@@ -66,7 +66,7 @@ def test_one_cycle_rejects_empty_training_budget() -> None:
 
 
 def test_one_cycle_rejects_nonpositive_maximum_rate() -> None:
-    with pytest.raises(ValueError, match="maximum_rate must be positive"):
+    with pytest.raises(ValueError, match="maximum_rate must be > 0"):
         OneCycle.Config(maximum_rate=0)
 
 

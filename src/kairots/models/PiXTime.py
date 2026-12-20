@@ -39,7 +39,7 @@ Ablations (Table 5, Fig. 4):
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 import torch
 from torch import Tensor, nn
@@ -50,6 +50,7 @@ from kairots.layers.InvertedEmbedding import InvertedEmbedding
 from kairots.layers.InvertedEncoder import InvertedEncoder
 from kairots.layers.PositionalEmbedding import PositionalEmbedding
 from kairots.layers.RevIN import RevIN
+from kairots.limits import Range, check
 from kairots.models.base import (
     Dropout,
     EmbeddingDimensions,
@@ -74,19 +75,19 @@ class PiXTime(Model, Sliceable):
 
         name: str = "PiXTime"
         head: str = "Forecasting"
-        input_length: int = 96
-        output_length: int = 96
-        input_channels: int = 7
-        output_channels: int = 7
+        input_length: Annotated[int, Range(low=1)] = 96
+        output_length: Annotated[int, Range(low=1)] = 96
+        input_channels: Annotated[int, Range(low=1)] = 7
+        output_channels: Annotated[int, Range(low=1)] = 7
         # Input channel names in model order (targets first), filled from the data.
         channel_names: tuple[str, ...] = ()
-        patch_length: int = 16
-        d_model: int = 512
+        patch_length: Annotated[int, Range(low=1)] = 16
+        d_model: Annotated[int, Range(low=1)] = 512
         d_ff: int = 2048
         decoder_feedforward: int = 2048
-        encoder_layers: int = 1
-        decoder_layers: int = 1
-        attention_heads: int = 8
+        encoder_layers: Annotated[int, Range(low=1)] = 1
+        decoder_layers: Annotated[int, Range(low=1)] = 1
+        attention_heads: Annotated[int, Range(low=1)] = 8
         activation: Literal["gelu", "relu"] = "gelu"
         use_normalization: bool = True
         abstract_token: bool = True
@@ -96,21 +97,8 @@ class PiXTime(Model, Sliceable):
         table_size: int = 900
 
         def __post_init__(self) -> None:
-            if (
-                min(
-                    self.input_length,
-                    self.output_length,
-                    self.input_channels,
-                    self.output_channels,
-                    self.patch_length,
-                    self.d_model,
-                    self.encoder_layers,
-                    self.decoder_layers,
-                    self.attention_heads,
-                )
-                < 1
-                or self.output_channels > self.input_channels
-            ):
+            check(self)
+            if self.output_channels > self.input_channels:
                 raise ValueError(
                     "PiXTime dimensions must be positive, outputs <= inputs"
                 )
