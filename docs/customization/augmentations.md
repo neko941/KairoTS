@@ -5,8 +5,22 @@ Mixup, EMixup and CutMix also pair targets and weight both losses with their sam
 The worker uses the job's seeded generator, so Serial and Ray draw identical transforms.
 Augmentation is off unless `data.augmentation` is set.
 
-**Copy:** `src/kairots/augmentations/Jitter.py` The registry includes Jitter, Hflip, Vflip, Scaling, Rotation, MagnitudeWarp, and RandomPerturbations.
-It also includes TimeWarp, WindowSlice, WindowWarp, Permutation, Mixup, EMixup, and CutMix.
+**Copy:** `src/kairots/augmentations/Jitter.py`
+
+```mermaid
+flowchart LR
+    augmentations["augmentations"] --> values["Values: change the amplitude"]
+    augmentations --> time["Time axis: change the timing"]
+    augmentations --> mixing["Mixing: blend two samples and their targets"]
+    augmentations --> combined["Combined: several families at once"]
+```
+
+| Family | Augmentations |
+|---|---|
+| Values | `Jitter`, `Scaling`, `Rotation`, `Vflip`, `MagnitudeWarp`, `AmplitudeCensorSpike` |
+| Time axis | `Hflip`, `Permutation`, `TimeWarp`, `WindowSlice`, `WindowWarp` |
+| Mixing | `Mixup`, `EMixup`, `CutMix` |
+| Combined | `RandomPerturbations` |
 
 ## Contract
 
@@ -23,5 +37,3 @@ It also includes TimeWarp, WindowSlice, WindowWarp, Permutation, Mixup, EMixup, 
 ```
 
 Mixup, EMixup and CutMix support Forecasting and Classification with the Gradient learner.
-EMixup follows Nguyen et al. (2025).
-It uses the skewed Beta(40, 0.5) ratio, vertical flip, and generating noise module.

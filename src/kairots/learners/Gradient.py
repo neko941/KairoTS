@@ -15,6 +15,7 @@ from kairots.runtime.device import move_tensor
 
 @dataclass(kw_only=True)
 class Gradient:
+    GROUP = "Gradient"
     # Runs under runtime.device="multi_cuda", with a data-parallel model there.
     MULTI_CUDA = True
     PARALLEL = True

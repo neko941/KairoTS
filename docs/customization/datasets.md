@@ -1,43 +1,69 @@
 # Datasets
 
 A dataset is a **source**.
-Sources form a hierarchy by structure kind, then family, then variant; only concrete variants are selectable.
+Its structure kind decides which partitions and splits fit it.
 
 **Copy:** `src/kairots/data/sources/ETDataset.py` (variant: `ETTh1`)
 
-```text
-Source (base.py)
-  Multivariate          aligned channels on one regular time grid (series)
-      ETDataset           variants: ETTh1, ETTh2, ETTm1, ETTm2, hourly
-                           hourly combines ETTh1 + ETTh2 (one client each)
-    JenaWeather         single file: one station, 21 channels, 10-minute steps
-    BeijingAirQuality   UCI 501: 12 stations as clients, 11 hourly channels, NaN where missing
-    Weather5K           WEATHER-5K station files unzipped by hand, one client each
-    TinyWeather5K       a fixed 200 of those stations, read from the full set
-    Electricity         TSLib's ECL: 321 households as channels, hourly
-    SolarEnergy         LSTNet's Solar-Energy: 137 PV plants as channels, 10-minute
-    Hierarchical        every series of a hierarchy as channels, with its summing matrix
-      TourismLarge      555 monthly Australian tourism series, 304 at the bottom level
-  Collection            differently sized univariate series, one client each
-    M1                    Monash `.tsf`; `variant`: Yearly, Quarterly, Monthly
-    M3                    original competition `.xls`; `variant`: Yearly, Quarterly, Monthly, Other
-    M4                    official train/test folds; `variant`: Yearly, Quarterly, Monthly, Weekly, Daily, Hourly
-    NN5                   Monash `.tsf`, 111 daily cash-machine series; `variant`: Daily, DailyMissing
-    CIF2016               Monash `.tsf`, 72 monthly series; `variant`: Monthly12, Monthly6 (by horizon)
-    Wikipedia             Monash `.tsf`, 145,063 daily page-view series; `variant`: Daily
-    M5                   official grouped retail-sales folds and weights
-      M5                 30,490 product-store series, 28-day holdout via `fold`
-  Panel                 many equal-length labeled sequences (classification)
-    UEA                 variant: BasicMotions or EthanolConcentration; shared `.ts` reader
-    CHBMIT              scalp EEG seizure detection, one client per case; `per_channel` makes each channel window its own sample
-    HARTH               free-living activity, 22 subjects, back and thigh accelerometers; one client per subject
-    HAR70Plus           free-living activity of 18 adults aged 70-95; one client per subject
-    UCIHAR              30 subjects' smartphone activity, official 70/30 subject folds; one client per subject
-    Irregular           rows are a sample's own observation times, NaN where unobserved
-      PhysioNet2012     protocol: mortality or CSDI imputation
-  SpatioTemporal        sensor networks recorded over time
-    PeMS                variant: PEMS03 (358 sensors, flow), PEMS04 (307, three channels), PEMS07 (883, flow), PEMS08 (170, three channels); one network frame
+## From raw files to a batch
+
+Boxes are directories under `src/kairots/`, in the order they apply.
+
+```mermaid
+flowchart TD
+    subgraph prepare["Prepared once and cached"]
+        kinds["data/kinds: the shape of the data"] -.->|inherited by| sources
+        sources["data/sources: read the raw files"] --> combined["data/combined: rearrange or join datasets (optional)"]
+        combined --> partitions["data/partitions: which rows belong to which client"]
+        partitions --> splits["data/splits: train, validation and test windows"]
+        splits --> scalers["scalers: fit on each client's train rows"]
+        scalers --> stores["data/stores: write the client files"]
+    end
+    subgraph run["Every batch"]
+        views["data/views: gather windows into batches"] --> augmentations["augmentations: change training inputs (optional)"]
+        augmentations --> tasks["tasks: model input and target"]
+    end
+    stores --> views
 ```
+
+Changing a setting in the upper box prepares a new copy; earlier copies are kept.
+Changing the view or the augmentation reuses the prepared copy.
+
+| Setting under `data` | Directory | Options |
+|---|---|---|
+| `source` | `data/sources` | [Kinds of dataset](#kinds-of-dataset) |
+| `source.combine` | `data/combined` | [Combine datasets](#combine-datasets) |
+| `partition` | `data/partitions` | [Partitions](partitions.md) |
+| `split` | `data/splits` | [Splits](splits.md) |
+| `scaler` | `scalers` | [Scalers](scalers.md) |
+| `store` | `data/stores` | `Parquet` |
+| `view` | `data/views` | `Offline`: shuffled training batches; `Ordered`: time order, for streams; `InstanceNormalized`: normalizes each panel sample by itself |
+| `augmentation` | `augmentations` | [Augmentations](augmentations.md) |
+
+## Kinds of dataset
+
+Boxes are structure kinds; arrows are inheritance.
+
+```mermaid
+flowchart LR
+    Source --> Multivariate["Multivariate: aligned channels on one time grid"]
+    Source --> Collection["Collection: many series of different lengths"]
+    Source --> Panel["Panel: many labeled sequences"]
+    Source --> SpatioTemporal["SpatioTemporal: a sensor network over time"]
+    Multivariate --> Hierarchical["Hierarchical: series that add up along a hierarchy"]
+    Panel --> Irregular["Irregular: each sample has its own observation times"]
+```
+
+| Kind | One client is | Examples |
+|---|---|---|
+| `Multivariate` | one file: a site, station or machine | `ETDataset`, `Electricity`, `JenaWeather`, `SMD` |
+| `Hierarchical` | the whole hierarchy, one channel per series | `TourismLarge` |
+| `Collection` | one univariate series | `M1`, `M3`, `M4`, `NN5`, `Wikipedia` |
+| `Panel` | one subject or case, or a share of the samples | `UEA`, `HARTH`, `UCIHAR`, `CHBMIT` |
+| `Irregular` | one group of patients | `PhysioNet2012` |
+| `SpatioTemporal` | one sensor, or the whole network with `NodeConcat` | `PeMS` |
+
+The [component catalog](../reference/catalog.md) lists every dataset by field, and each dataset's page has its size, sampling rate, variants and options.
 
 A series source returns frames with `date` and the channels.
 A panel source returns one row per sample and step: `sample, step, fold, label` and the channels.
@@ -47,6 +73,14 @@ The HAR sources share `_har.py`: windows that cross an activity boundary are dro
 ## Combine datasets
 
 `data.source.combine` rearranges the chosen dataset or joins others to it; it is off unless set.
+
+```mermaid
+flowchart LR
+    channels["clients × channels"] -->|split channels| rows["one client per channel"]
+    channels -->|join clients| columns["one client with every channel"]
+    network["a sensor network"] -->|join nodes| nodes["one client, one channel per node"]
+    several["several datasets"] -->|join on date| joined["one client with every feature"]
+```
 
 | Name | Result |
 |---|---|
@@ -94,13 +128,3 @@ It rebuilds only when a raw file or the config changes.
 ```
 
 Run `python -m kairots prepare --config <file>` to build the store without training.
-
-M5 stores the 30,490 bottom-level product-store series as one multivariate client.
-Its generated `series_00000`-style channel names retain the original product and store identifiers.
-Those identifiers remain in the source manifest.
-`M5WRMSSE` aggregates bottom-level predictions through the official 12-level hierarchy.
-It uses the corresponding released fold weights.
-Set `fold` to `validation` or `evaluation` to select the corresponding official 28-day actuals and weight files.
-The `M5/TableB-Naive.json` config checks the final-fold data and one-step persistence baseline.
-It checks the WRMSSE metric against the paper's reported Naive result.
-The check is reproducible.

@@ -1,0 +1,87 @@
+{
+  "reproduces": {
+    "paper": "AI 2024, DOI 10.3390/ai5030071, arXiv:2407.10240v3",
+    "code": "https://github.com/muslehal/xLSTMTime/tree/db43526e006029586071fa0b8850f00b83e76622"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTh1",
+      "batch_size": 64
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 512,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        8640,
+        11520,
+        14400
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "xLSTMTime"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MAE",
+    "patience": 0,
+    "metrics": {
+      "validation": [
+        "MAE"
+      ],
+      "test": [
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2021
+  },
+  "scheduler": {
+    "name": "OneCycle",
+    "find_rate": true,
+    "warmup_fraction": 0.2
+  },
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ]
+  }
+}

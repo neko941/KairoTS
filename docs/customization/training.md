@@ -3,6 +3,19 @@
 Training schedules choose which training windows an update can use.
 They share the worker's batching, learner, optimizer and strategy-specific fitting code.
 
+```mermaid
+flowchart LR
+    training["training"] --> offline["Offline: all data from the start"]
+    training --> continual["Continual: data arrives period by period"]
+    training --> online["Online: learn during the test phase"]
+    replay["replay buffer (optional)"] -.-> continual
+    replay -.-> online
+    evaluation["evaluation: Online learning"] -.->|runs| online
+```
+
+`Offline`, `ClassIncremental` and `TimeSegments` are selected with `training.name`.
+`Online` is selected with `evaluation.regime`, because it learns while the test stream is scored.
+
 | Schedule | Training data | Persistent state |
 |---|---|---|
 | `Offline` | Full training split on every update, for any task | None |
@@ -16,6 +29,20 @@ It can also be stated explicitly:
 
 ```json
 "training": {"name": "Offline"}
+```
+
+## Continual training
+
+A continual schedule runs `periods` × `strategy.iterations` rounds.
+In each round, a client trains on the windows released for it plus an optional replay sample.
+
+```mermaid
+flowchart LR
+    period["current period"] --> release["windows released this round"]
+    release --> fit["learner fit"]
+    buffer["replay buffer"] -->|replay_size old windows| fit
+    fit --> admit["add the released windows"]
+    admit --> buffer
 ```
 
 Class-incremental training requires classification, two or more periods, and the `FedAvg` or `FLwF2` strategy.
@@ -41,6 +68,8 @@ Naive training is `replay_size: 0`.
 ```json
 "training": {"name": "TimeSegments", "periods": 12, "base_length": 8760, "task_length": 2184, "replay_size": 512}
 ```
+
+## Online training
 
 `Online` is selected by `Prequential` evaluation.
 Predictions precede updates, and targets must have arrived before training.

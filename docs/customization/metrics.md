@@ -25,27 +25,7 @@ Pooled and mean-client numbers therefore come from one pass over the data.
 
 `MASE` scores absolute error against the history's mean seasonal difference.
 
-`WRMSSE` is a family and is not selectable.
-It sums bottom-level forecasts into a hierarchy represented by a summing matrix.
-Each row has one weight, level, and RMSSE scale (`HierarchyContext`).
-The metric averages the per-level weighted RMSSE.
-A subclass supplies that context through `prepare_context`.
-`M5WRMSSE` is the WRMSSE configured for the M5 Accuracy competition.
-It compares one 28-day forecast against the official per-series RMSSE scales and weights.
-It sums the product-store forecasts to all 12 hierarchy levels.
-It computes each level's weighted score and averages the 12 scores equally.
-It requires the complete M5 bottom-level series as one client.
-Use it with `M5` and set `fold` to `validation` or `evaluation`.
-`configs/reproduce/M5/TableB-Naive.json` is the parameter-free last-value benchmark.
-Its final-fold score is 1.7520099.
-This matches the M5 paper's Appendix B Naive WRMSSE of 1.752 to the table's printed precision.
-
-`M4OWA` reports the M4 sMAPE/MASE average relative to the pinned Naive2 baseline for one frequency fold.
-It is test-only.
-The overall competition OWA combines the six fold means weighted by their series counts.
-A single-fold value is not the overall score.
-`M4OWA` checks that the configured source seasonality and horizon match the corresponding M4 reference.
-`overall_owa` combines six pairs of per-fold `pooled_smape`/`pooled_mase` values into the overall score.
+`WRMSSE` is a family and is not selectable: a subclass such as `M5WRMSSE` supplies its hierarchy through `prepare_context`.
 
 ## Contract
 

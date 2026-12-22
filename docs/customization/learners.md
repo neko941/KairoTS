@@ -5,6 +5,15 @@ Strategies call it through `Client.fit`; a strategy's extra objective (a proxima
 
 **Copy:** `src/kairots/learners/Gradient.py`
 
+```mermaid
+flowchart LR
+    learners["learners"] --> gradient["Gradient: an optimizer on a loss"]
+    learners --> reinforcement["Reinforcement: an optimizer on a reward"]
+    learners --> native["Native fit: the model's own fitting"]
+    learners --> none["No fitting: nothing to train"]
+    reinforcement -.->|acts in| environments["environments"]
+```
+
 ## Contract
 
 | Member | Purpose |
@@ -52,8 +61,6 @@ In this mode, `iterations` is the update's epochs times batches.
 
 `Denoising` uses the same optimizer contract as Gradient.
 It calls the conditional model's `training_loss` instead of sampling during training.
-CSDI and TimeGrad require this learner in fp32.
-Historical CSDI patterns are initialized from training batches before the pass.
 `MultiStep` decays the rate by `factor` at the configured fractions of the total update count.
 
 `Halving` is TSLib's `type1` rule.

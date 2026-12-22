@@ -20,6 +20,7 @@ The paper does not describe the download; it is the full-precision global model,
 Its G-STE slope (Eq. 14) is read in the code domain of the cited N2UQ, which is the identity once values are dequantized.
 `adaptive_bits: true` sets each round's bits by Eqs. 28 and 31, `ceil(log2(sqrt(f(w_0) / f(w_k)) * 2**bits))`, clamped to 1..16.
 `f(w_k)` is the selected clients' mean training loss of the previous round, sent as one uplink scalar; the bit count costs one downlink byte.
+The quantizer treats every state entry as a float, including integer buffers.
 """
 
 import math

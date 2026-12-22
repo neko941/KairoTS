@@ -30,6 +30,7 @@ from kairots.limits import Range, check
 
 @dataclass(kw_only=True)
 class ACI(_Conformal):
+    GROUP = "Prediction intervals"
     TASKS = ("Forecasting", "ProbabilisticForecasting")
 
     @dataclass(kw_only=True)

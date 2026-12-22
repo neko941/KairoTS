@@ -9,6 +9,8 @@ from kairots.augmentations._mixup import vertical_flip
 
 @dataclass(kw_only=True)
 class Vflip:
+    GROUP = "Values"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Vflip"

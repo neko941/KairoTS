@@ -1,0 +1,81 @@
+{
+  "task": {
+    "name": "ProbabilisticForecasting",
+    "num_quantiles": 9
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTh1",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 2048,
+      "output_length": 64,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        8640,
+        11520,
+        14400
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    },
+    "augmentation": {
+      "name": "AmplitudeCensorSpike"
+    }
+  },
+  "model": {
+    "name": "TiRex"
+  },
+  "learner": {
+    "name": "ContiguousPatchMasking",
+    "epochs": 1,
+    "optimizer": {
+      "name": "AdamW",
+      "weight_decay": 0.01
+    },
+    "learning_rate": 0.001
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 20
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "Pinball",
+    "patience": 0,
+    "metrics": {
+      "validation": [
+        "CRPS"
+      ],
+      "test": [
+        "CRPS"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  },
+  "scheduler": {
+    "name": "Cosine",
+    "warmup_iterations": 1,
+    "minimum_rate": 0.0001
+  }
+}

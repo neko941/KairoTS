@@ -40,6 +40,35 @@ flowchart TD
 | `Personalized` | `Traditional` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model |
 | `Proximal` | `Strategy` | local objective only: adds `mu / 2 * ||w - w_start||^2`; combine it with a family above |
 
+## Without federated averaging
+
+Some of these extend `Traditional` only to reuse its round loop.
+
+| Strategy | Inherits | What it does |
+|---|---|---|
+| `LocalOnly` | `NonFederated` | each client trains alone |
+| `Transfer` | `LocalOnly` | each client fine-tunes a pretrained model alone |
+| `Centralized` | `Traditional` | one model trains on every client's pooled data |
+| `SplitNN` | `Centralized` | parties that own different channels train the parts of one cut model |
+| `ZeroShot` | `Traditional` | a pretrained model is scored without training |
+
+## Other ways to learn
+
+Continual, online and reinforcement learning are not strategies.
+Each is its own setting, combined with a strategy, and may restrict which strategies or tasks it accepts.
+
+| Way of learning | Setting | Example config |
+|---|---|---|
+| Class-incremental | `training.name`: `ClassIncremental` | `classification/BasicMotions-ClassIncremental.json` |
+| Continual over time segments | `training.name`: `TimeSegments` | `continual/BeijingAirQuality-Replay.json` |
+| Online | `evaluation.name`: `Prequential` | `forecasting/ETDatasetHour-Prequential.json` |
+| Test-time adaptation | `evaluation.name`: `Adapted` or `TAFAS` | `classification/BasicMotions-TENT.json` |
+| Reinforcement | `task.name`: `Control` with `learner.name`: `Reinforce` | `control/ETTh1-Battery.json` |
+
+The configs are under `configs/examples/`.
+[Training schedules](training.md) explains the continual and online settings.
+[Evaluation](evaluation.md) explains the online and test-time ones.
+
 ## Combining families
 
 A method may inherit from several families when they own different hooks (`base.HOOKS`).
@@ -97,21 +126,7 @@ Traditional weighted aggregation requires positive sample counts for parameter u
 Parameter-free models with empty client states leave the empty global state unchanged.
 This holds even when their stateless learner reports zero samples.
 
-FedPAQ accepts `strategy.local_steps` for an exact number of local SGD steps per selected client.
-`strategy.participants` sets the exact number of clients sampled each round.
-Omitting these settings uses `learner.epochs`, `learner.batches_per_epoch` and `strategy.join_ratio`.
-FedPAQ requires the `Gradient` learner, SGD with zero momentum and weight decay, and a constant learning rate.
-KairoTS bills a sign bit and `ceil(log2(levels + 1))` magnitude bits per value plus a 32-bit norm.
-The paper leaves the bit layout and the handling of model buffers unspecified.
-
-QATFL trains the last `strategy.qat_epochs` epochs of each local update on fake-quantized weights with a straight-through gradient.
-Fake quantization and the upload use the same `strategy.bits` uniform quantizer over the whole parameter vector.
-KairoTS bills `d * bits + d + 32` bits per upload, the paper's Eq. 11.
-The paper does not describe the download, so QATFL downloads the full-precision model, as FedAvg does.
-`strategy.quantizer: "lloyd_max"` swaps in the paper's non-uniform k-means quantizer, billed `d * bits` plus a 32-bit codebook entry per level.
-`strategy.adaptive_bits: true` raises the bits each round as the clients' training loss falls (Eqs. 28 and 31), up to 16.
-Both are off by default.
-KairoTS treats all state entries as floats in the quantizer, including integer buffers.
+Settings and paper differences of one strategy are in its module docstring, which its component page shows.
 
 ## Billed traffic
 
@@ -141,7 +156,7 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
 | `DFedAvg`, `DFedProx` | | | full model per directed edge |
 | `LocalOnly`, `Transfer`, `Centralized`, `ZeroShot` | | | |
 
-- **What is on the wire.
+- **What is on the wire.**
   The uplink `Message` is the client's whole transmission.
   It contains the tensors from `split_state` and the scalars from `uplink_scalars(*, tensors, train_samples)`.
   A method returns whatever its paper sends beside the tensors.
@@ -150,22 +165,22 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
   `Traditional` sends `train_samples` because its average is sample-weighted.
   `SCAFFOLD`, `APFL`, `Quantized`, and `Heterogeneous` average unweighted and send none.
   A scalar the count does not give (a local step count) is added to `result.uplink.scalars` in `client_update`.
-- **The server reads only the wire.
+- **The server reads only the wire.**
   `aggregate` and `broadcast` receive the uplink `Message`s, never `Result`s.
   They cannot access `train_samples`, `metrics`, or `state`, which do not cross the network.
   `Traditional` raises `KeyError` when the count it weights by was not sent.
-- **Only billable values travel.
+- **Only billable values travel.**
   A `Message` accepts tensors and numeric scalars only.
   Each scalar uses 4 bytes, and other values raise `TypeError`.
   Send a mask as a `bool` or `uint8` tensor.
   Send a wider number as a tensor of its dtype.
-- **Rebuilt uplinks.
+- **Rebuilt uplinks.**
   A strategy that replaces the uplink in `client_update` bills only the new `Message` payload.
   Examples include `Quantized`, `PartialTraining`, and `SplitNN`.
-- **Extra server messages.
+- **Extra server messages.**
   Messages from `broadcast` bill as downlink, and messages from `exchange` bill as peer traffic.
   `exchange` is peer code: it mixes what the peers send each other and bills one message per directed edge.
-- **Per-client records.
+- **Per-client records.**
   `clients.jsonl` gives each client's `downlink_bytes`, `uplink_bytes`, and `peer_bytes`.
   Messages to or from `client:<id>` count for that client.
   Messages involving other parties count only in the round totals.

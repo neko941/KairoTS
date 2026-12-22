@@ -11,6 +11,8 @@ from kairots.augmentations._common import randn
 
 @dataclass(kw_only=True)
 class MagnitudeWarp:
+    GROUP = "Values"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "MagnitudeWarp"

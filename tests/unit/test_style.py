@@ -188,8 +188,7 @@ def test_public_text_rejects_port_citations(*, port: str) -> None:
 def test_public_text_keeps_original_partition_source_and_public_urls() -> None:
     for filename in [
         "src/kairots/data/partitions/ClassPerClient.py",
-        "docs/customization/partitions.md",
-        "docs/explanation/notes.md",
+        "docs/reference/components/data/partitions/ClassPerClient.md",
     ]:
         assert not check_style.check_public_text(path=Path(filename), text="PFLlib")
     assert not check_style.check_public_text(

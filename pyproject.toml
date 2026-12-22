@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.9.0"
-description = "A modular federated time-series learning framework"
+version = "0.10.0"
+description = "A modular framework for time-series learning: centralized, federated, continual and online"
 readme = "README.md"
 license = "MIT-0"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
 authors = [{ name = "Nguyễn Khoa" }]
-keywords = ["federated learning", "time series", "forecasting", "pytorch", "ray"]
+keywords = ["time series", "federated learning", "continual learning", "forecasting", "pytorch", "ray"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -53,6 +53,8 @@ triton = [
     "triton-windows; sys_platform == 'win32'",
 ]
 cuda = ["ninja; sys_platform != 'darwin'"]
+# Optional xLSTM fast kernels; xlstm is Apache-2.0 but pulls mlstm_kernels, so the extra carries the NXAI Community Licence.
+xlstm = ["mlstm_kernels~=2.0.6", "flashrnn~=1.0.8", "xlstm~=2.0.6"]
 
 # Development groups are not part of the published package. PyPI refuses a package
 # whose dependencies name a git URL, and requirements-check is not on PyPI.
@@ -75,6 +77,9 @@ kairots = ["kernels/**/*.cu", "kernels/**/*.cpp"]
 testpaths = ["tests"]
 pythonpath = ["tests"]
 addopts = "-p no:platformdirs -p no:cacheprovider"
+markers = [
+    "upstream: parity test against an optional upstream package, skipped when missing",
+]
 
 [tool.ruff]
 target-version = "py314"
@@ -87,9 +92,14 @@ ignore = ["ANN401", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "src/kairots/**/[A-Z]*.py" = ["N801", "N999"]
 "src/kairots/models/i*.py" = ["N801", "N999"]
+"src/kairots/models/x*.py" = ["N801", "N999"]
+"src/kairots/layers/xLSTMBlock.py" = ["N801", "N999"]
+"src/kairots/layers/xLSTMLargeBlock.py" = ["N801", "N999"]
 "src/kairots/strategies/eFD.py" = ["N801", "N999"]
 "tests/**/test_*.py" = ["N999"]
 "src/kairots/models/iReformer.py" = ["ANN", "E501", "I", "N"]
+"src/kairots/layers/mLSTM.py" = ["N801", "N999"]
+"src/kairots/layers/sLSTM.py" = ["N801", "N999"]
 "src/kairots/kernels/**/triton_kernel.py" = ["ANN", "N803"]
 
 [tool.pyright]

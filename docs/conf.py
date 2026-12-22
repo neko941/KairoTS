@@ -35,7 +35,7 @@ html_static_path = ["_static"]
 html_css_files = ["kairots.css"]
 # Description and link preview for every page (the image is the catalogue's preview).
 myst_html_meta = {
-    "description": "KairoTS: a modular framework for federated time-series learning.",
+    "description": "KairoTS: a modular framework for time-series learning: centralized, federated, continual and online.",
     "property=og:image": "https://neko941.github.io/KairoTS/catalogue/preview.png",
     "name=twitter:card": "summary_large_image",
 }

@@ -9,6 +9,8 @@ Code: none
 ID: none
 Family: Augmentation
 Tasks: Classification
+
+It uses the skewed Beta(40, 0.5) ratio, a vertical flip and the noise-generating module.
 """
 
 from dataclasses import dataclass
@@ -26,6 +28,7 @@ from kairots.augmentations._mixup import (
 
 @dataclass(kw_only=True)
 class EMixup:
+    GROUP = "Mixing"
     TASKS = ("Forecasting", "Classification")
     REQUIRES = {"learner.name": ("Gradient",)}
 

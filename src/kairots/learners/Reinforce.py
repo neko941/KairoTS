@@ -20,6 +20,8 @@ from kairots.runtime.contracts import TrainingExample
 
 
 class Reinforce(Gradient):
+    GROUP = "Reinforcement"
+
     @dataclass(kw_only=True)
     class Config(Gradient.Config):
         name: str = "Reinforce"

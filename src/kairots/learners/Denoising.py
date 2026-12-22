@@ -11,6 +11,7 @@ from kairots.runtime.contracts import TrainingExample
 
 
 class Denoising(Gradient):
+    GROUP = "Gradient"
     REQUIRES = {"model.name": ("CSDI", "TimeGrad")}
 
     @dataclass(kw_only=True)

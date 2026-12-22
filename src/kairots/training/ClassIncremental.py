@@ -9,6 +9,7 @@ from kairots.training.base import Continual
 
 
 class ClassIncremental(Continual):
+    GROUP = "Continual"
     CONTINUAL = True
     TASKS = ("Classification",)
     REQUIRES = {

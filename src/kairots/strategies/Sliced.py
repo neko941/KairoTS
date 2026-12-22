@@ -255,7 +255,7 @@ _HEAD = re.compile(r"(?:^|\.)head\.")
 
 _FEEDFORWARD = re.compile(r"(?:^|\.)feedforward\.(expand|contract)\.(weight|bias)$")
 # Head-count fields: one for every attention, or one per stack (Informer).
-_HEADS = ("attention_heads", "encoder_heads", "decoder_heads")
+_HEADS = ("attention_heads", "encoder_heads", "decoder_heads", "heads")
 
 
 def _field(*, config: Any, name: str, axis: int, size: int) -> tuple[str, int]:
@@ -268,7 +268,7 @@ def _field(*, config: Any, name: str, axis: int, size: int) -> tuple[str, int]:
     return "d_model", config.d_model
 
 
-_BLOCK = re.compile(r"(?:^|\.)(?:self_|cross_)?(?:attention|feedforward)\.")
+_BLOCK = re.compile(r"(?:^|\.)(?:self_|cross_)?(?:attention|feedforward|xlstm)\.")
 
 
 def _scoped(*, name: str, field: str) -> str:

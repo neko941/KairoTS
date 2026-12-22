@@ -11,6 +11,8 @@ from kairots.learners.base import Learner
 
 @dataclass(kw_only=True)
 class Stateless:
+    GROUP = "No fitting"
+
     @dataclass(kw_only=True)
     class Config(Learner.Config):
         name: str = "Stateless"

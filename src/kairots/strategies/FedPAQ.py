@@ -13,7 +13,10 @@ Published: https://proceedings.mlr.press/v108/reisizadeh20a.html
 
 `local_steps` sets the length of Algorithm 1's local SGD period.
 `participants` sets the count for uniform client selection.
-KairoTS defines the quantizer's wire layout.
+Without them, `learner.epochs`, `learner.batches_per_epoch` and `strategy.join_ratio` apply.
+It requires the `Gradient` learner, SGD with zero momentum and weight decay, and a constant learning rate.
+An upload bills a sign bit and `ceil(log2(levels + 1))` magnitude bits per value plus a 32-bit norm.
+The paper leaves the bit layout and the handling of model buffers unspecified.
 """
 
 import math

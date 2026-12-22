@@ -29,6 +29,8 @@ from kairots.registry import get
 
 @dataclass(kw_only=True)
 class Adapted(Frozen):
+    GROUP = "Test-time adaptation"
+
     @dataclass(kw_only=True)
     class Config(Frozen.Config, Learning.Config, UpdateBudget.Config):
         name: str = "Adapted"

@@ -11,6 +11,8 @@ from kairots.augmentations._common import randn, sample_positions
 
 @dataclass(kw_only=True)
 class TimeWarp:
+    GROUP = "Time axis"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "TimeWarp"

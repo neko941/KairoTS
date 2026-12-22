@@ -6,7 +6,11 @@ Clients: 30,490 series
 Samples: 1,941 (SoftwareX 2026)
 Download: Auto
 
-The `M5WRMSSE` metric reuses its pinned raw files and parsing."""
+The `M5WRMSSE` metric reuses its pinned raw files and parsing.
+The 30,490 product-store series are the channels of one client.
+The generated `series_00000`-style names map to product and store identifiers in the source manifest.
+`fold` ("validation" or "evaluation") selects the official 28-day actuals and weight files.
+"""
 
 import csv
 from dataclasses import dataclass

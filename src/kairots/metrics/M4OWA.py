@@ -1,4 +1,9 @@
-"""M4 Overall Weighted Average against the pinned Naive2 competition baseline."""
+"""M4 Overall Weighted Average against the pinned Naive2 competition baseline.
+
+It scores one frequency fold and is test-only.
+The source's seasonality and the horizon must match that frequency's M4 reference.
+The competition's OWA weights the six folds by their series counts; `overall_owa` computes it from per-fold sMAPE and MASE.
+"""
 
 import math
 from dataclasses import dataclass

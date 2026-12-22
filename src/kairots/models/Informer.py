@@ -41,7 +41,12 @@ Projection, initialization, normalization and calendar-vocabulary details the pa
 Sparse query sampling stays stochastic at evaluation.
 Positions restart at zero in each window, use base 10,000 and alternate sine and cosine channels, as in the cited Transformer and the author code.
 TSLib's Informer differs: another encoder/decoder depth, ProbSparse cross-attention and a continuous calendar projection.
-The source choices are in docs/explanation/notes.md (Informer source choices).
+Attention heads are concatenated at each position as in the cited Transformer, where an early author revision mixes positions.
+The distillation convolution keeps the length, as the paper's halving rule needs, where that revision's padding extends it.
+It requires `0 < label_length < input_length` and predicts every target channel jointly.
+
+`configs/examples/forecasting/ETDatasetHour-Informer.json` runs ETTh1 at 96 to 96 with the paper's network widths and eight fixed epochs.
+It is a sanity check without the paper's early stopping, not a reproduction of the paper's table.
 """
 
 from dataclasses import dataclass

@@ -11,6 +11,8 @@ from kairots.augmentations._common import resize_sequence
 
 @dataclass(kw_only=True)
 class WindowSlice:
+    GROUP = "Time axis"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "WindowSlice"

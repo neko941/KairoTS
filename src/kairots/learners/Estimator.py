@@ -15,6 +15,7 @@ from kairots.learners.base import Learner
 
 @dataclass(kw_only=True)
 class Estimator:
+    GROUP = "Native fit"
     # Runs under runtime.device="multi_cuda".
     MULTI_CUDA = True
 

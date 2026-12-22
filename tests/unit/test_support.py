@@ -1,9 +1,9 @@
-"""The support charts cover every registered component and stay valid Mermaid flowcharts."""
+"""The support charts cover every category and family and stay valid Mermaid flowcharts."""
 
 import re
 
 from kairots import _support
-from kairots._catalog import group_names
+from kairots._catalog import group_names, groups
 from kairots.registry import catalog
 
 _LINE = re.compile(r'^    ([A-Za-z0-9_]+)(\["[^"\[\]]*"\]| --> [A-Za-z0-9_]+)$')
@@ -15,15 +15,12 @@ def test_every_category_is_charted() -> None:
         assert f'["{category} ({len(components)})"]' in overview, category
 
 
-def test_every_component_or_group_is_named() -> None:
+def test_every_family_is_named_with_its_size() -> None:
     page = _support.markdown()
     for category, components in catalog().items():
-        for name, constants in components.items():
-            groups = [group for group in group_names(constants=constants) if group]
-            # A large group or flat category shows a count instead of names.
-            assert name in page or groups or len(components) > _support.LISTED, name
-            for group in groups:
-                assert f"<b>{group} (" in page, (category, group)
+        for group in groups(components=components):
+            size = sum(group in group_names(constants=c) for c in components.values())
+            assert not group or f'["{group} ({size})"]' in page, (category, group)
 
 
 def test_charts_are_plain_flowcharts() -> None:
@@ -35,13 +32,6 @@ def test_charts_are_plain_flowcharts() -> None:
         assert first == "flowchart LR"
         for line in lines:
             assert _LINE.match(line), line
-
-
-def test_continual_family_sits_under_offline() -> None:
-    chart = _support.section_chart(title="How it learns")
-    assert "training_Offline --> training_Continual" in chart
-    assert "training_Continual --> training_ClassIncremental" in chart
-    assert "learners_Gradient --> learners_Reinforce" in chart
 
 
 def test_round_chart_names_real_steps() -> None:

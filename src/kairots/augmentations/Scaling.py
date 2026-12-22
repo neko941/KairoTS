@@ -8,6 +8,8 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class Scaling:
+    GROUP = "Values"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Scaling"

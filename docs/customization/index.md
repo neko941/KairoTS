@@ -22,8 +22,30 @@ topologies
 learners
 optimizers
 training
+evaluation
 outside
 ```
+
+## How the parts fit
+
+An experiment config has one block per part.
+Arrows show what each part gives to the next.
+
+```mermaid
+flowchart TD
+    data["data: source, partition, split, scaler"] -->|clients and windows| training["training: which windows a round may use"]
+    task["task: what an example means"] -->|inputs, targets, model head| model["model"]
+    task -->|default loss and metrics| evaluation["evaluation: how the model is scored"]
+    training -->|training windows| learner["learner: local optimization"]
+    model --> learner
+    learner -->|local updates| strategy["strategy: who trains and how results combine"]
+    strategy -->|next round's model| learner
+    strategy -->|trained model| evaluation
+    data -->|validation and test windows| evaluation
+```
+
+The part names match the pages of this guide, and each page charts its options.
+Start with [Datasets](datasets.md) or [Strategies](strategies.md).
 
 ## See what you can choose
 

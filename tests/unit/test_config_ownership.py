@@ -72,9 +72,24 @@ _REVIEWED_HOMES = {
         "kairots.models.TiDE.TiDE.Config": "temporal decoder hidden width",
     },
     "factor": {
+        "kairots.schedulers.HoldCosine.HoldCosine.Config": "rate multiplier after the start phase",
         "kairots.schedulers.Exponential.Exponential.Config": "rate multiplier after every update",
         "kairots.schedulers.MultiStep.MultiStep.Config": "rate multiplier at each milestone",
         "kairots.schedulers.Plateau.Plateau.Config": "rate multiplier on a plateau",
+    },
+    "conv1d_kernel_size": {
+        "kairots.models.PsLSTM.PsLSTM.Config": "causal convolution width in the xLSTM blocks",
+        "kairots.models.xLSTM.xLSTM.Config": "causal convolution width in the xLSTM blocks",
+        "kairots.models.xLSTMMixer.xLSTMMixer.Config": "causal convolution width in the xLSTM blocks",
+        "kairots.models.xLSTMTime.xLSTMTime.Config": "causal convolution width in the xLSTM blocks",
+    },
+    "bias": {
+        "kairots.models.RWKVTS.RWKVTS.Config": "bias of the RWKV linear layers and norms",
+        "kairots.models.xLSTM.xLSTM.Config": "bias of the recurrent layers",
+    },
+    "decay_iterations": {
+        "kairots.schedulers.Cosine.Cosine.Config": "updates until the minimum rate",
+        "kairots.schedulers.HoldCosine.HoldCosine.Config": "cosine length after the held phase",
     },
     "patience": {
         "kairots.evaluation.base.Scoring.Config": "rounds without a better validation score before stopping",
@@ -236,6 +251,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "model width filled and checked from data/task",
     },
     "input_length": {
+        "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
@@ -252,6 +270,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "model history dimension derived from data/task",
     },
     "output_length": {
+        "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
@@ -272,6 +293,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "classifier size derived from source labels",
     },
     "num_quantiles": {
+        "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
+            "output axis derived from task"
+        ),
         "kairots.tasks.ProbabilisticForecasting.ProbabilisticForecasting.Config": (
             "quantile axis"
         ),
@@ -284,6 +308,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "conditioning pattern derived and checked from task",
     },
     "head": {
+        "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
+            "shared model backbone settings"
+        ),
         "kairots.layers.GatedTokens.GatedTokens.Config": "shared model backbone settings",
         "kairots.layers.LeastSquares.LeastSquares.Config": (
             "shared model backbone settings"
@@ -332,6 +359,10 @@ _REVIEWED_HOMES = {
         "kairots.models.OLSIN.OLSIN.Config": "per-window input normalization",
     },
     "patch_length": {
+        "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
+            "time-series patch length"
+        ),
+        "kairots.models.PsLSTM.PsLSTM.Config": "time-series patch length",
         "kairots.models.PiXTime.PiXTime.Config": "time-series patch length",
         "kairots.models.PatchTST.PatchTST.Config": "time-series patch length",
         "kairots.models.RWKVTS.RWKVTS.Config": "time-series patch length",
@@ -339,6 +370,7 @@ _REVIEWED_HOMES = {
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "masked patch length",
     },
     "stride": {
+        "kairots.models.PsLSTM.PsLSTM.Config": "steps between patch starts",
         "kairots.data.splits.CompleteWindowRatio.CompleteWindowRatio.Config": (
             "steps between window starts"
         ),
@@ -405,6 +437,13 @@ _REVIEWED_HOMES = {
         "kairots.models.TimesNet.TimesNet.Config": "public inception branch count",
     },
     "heads": {
+        "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
+            "sLSTM and mLSTM heads"
+        ),
+        "kairots.models.PsLSTM.PsLSTM.Config": "sLSTM heads",
+        "kairots.models.xLSTM.xLSTM.Config": "mLSTM and sLSTM heads",
+        "kairots.models.xLSTMMixer.xLSTMMixer.Config": "sLSTM or mLSTM heads",
+        "kairots.models.xLSTMTime.xLSTMTime.Config": "sLSTM or mLSTM heads",
         "kairots.models.LatentTSF.LatentTSF.Config": "latent backbone attention heads",
         "kairots.models.CSDI.CSDI.Config": "attention heads",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "attention heads",
@@ -561,6 +600,8 @@ _REVIEWED_HOMES = {
         "kairots.strategies.FLwF2.FLwF2.Config": "distillation softmax temperature",
     },
     "cell": {
+        "kairots.models.xLSTMMixer.xLSTMMixer.Config": "recurrent cell of the blocks",
+        "kairots.models.xLSTMTime.xLSTMTime.Config": "recurrent cell of the blocks",
         "kairots.models.CfC.CfC.Config": "continuous-time cell architecture",
         "kairots.models.SegRNN.SegRNN.Config": "recurrent cell type",
         "kairots.models.ESRNN.ESRNN.Config": "dilated LSTM cell type",

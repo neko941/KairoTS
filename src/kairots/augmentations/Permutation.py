@@ -8,6 +8,8 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class Permutation:
+    GROUP = "Time axis"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Permutation"

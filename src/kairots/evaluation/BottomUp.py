@@ -30,6 +30,7 @@ from kairots.evaluation.Frozen import Frozen
 
 @dataclass(kw_only=True)
 class BottomUp(Frozen):
+    GROUP = "Frozen"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

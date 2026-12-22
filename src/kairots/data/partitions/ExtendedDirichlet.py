@@ -13,9 +13,12 @@ Tasks: Classification
 Omitted coverage, balancing, rounding, and minimum-size settings follow the liyipeng00/convergence revision.
 The pinned revision is 5972d5c0692c0f8600711e37630b73ba09efe306.
 See sim/data/partition.py:ExDirPartitioner.
-The minimum class coverage uses divisor5.
 Both rejection loops retain the author's stopping rules.
 Data rows are sorted by sample and step for the store; randomness uses an isolated default_rng(seed).
+Class coverage is `max(classes_per_client * num_clients // num_classes // 5, 1)`, and each client gets at least 10 samples.
+The label assignment stays fixed while sample counts are redrawn, and both loops are unbounded.
+Invalid coverage, insufficient samples and numerically empty draws raise errors.
+Identical seeds do not reproduce the official code's global NumPy streams.
 """
 
 from dataclasses import dataclass

@@ -164,7 +164,9 @@ In prose, comments and docstrings [W1]:
 
 - Write one page per component kind under `customization/`.
   Put reference material under `reference/`.
-  Put decisions under `explanation/notes.md`, without dated headings or process chatter.
+  These pages cover what holds for every component of a kind.
+  Settings, sources and differences of one method belong in that component's module docstring.
+  State decisions in the component's module docstring, without dates or process chatter.
 - Write one sentence per line in Markdown and docstrings.
 - A module docstring starts with one summary sentence, a blank line, then its details.
 - Component sections appear in this order: What, Source, Config fields, Notes.

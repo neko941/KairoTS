@@ -21,6 +21,7 @@ from kairots.registry import get, info
 
 @dataclass(kw_only=True)
 class Generative:
+    GROUP = "Generation"
     TASKS = ("Generation",)
 
     @dataclass(kw_only=True)

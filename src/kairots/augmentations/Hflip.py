@@ -7,6 +7,8 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class Hflip:
+    GROUP = "Time axis"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Hflip"

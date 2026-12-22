@@ -485,8 +485,7 @@ def check_public_text(*, path: Path, text: str) -> list[str]:
     ports = re.compile(r"\b(?:FedProC|FL-bench|HtFLlib)\b", re.IGNORECASE)
     partition_source = filename in {
         "src/kairots/data/partitions/ClassPerClient.py",
-        "docs/customization/partitions.md",
-        "docs/explanation/notes.md",
+        "docs/reference/components/data/partitions/ClassPerClient.md",
     }
     address_lines = text.splitlines()
     if path.suffix == ".py":

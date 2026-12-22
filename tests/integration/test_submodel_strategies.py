@@ -63,13 +63,22 @@ def test_submodel_strategy_runs(case: str, workspace_tmp_path: Path) -> None:
     assert 0 < last["uplink_bytes"]
 
 
-def _lstm_run(
-    *, root: Path, strategy: dict[str, Any], epochs: int, adam: bool = False
+def _run(
+    *,
+    root: Path,
+    strategy: dict[str, Any],
+    epochs: int,
+    adam: bool = False,
+    model: dict[str, Any] | None = None,
 ) -> list[float]:
-    """Pooled test cross-entropy per round of a small LSTM on synthetic BasicMotions."""
+    """Pooled test cross-entropy per round of a small model on synthetic BasicMotions."""
     config: dict[str, Any] = _config(root=root, raw=_raw(root=root / "raw"))
     config["data"]["partition"] = {"name": "IID", "num_clients": 4, "seed": 0}
-    config["model"] = {"name": "LSTM", "head": "Classification", "hidden": 8}
+    config["model"] = model or {
+        "name": "LSTM",
+        "head": "Classification",
+        "hidden": 8,
+    }
     config["learner"] = {
         "name": "Gradient",
         "epochs": epochs,
@@ -85,7 +94,7 @@ def _lstm_run(
 
 def test_fjord_at_full_width_is_fedavg(workspace_tmp_path: Path) -> None:
     """With one width of 1.0 and no extras, FjORD's slicing and aggregation reduce to FedAvg."""
-    fjord = _lstm_run(
+    fjord = _run(
         root=workspace_tmp_path / "fjord",
         strategy={
             "name": "FjORD",
@@ -98,7 +107,7 @@ def test_fjord_at_full_width_is_fedavg(workspace_tmp_path: Path) -> None:
         },
         epochs=2,
     )
-    fedavg = _lstm_run(
+    fedavg = _run(
         root=workspace_tmp_path / "fedavg",
         strategy={"name": "FedAvg", "iterations": 2},
         epochs=2,
@@ -106,10 +115,48 @@ def test_fjord_at_full_width_is_fedavg(workspace_tmp_path: Path) -> None:
     assert fjord == pytest.approx(fedavg, rel=1e-6)
 
 
+def test_fjord_at_full_width_is_fedavg_on_xlstm(workspace_tmp_path: Path) -> None:
+    """The same reduction on xLSTM, with both an mLSTM and an sLSTM block."""
+    model = {
+        "name": "xLSTM",
+        "head": "Classification",
+        "input_length": 100,
+        "input_channels": 6,
+        "num_classes": 4,
+        "d_model": 8,
+        "d_ff": 16,
+        "heads": 2,
+        "encoder_layers": 2,
+        "slstm_at": [1],
+    }
+    strategy = {
+        "name": "FjORD",
+        "model_rates": [1.0],
+        "distill": False,
+        "mask": False,
+        "scale": False,
+        "static_norm": False,
+        "iterations": 2,
+    }
+    fjord = _run(
+        root=workspace_tmp_path / "fjord",
+        strategy=strategy,
+        epochs=2,
+        model=model,
+    )
+    fedavg = _run(
+        root=workspace_tmp_path / "fedavg",
+        strategy={"name": "FedAvg", "iterations": 2},
+        epochs=2,
+        model=model,
+    )
+    assert fjord == pytest.approx(fedavg, rel=1e-6)
+
+
 @pytest.mark.parametrize("strategy", ["FjORD", "eFD"])
 def test_ordered_dropout_lstm_learns(strategy: str, workspace_tmp_path: Path) -> None:
     """Enough local steps lower the test loss of the Ordered Dropout LSTM (FjORD, FjORD+eFD)."""
-    losses = _lstm_run(
+    losses = _run(
         root=workspace_tmp_path,
         strategy={"name": strategy, "iterations": 4}
         | ({"variant": "FjORD+eFD"} if strategy == "eFD" else {}),

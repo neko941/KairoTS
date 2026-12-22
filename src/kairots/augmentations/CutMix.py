@@ -11,6 +11,7 @@ from kairots.augmentations._mixup import paired_indices
 
 @dataclass(kw_only=True)
 class CutMix:
+    GROUP = "Mixing"
     TASKS = ("Forecasting", "Classification")
     REQUIRES = {"learner.name": ("Gradient",)}
 

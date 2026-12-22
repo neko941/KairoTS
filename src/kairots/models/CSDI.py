@@ -22,6 +22,7 @@ Paper to code:
 - `forward` runs the reverse DDPM posterior update (DDPM Eq. 11) and returns `[batch, time, feature, sample]`.
   It evaluates trajectories in chunks of at most 128 batch-sample pairs, which changes random-number order, not the reverse rule.
 
+Historical mask patterns are initialized from training batches before the first pass.
 The default `Random` initializer keeps each layer's PyTorch constructor initialization.
 For an even sample count, `MedianMAE` takes PyTorch's lower median, as the official `median` does.
 

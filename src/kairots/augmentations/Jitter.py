@@ -21,6 +21,8 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class Jitter:
+    GROUP = "Values"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Jitter"

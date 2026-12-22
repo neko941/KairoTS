@@ -76,7 +76,7 @@ def _sentences(*, line: str) -> int:
 
 def _sentence_ended(*, line: str) -> bool:
     ending = line.rstrip()
-    while ending and ending[-1] in "\"'’”)]}`":
+    while ending and ending[-1] in "\"'’”)]}`*":
         ending = ending[:-1]
     return bool(ending and ending[-1] in ".?!:")
 
@@ -144,6 +144,8 @@ def _prose_errors(*, lines: list[str], path: Path, first_line: int = 1) -> list[
             continue
         if len(_URL_IN_LINE.sub("", stripped)) > 160:
             errors.append(f"{path}:{number}: prose line exceeds 160 columns")
+        if re.sub(r"`[^`]*`", "", stripped).count("**") % 2:
+            errors.append(f"{path}:{number}: close bold text on the line that opens it")
         if _sentences(line=stripped) > 1:
             errors.append(f"{path}:{number}: split prose into one sentence per line")
         next_line = prose_lines[index + 1] if index + 1 < len(lines) else ""

@@ -5,6 +5,22 @@ It is fitted on that client's **train period only**, so validation and test neve
 
 **Copy:** `src/kairots/scalers/Standard.py`
 
+```mermaid
+flowchart LR
+    train["one client's train rows"] --> fit["fit mean and scale"]
+    fit --> transform["scale train, validation and test"]
+    transform --> model["model"]
+    model --> scaled["scores on scaled values"]
+    model -->|evaluation.inverse| raw["test scores in raw units"]
+    fit -.->|undo| raw
+```
+
+| Scaler | Each channel becomes |
+|---|---|
+| `Standard` | zero mean and unit variance over the train rows |
+| `MinMax` | the train range mapped to [0, 1] |
+| `Identity` | unchanged |
+
 ## Contract
 
 | Member | Purpose |

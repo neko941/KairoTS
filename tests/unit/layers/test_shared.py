@@ -2,6 +2,7 @@
 
 import math
 
+import pytest
 import torch
 from torch import nn
 
@@ -82,3 +83,26 @@ def test_timesnet_forecast_is_revin_normalized() -> None:
         expected = head.projection(features)[:, -4:] * stdev + means
         assert torch.equal(model(batch_x=batch_x), expected)
     assert isinstance(head.revin, RevIN)
+
+
+def test_revin_skips_missing_steps_and_bounds_the_deviation() -> None:
+    present = torch.randn(2, 12, 3) * 4 + 7
+    padded = torch.cat([torch.full((2, 5, 3), torch.nan), present], dim=1)
+    plain = RevIN(input_channels=3, epsilon=0.0)
+    skipping = RevIN(input_channels=3, skip_missing=True, minimum_deviation=1e-8)
+    normalized = skipping(features=padded, mode="norm")
+    assert normalized[:, :5].isnan().all()
+    torch.testing.assert_close(
+        normalized[:, 5:], plain(features=present, mode="norm"), atol=1e-5, rtol=1e-5
+    )
+    restored = skipping(features=normalized[:, 5:], mode="denorm")
+    torch.testing.assert_close(restored, present, atol=1e-5, rtol=1e-5)
+
+    empty = torch.full((1, 4, 3), torch.nan)
+    skipping(features=empty, mode="norm")
+    zeros = torch.zeros(1, 2, 3)
+    assert torch.equal(skipping(features=zeros, mode="denorm"), zeros)
+    constant = skipping(features=torch.full((1, 4, 3), 2.0), mode="norm")
+    assert torch.equal(constant, torch.zeros(1, 4, 3))
+    with pytest.raises(ValueError, match="skip_missing"):
+        RevIN(input_channels=3, skip_missing=True, subtract_last=True)

@@ -27,6 +27,8 @@ from kairots.registry import get
 
 @dataclass(kw_only=True)
 class Calibrated:
+    GROUP = "Anomaly thresholds"
+
     @dataclass(kw_only=True)
     class Config(Scoring.Config):
         # Phases whose scores set the threshold, per calibration.

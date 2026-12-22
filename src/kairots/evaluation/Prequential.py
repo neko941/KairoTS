@@ -27,6 +27,7 @@ from kairots.training.Online import Online
 
 @dataclass(kw_only=True)
 class Prequential(Frozen):
+    GROUP = "Online learning"
     TASKS = ("Forecasting",)
     REQUIRES = {"evaluation.regime": ("Online",)}
 

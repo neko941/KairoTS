@@ -10,6 +10,8 @@ from kairots.augmentations._common import randn
 
 @dataclass(kw_only=True)
 class Rotation:
+    GROUP = "Values"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Rotation"

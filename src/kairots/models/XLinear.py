@@ -24,7 +24,12 @@ Without it every variable is both endogenous and exogenous (the paper's multivar
 - `activation` replaces the sigmoid of both gating modules (arXiv Appendix D); Swish is `x * sigmoid(x)` and Softmax runs over the gate's own axis.
 - The defaults are those of the official `run_longExp.py`; every paper run sets its widths.
 
-The training settings and the departures from the official code are in docs/explanation/notes.md (XLinear source notes).
+These points differ from the official code:
+
+- It expects the target last; KairoTS puts the targets first and moves them last before the backbone.
+- It supports one endogenous variable with exogenous inputs; the paper's equations, and this model, allow several.
+- Its training loop runs the first epoch at 1/25 of the rate, against the paper's formula, which the configs follow.
+- Its loaders drop the last short test batch; KairoTS scores every window.
 """
 
 from dataclasses import dataclass

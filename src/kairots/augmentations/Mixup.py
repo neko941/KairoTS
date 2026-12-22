@@ -10,6 +10,7 @@ from kairots.augmentations._mixup import beta_sample, paired_indices
 
 @dataclass(kw_only=True)
 class Mixup:
+    GROUP = "Mixing"
     TASKS = ("Forecasting", "Classification")
     REQUIRES = {"learner.name": ("Gradient",)}
 

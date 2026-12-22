@@ -26,6 +26,7 @@ def test_sliceable_models() -> None:
         "LSTM",
         "PatchTST",
         "PiXTime",
+        "PsLSTM",
         "RNN",
         "TimeMixer",
         "TimesNet",
@@ -35,6 +36,8 @@ def test_sliceable_models() -> None:
         "iInformer",
         "iReformer",
         "iTransformer",
+        "xLSTM",
+        "xLSTMTime",
     ]
     for strategy in ("HeteroFL", "FederatedDropout", "FedRolex", "FjORD", "eFD"):
         assert get(category="strategies", name=strategy).MODELS == ("Sliceable",)

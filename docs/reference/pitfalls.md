@@ -13,13 +13,13 @@ The ids stay fixed; a new pitfall takes the next free id.
 
 ## KT3
 
-**When:** writing comments, docstrings, docs or design notes in KairoTS.
+**When:** writing comments, docstrings, or docs in KairoTS.
 
 **Trap:** Text that is not about the code goes stale and misleads readers.
 This includes tool tags, authorship or approval details, plan or milestone talk, and dated log headings.
 
 **Do:** Keep only what the code is and does, and how it relates to its references (papers, TSLib).
-State a known limit as a plain sentence in docs/explanation/notes.md.
+State a known limit as a plain sentence in the component's module docstring.
 
 ## KT4
 
@@ -274,7 +274,7 @@ A deviation from the port is not a deviation from the method.
 
 **Do:** Cite the paper (authors, venue, year).
 When one exists, cite the original repository as `owner/repo` at a pinned commit.
-Record a deviation against that original in docs/explanation/notes.md.
+Record a deviation against that original in the component's module docstring.
 
 ## KT28
 

@@ -19,6 +19,7 @@ from kairots.replay.base import Replay
 
 @dataclass(kw_only=True)
 class Online:
+    GROUP = "Online"
     REQUIRES = {"training.name": (None, "Offline")}
 
     @dataclass(kw_only=True)

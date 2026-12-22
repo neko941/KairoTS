@@ -17,6 +17,7 @@ from kairots.runtime.device import move_tensor, splits_batches
 
 @dataclass(kw_only=True)
 class Frozen:
+    GROUP = "Frozen"
     GROUPS = True
     # Runs under runtime.device="multi_cuda".
     MULTI_CUDA = True

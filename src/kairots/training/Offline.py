@@ -7,6 +7,8 @@ from kairots.runtime.contracts import ClientState
 
 
 class Offline:
+    GROUP = "Offline"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "Offline"

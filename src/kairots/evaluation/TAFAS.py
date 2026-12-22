@@ -47,7 +47,7 @@ The main text governs the period ceiling, the combined partial and full loss, an
 The Appendix prints floor division, skips the last prediction in its adjustment loop and places `zero_grad` after `backward`.
 The author code also applies the two losses as separate updates.
 A final shortened group is skipped if its partial targets have not arrived.
-The conflicts are in docs/explanation/notes.md (TAFAS adapts through the prequential path).
+The author code normalizes every source forecaster per window, and KairoTS runs the backbone as configured.
 """
 
 from dataclasses import dataclass
@@ -67,6 +67,7 @@ FALLBACK_PERIOD = 24
 
 @dataclass(kw_only=True)
 class TAFAS(Frozen):
+    GROUP = "Test-time adaptation"
     TASKS = ("Forecasting",)
     REQUIRES = {
         "task.name": ("Forecasting",),

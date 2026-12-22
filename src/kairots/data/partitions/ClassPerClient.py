@@ -14,7 +14,9 @@ The original pat branch is pinned at 0169ba7e412c9856a08bb3faefab1e35f538a3c1.
 See dataset/utils/dataset_utils.py:separate_data.
 It assigns classes to the first eligible clients and splits each class equally or with random sizes.
 This is distinct from McMahan's equal-shard partition.
-Original batch10/train_ratio0.75 constants define the random-size lower bound only; the split remains independent.
+The original code's batch size 10 and train ratio 0.75 define the random-size lower bound only; the split remains independent.
+Samples keep source order, and an equal split gives the remainder to the last selected client.
+Uncovered labels, empty clients and impossible random-size bounds raise errors.
 """
 
 import math

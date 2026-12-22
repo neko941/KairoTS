@@ -14,6 +14,9 @@ The learnable per-channel affine and detached scale are optional.
 TimeKAN enables both options, following its official implementation.
 Both iTransformer and TiDE omit the affine and keep gradients through the scale.
 `subtract_last` centers on the window's last step instead of its mean (PatchTST's official option).
+`skip_missing` takes the statistics over the present values and leaves NaN in place.
+The scale is `sqrt(variance + epsilon)`, as in TSLib; `minimum_deviation` replaces the epsilon with a lower bound on the deviation.
+The official implementation learns an affine transform per series and replaces a zero scale with one.
 """
 
 from typing import Literal
@@ -31,12 +34,18 @@ class RevIN(nn.Module):
         affine: bool = False,
         detach_scale: bool = False,
         subtract_last: bool = False,
+        skip_missing: bool = False,
+        minimum_deviation: float | None = None,
     ) -> None:
         super().__init__()
+        if skip_missing and subtract_last:
+            raise ValueError("RevIN skip_missing cannot center on the last step")
         self.input_channels = input_channels
         self.epsilon = epsilon
         self.detach_scale = detach_scale
         self.subtract_last = subtract_last
+        self.skip_missing = skip_missing
+        self.minimum_deviation = minimum_deviation
         self.weight: nn.Parameter | None = None
         self.bias: nn.Parameter | None = None
         if affine:
@@ -55,11 +64,19 @@ class RevIN(nn.Module):
         if mode == "norm":
             if features.shape[-1] != self.input_channels:
                 raise ValueError("RevIN feature count does not match its configuration")
-            mean = features.mean(dim=1, keepdim=True).detach()
-            stdev = torch.sqrt(
-                (features - mean).var(dim=1, keepdim=True, unbiased=False)
-                + self.epsilon
-            )
+            if self.skip_missing:
+                # A series without any value gets mean 0 and deviation 1.
+                mean = features.nanmean(dim=1, keepdim=True).nan_to_num(nan=0.0)
+                mean = mean.detach()
+                variance = (features - mean).square().nanmean(dim=1, keepdim=True)
+                variance = variance.nan_to_num(nan=1.0)
+            else:
+                mean = features.mean(dim=1, keepdim=True).detach()
+                variance = (features - mean).var(dim=1, keepdim=True, unbiased=False)
+            if self.minimum_deviation is None:
+                stdev = torch.sqrt(variance + self.epsilon)
+            else:
+                stdev = variance.sqrt().clamp_min(self.minimum_deviation)
             self.mean = features[:, -1:].detach() if self.subtract_last else mean
             centered = features - self.mean
             self.stdev = stdev.detach() if self.detach_scale else stdev

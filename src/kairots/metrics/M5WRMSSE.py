@@ -9,7 +9,10 @@ Error source: https://arxiv.org/abs/2203.10716 Eqs. 49-50
 This is `WRMSSE` configured for M5.
 The 30,490 product-store series are summed into the 42,840 official rows.
 It uses the supplied validation/evaluation weights.
-Each row's RMSSE scale comes from training differences after its first positive sale (the M5 `Estimate WRMSSE.R`)."""
+Each row's RMSSE scale comes from training differences after its first positive sale (the M5 `Estimate WRMSSE.R`).
+It needs the complete `M5` source as one client, with `fold` set to `validation` or `evaluation`.
+`configs/reproduce/M5/TableB-Naive.json` scores 1.7520099 on the final fold, where the M5 paper's Appendix B reports 1.752.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path

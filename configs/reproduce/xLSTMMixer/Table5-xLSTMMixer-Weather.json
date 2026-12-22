@@ -1,0 +1,147 @@
+{
+  "reproduces": {
+    "paper": "NeurIPS 2025, arXiv:2410.16928v4",
+    "code": "https://github.com/mauricekraus/xlstm-mixer/tree/730b0531aa9456e498765028f3c22ca3677de42e"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "JenaWeather",
+      "batch_size": 64,
+      "repeated_dates": "keep"
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 512,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        36887,
+        42157,
+        52696
+      ],
+      "continuity": "rows"
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "xLSTMMixer",
+    "revin_affine": false,
+    "encoder_layers": 1,
+    "heads": 8,
+    "conv1d_kernel_size": 0
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.001,
+    "max_gradient_norm": 1.0,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 40
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MAE",
+    "patience": 0,
+    "selection_metric": "MSE",
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2021
+  },
+  "scheduler": {
+    "name": "HoldCosine",
+    "start_iterations": 5,
+    "hold_iterations": 2,
+    "decay_iterations": 15,
+    "factor": 0.98
+  },
+  "sweep": [
+    {
+      "runtime.seed": [
+        2021,
+        2022,
+        2023
+      ]
+    },
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ],
+      "data.split.input_length": [
+        768,
+        512,
+        512,
+        768
+      ],
+      "data.source.batch_size": [
+        64,
+        128,
+        128,
+        32
+      ],
+      "learner.learning_rate": [
+        0.001,
+        0.1,
+        0.001,
+        0.001
+      ],
+      "model.d_model": [
+        256,
+        256,
+        256,
+        128
+      ],
+      "model.d_ff": [
+        384,
+        384,
+        384,
+        192
+      ],
+      "model.initial_tokens": [
+        2,
+        3,
+        1,
+        2
+      ],
+      "model.dropout": [
+        0.25,
+        0.1,
+        0.1,
+        0.25
+      ]
+    }
+  ]
+}

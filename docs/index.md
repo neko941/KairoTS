@@ -1,6 +1,6 @@
 # KairoTS
 
-A modular federated time-series learning framework.
+A modular framework for time-series learning: centralized, federated, continual and online.
 
 Start with [Getting started](getting-started.md).
 Each category below lists its components by group and links to one page per component.
@@ -43,5 +43,4 @@ reference/api
 :maxdepth: 1
 
 explanation/architecture
-explanation/notes
 ```

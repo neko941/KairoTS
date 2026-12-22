@@ -62,6 +62,7 @@ AUTHOR_GAMMA_GRID = (
 
 @dataclass(kw_only=True)
 class AgACI(_Conformal):
+    GROUP = "Prediction intervals"
     TASKS = ("Forecasting", "ProbabilisticForecasting")
 
     @dataclass(kw_only=True)

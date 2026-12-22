@@ -16,6 +16,7 @@ from kairots.training.base import Continual
 
 
 class TimeSegments(Continual):
+    GROUP = "Continual"
     CONTINUAL = True
     # Reports the task-wise error matrix P with AF, AP and AvgPerf.
     ERROR_MATRIX = True

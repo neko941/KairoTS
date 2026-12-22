@@ -28,7 +28,7 @@ Paper to code:
 
 The classification head serves the EMixup paper's three-model comparison.
 The paper's optional variate subsampling during training belongs to the training loop, not this model.
-The discrepancies with the official code are in docs/explanation/notes.md (iTransformer source notes).
+The official code adds a final encoder LayerNorm that the paper does not have, and this model omits it.
 """
 
 from dataclasses import dataclass

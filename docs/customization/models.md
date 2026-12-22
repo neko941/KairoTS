@@ -41,18 +41,6 @@ The `head.` prefix lets strategies select the head or the body by parameter name
 `FedBABU` shares the body and keeps each client's head.
 A head reads the main `Config`; it has no `Config` of its own.
 
-`Informer` builds encoder values/marks and decoder values/marks from the packed forecasting input.
-Set `task.calendar` to `MonthOfYear`, `DayOfMonth`, `DayOfWeek`, and `HourOfDay`, in that order.
-Minute data can append `MinuteOfHour`.
-Its `label_length` selects the decoder's observed history.
-Future values become zero placeholders; future calendar marks are retained.
-The model predicts every requested target channel jointly and requires `0 < label_length < input_length`.
-
-`configs/examples/forecasting/ETDatasetHour-Informer.json` runs the ETTh1 member alone.
-It uses a 96-to-96 setting, the paper's network widths, and eight fixed training epochs.
-Its 60/20/20 chronological split and validation selection are a native sanity protocol, without paper early stopping.
-It is not a reproduction of the paper's table or an interchangeable TSLib baseline.
-
 ## Shared blocks
 
 A model imports nothing from another model's file (checked as M1).
@@ -66,10 +54,6 @@ Until a second model needs it, a block stays in its own model's file.
 `layers/TemporalLinear.py` serves `Linear` and `NLinear`.
 
 `layers/RevIN.py` serves `TiDE`, `TimeKAN`, `PatchTST`, `SegRNN`, `RWKVTS`, and the inverted-attention backbone.
-TiDE uses the TSLib variant with an epsilon-stabilized scale.
-Gradients flow through the scale, and it has no learned affine parameters.
-The shared layer saves the history statistics during normalization and uses them to restore the forecast scale.
-The official implementation learns an affine transform per series and replaces zero scale with one.
 [Official implementation](https://github.com/google-research/google-research/blob/3ef52111c1fabc301880818f5a547570e926a76b/tide/models.py)
 
 ## Contract

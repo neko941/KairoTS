@@ -1,0 +1,117 @@
+{
+  "reproduces": {
+    "paper": "AAAI 2025, DOI 10.1609/aaai.v39i11.33303",
+    "code": "https://github.com/Eleanorkong/P-sLSTM/tree/c22933c3c6e3d810b38ca0fe558a6c3b76b7d348"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "JenaWeather",
+      "batch_size": 16,
+      "repeated_dates": "keep"
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 336,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        36887,
+        42157,
+        52696
+      ],
+      "continuity": "rows"
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "PsLSTM",
+    "patch_length": 56,
+    "stride": 56,
+    "d_model": 100,
+    "d_ff": 192,
+    "conv1d_kernel_size": 8
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0001,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 10
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "patience": 5,
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2021
+  },
+  "scheduler": {
+    "name": "Halving",
+    "interval": 1
+  },
+  "sweep": {
+    "data.split.output_length": [
+      96,
+      192,
+      336,
+      720
+    ],
+    "learner.learning_rate": [
+      0.0001,
+      0.0001,
+      6e-05,
+      0.0001
+    ],
+    "evaluation.patience": [
+      5,
+      5,
+      3,
+      3
+    ],
+    "model.encoder_layers": [
+      2,
+      2,
+      1,
+      2
+    ],
+    "model.heads": [
+      2,
+      4,
+      2,
+      2
+    ]
+  }
+}

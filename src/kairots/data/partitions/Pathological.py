@@ -10,10 +10,11 @@ ID: 7846
 Family: Data > Partition
 Tasks: Classification, Language modeling
 
-Section3 divides sorted MNIST labels into200 equal shards and randomly gives two to each of100 clients.
+Section 3 divides sorted MNIST labels into 200 equal shards and randomly gives two to each of 100 clients.
 Shard counts generalize through num_clients and shards_per_client.
 Within-label ties preserve source order; randomness uses an isolated default_rng(seed).
 Indivisible sample counts fail rather than lose rows.
+`ClassPerClient` is the fixed-label-count alternative.
 """
 
 from dataclasses import dataclass

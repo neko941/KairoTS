@@ -79,6 +79,7 @@ def test_category_import_returns_class() -> None:
         "PatchTST",
         "PiXTime",
         "Policy",
+        "PsLSTM",
         "RNN",
         "RWKVTS",
         "STASNN",
@@ -86,6 +87,8 @@ def test_category_import_returns_class() -> None:
         "SegRNN",
         "SplitNN",
         "TiDE",
+        "TiRex",
+        "TiRex2",
         "TimeFFM",
         "TimeGrad",
         "TimeKAN",
@@ -101,6 +104,9 @@ def test_category_import_returns_class() -> None:
         "iInformer",
         "iReformer",
         "iTransformer",
+        "xLSTM",
+        "xLSTMMixer",
+        "xLSTMTime",
     )
     linear = kairots.registry.get(category="models", name="Linear")
     from kairots.models import Linear as LinearAgain

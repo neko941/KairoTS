@@ -8,6 +8,7 @@ from torch import nn
 
 from kairots.schedulers.Constant import Constant
 from kairots.schedulers.Cosine import Cosine
+from kairots.schedulers.HoldCosine import HoldCosine
 from kairots.schedulers.OneCycle import OneCycle
 
 
@@ -161,3 +162,19 @@ def test_exponential_first_factor_matches_an_unstepped_one_cycle_then_type3() ->
         rates.append(ours.param_groups[0]["lr"])
         scheduler.step()
     assert rates == pytest.approx(expected, rel=1e-12)
+
+
+def test_hold_cosine_follows_the_official_xlstm_mixer_epochs() -> None:
+    optimizer = _optimizer()
+    scheduler = HoldCosine(config=HoldCosine.Config()).build(
+        optimizer=optimizer, iterations=40
+    )
+    rates = []
+    for _ in range(40):
+        rates.append(optimizer.param_groups[0]["lr"])
+        optimizer.step()
+        scheduler.step()
+    cosine = [0.49 * (1 + math.cos(math.pi * k / 15)) for k in range(15)]
+    # Official epochs count from 1: 4 at the full rate, 2 held, then the cosine's 15.
+    expected = [1.0] * 4 + [0.98] * 2 + cosine + [cosine[-1]] * 19
+    assert rates == pytest.approx(expected)

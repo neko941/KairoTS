@@ -20,6 +20,8 @@ from kairots.evaluation.Calibrated import Calibrated
 
 @dataclass(kw_only=True)
 class WindowCalibrated(Calibrated):
+    GROUP = "Anomaly thresholds"
+
     @dataclass(kw_only=True)
     class Config(Calibrated.Config):
         name: str = "WindowCalibrated"

@@ -3,12 +3,85 @@
 [![Latest tag](https://img.shields.io/github/v/tag/neko941/KairoTS?sort=semver&label=version&color=blue)](https://github.com/neko941/KairoTS/tags) [![Tests](https://img.shields.io/github/actions/workflow/status/neko941/KairoTS/tests.yml?branch=main&label=tests)](https://github.com/neko941/KairoTS/actions/workflows/tests.yml) [![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml) [![License: MIT-0](https://img.shields.io/badge/license-MIT--0-green)](LICENSE) [![Stars](https://img.shields.io/github/stars/neko941/KairoTS?style=flat)](https://github.com/neko941/KairoTS/stargazers)
 [![NVIDIA CUDA](https://img.shields.io/badge/NVIDIA-CUDA-76B900?logo=nvidia&logoColor=white)](#platform-support) [![Apple Silicon MPS](https://img.shields.io/badge/Apple%20Silicon-MPS-000000?logo=apple&logoColor=white)](#platform-support) [![Linux | Windows | macOS](https://img.shields.io/badge/OS-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)](#platform-support) [![Conda](https://img.shields.io/badge/conda-supported-44A833?logo=conda-forge&logoColor=white)](#install)
 
-KairoTS (pronounced /ˈkaɪrɒs/ or /ˈkaɪrəs/) is a modular framework for federated time-series learning.
-Pick a task, dataset, partition, split, model and strategy by name, and run it on one process or across Ray workers.
-Every method follows its paper exactly; where the paper is silent, the official code decides.
+**One framework for time-series learning: centralized, federated, continual, online or at test time.**
+Pick a dataset, a task, a model and a way of learning by name, then run it on your laptop or across Ray workers.
 
-**Status:** early development.
-The APIs change without notice.
+```bash
+git clone https://github.com/neko941/KairoTS && cd KairoTS
+pip install -e .
+python -m kairots --config configs/examples/forecasting/ETDatasetHour.json --strategy.name Centralized
+```
+
+That trains one model on all the data.
+Change `Centralized` to `LocalOnly` for one model per client, or to `FedAvg` for federated learning: nothing else changes.
+
+## Why KairoTS
+
+- **More than forecasting.** Imputation, classification, anomaly detection, generation and control use the same config and runner.
+- **Centralized or federated, same code.** Train on pooled data, per client, or federated: averaged, personalized, decentralized, split or compressed.
+- **Models that keep learning.** Continual training, online updates and test-time adaptation are settings, not separate projects.
+- **Faithful to the papers.** Methods follow the paper, then the official code where the paper is silent; each docstring records known differences.
+- **Published tables, ready to run.** Reproduction configs name the paper, the table and the code commit they follow.
+- **Tested for leakage.** A check poisons the test set and requires training to stay bitwise identical.
+- **Communication is counted.** Every run reports the bytes clients send and receive, including compressed updates.
+- **Easy to extend.** One class in your own file becomes selectable by name, with no fork.
+
+## What you can combine
+
+Pick one from each row, by name.
+A combination that cannot work is rejected before any data is prepared.
+
+| Choose | From these families |
+|---|---|
+| **Data** | Weather and air, Energy, Traffic, Health, Finance, Competitions, Anomaly benchmarks, Classification archives |
+| **Task** | Forecasting, Imputation, Classification, Detection, Generation, Control |
+| **Model** | Linear, MLP, KAN, Tree, Statistical, Recurrent, Convolutional, Graph, Transformer, StateSpace, Spiking, Generative, Latent, Split, Control |
+| **Training** | Offline, Continual, Online |
+| **Strategy** | Centralized, Federated, Personalized, Decentralized, Split, Transfer |
+| **Evaluation** | Frozen, Generation, Online learning, Test-time adaptation, Prediction intervals, Anomaly thresholds |
+
+The [catalogue](https://neko941.github.io/KairoTS/catalogue/) lists the methods in each family, with charts, filters and paper links.
+`python -m kairots list models` prints one category in the terminal, and [your own](#your-own-models-and-strategies) join by the same name lookup.
+
+## More to run
+
+```bash
+# Reproduce one published table cell: DLinear, ETTh1, horizon 96
+python -m kairots --config configs/reproduce/DLinear/Table2-ETTh1.json --run DLinear-96
+
+# Federated demos
+python -m kairots --config configs/examples/forecasting/ETDatasetHour.json
+python -m kairots --config configs/examples/classification/BasicMotions.json --strategy.iterations 5
+
+python -m kairots list                            # every selectable component
+python -m kairots list models --task Forecasting  # one category, for one task
+python -m kairots report runs    # summary table of completed runs
+```
+
+Any config field can be overridden as `--namespace.field value`.
+Each run writes a self-contained directory under `runs/`.
+An interrupted run continues with the same config plus `--runtime.resume <run directory>`.
+`python -m kairots landscape RUN_DIR --dimensions 2` plots a saved run's loss surface (needs the `analysis` extra).
+
+## Your own models and strategies
+
+Write a component in your own file, register it, and select it by name like a built-in one.
+
+```python
+import kairots
+from kairots.strategies.FedAvg import FedAvg
+
+
+@kairots.register(category="strategies")
+class FedMedian(FedAvg):
+    ...  # aggregate with a median instead of a mean
+
+
+if __name__ == "__main__":
+    kairots.main()  # python my_method.py --config my_config.json --strategy.name FedMedian
+```
+
+[Outside KairoTS](docs/customization/outside.md) covers one file, two files and a package of your own, and `examples/` has runnable versions.
 
 ## Install
 
@@ -43,65 +116,10 @@ Dependencies come from `pyproject.toml` via pip.
 macOS gets the Apple Silicon (MPS) PyTorch wheel.
 Linux and Windows get the CUDA wheel where available.
 
-## Platform support
+KairoTS is pronounced /ˈkaɪrɒs/ or /ˈkaɪrəs/.
 
-| Backend | Hardware | Operating systems |
-|---|---|---|
-| CUDA | NVIDIA GPUs | Linux, Windows |
-| MPS (Metal) | Apple Silicon Macs (M-series) | macOS |
-| CPU | any 64-bit x86 or ARM processor | Linux, Windows, macOS |
-
-`runtime.device` defaults to `auto`.
-Auto resolves **CUDA > MPS > CPU** in one place.
-Force it per run with `--runtime.device cpu|cuda|mps`.
-Ray workers select MPS in-process.
-`runtime.num_gpus` stays `0` on macOS because Ray has no MPS resource.
-
-MPS has no float64.
-Modules and batches moved to MPS are cast to float32.
-Float64 metrics are scored on CPU.
-Use `cpu` for exact float64 analytic strategies.
-Deterministic algorithms are warn-only on MPS.
-The `vllm` extra is Linux-only.
-The `triton` and `cuda` extras do not install on macOS.
-
-## Your own models and strategies
-
-Write a component in your own file, register it, and select it by name like a built-in one.
-
-```python
-import kairots
-from kairots.strategies.FedAvg import FedAvg
-
-
-@kairots.register(category="strategies")
-class FedMedian(FedAvg):
-    ...  # aggregate with a median instead of a mean
-
-
-if __name__ == "__main__":
-    kairots.main()  # python my_method.py --config my_config.json --strategy.name FedMedian
-```
-
-[Outside KairoTS](docs/customization/outside.md) covers one file, two files and a package of your own, and `examples/` has runnable versions.
-
-## Quickstart
-
-```bash
-# Reproduce one published table cell: DLinear, ETTh1, horizon 96
-python -m kairots --config configs/reproduce/DLinear/Table2-ETTh1.json --run DLinear-96
-
-# Federated demos
-python -m kairots --config configs/examples/forecasting/ETDatasetHour.json
-python -m kairots --config configs/examples/classification/BasicMotions.json --strategy.iterations 5
-
-python -m kairots list           # every selectable component
-python -m kairots report runs    # summary table of completed runs
-```
-
-Any config field can be overridden as `--namespace.field value`.
-Each run writes a self-contained directory under `runs/`.
-An interrupted run continues with the same config plus `--runtime.resume <run directory>`.
+**Status:** early development.
+The APIs change without notice.
 
 ## Configs
 
@@ -110,8 +128,8 @@ A file holds the shared settings once and sweeps only what changes (horizon, fol
 
 ```text
 configs/
-  <author><year>-<method>/Table<N>[-<Model>][-<Dataset>].json   one table on one dataset
-  examples/<task>/<name>.json                     feature demos and settings no paper reports
+  reproduce/<paper>/Table<N>[-<Model>][-<Dataset>].json   one table on one dataset
+  examples/<task>/<name>.json                            feature demos and settings no paper reports
 ```
 
 ```json
@@ -135,15 +153,29 @@ For example, `"sweep": [{"model.name": ["Linear", "DLinear"]}, {...}]` gives `DL
 `--config FILE` runs every sweep entry and seed; `--run 96` and `--seed 941` select one of each.
 
 The documentation's "Paper settings covered" page is generated from the config metadata.
-Known differences from each paper are recorded in the [design notes](docs/explanation/notes.md).
+Known differences from each paper are in the docstring of the component.
 
-## Catalogue
+## Platform support
 
-The [catalogue](https://neko941.github.io/KairoTS/catalogue/) lists every model, federated strategy, dataset and metric, with charts, filters and paper links.
-It is built from the code on each push to main.
-The [documentation](https://neko941.github.io/KairoTS/) has a page for every component, and `python -m kairots list` prints them in the terminal.
+| Backend | Hardware | Operating systems |
+|---|---|---|
+| CUDA | NVIDIA GPUs | Linux, Windows |
+| MPS (Metal) | Apple Silicon Macs (M-series) | macOS |
+| CPU | any 64-bit x86 or ARM processor | Linux, Windows, macOS |
 
-`python -m kairots landscape RUN_DIR --dimensions 2` plots a saved run's loss surface (needs the `analysis` extra).
+`runtime.device` defaults to `auto`.
+Auto resolves **CUDA > MPS > CPU** in one place.
+Force it per run with `--runtime.device cpu|cuda|mps`.
+Ray workers select MPS in-process.
+`runtime.num_gpus` stays `0` on macOS because Ray has no MPS resource.
+
+MPS has no float64.
+Modules and batches moved to MPS are cast to float32.
+Float64 metrics are scored on CPU.
+Use `cpu` for exact float64 analytic strategies.
+Deterministic algorithms are warn-only on MPS.
+The `vllm` extra is Linux-only.
+The `triton` and `cuda` extras do not install on macOS.
 
 ## Checks
 
@@ -156,13 +188,22 @@ python -m pytest
 
 ## Documentation
 
-The documentation is hosted at <https://neko941.github.io/KairoTS/>.
-Build it locally with `python scripts/docs.py` and open `docs/_build/html/index.html`.
+Read it at <https://neko941.github.io/KairoTS/>.
 
-- [Getting started](docs/getting-started.md)
-- [Customization](docs/customization/index.md): add a model, metric, dataset, ...
-- [Architecture](docs/explanation/architecture.md) and [design notes](docs/explanation/notes.md)
-- [Contributing](docs/contributing.md)
+| I want to | Read |
+|---|---|
+| run my first experiment | [Getting started](docs/getting-started.md) |
+| see everything KairoTS supports, in charts | [What KairoTS supports](https://neko941.github.io/KairoTS/reference/support.html) |
+| find a method, dataset or metric by name | [Component catalog](https://neko941.github.io/KairoTS/reference/catalog.html) |
+| reproduce a paper's table | [Paper settings covered](https://neko941.github.io/KairoTS/reference/reproductions.html) |
+| choose or prepare data | [Datasets](docs/customization/datasets.md), [partitions](docs/customization/partitions.md), [splits](docs/customization/splits.md) |
+| choose how clients learn together | [Strategies](docs/customization/strategies.md) |
+| train continually, online or at test time | [Training](docs/customization/training.md), [evaluation](docs/customization/evaluation.md) |
+| add my own component | [Customization](docs/customization/index.md) |
+| understand the code | [Architecture](docs/explanation/architecture.md) |
+| contribute | [Contributing](docs/contributing.md) |
+
+To build it locally, run `python scripts/docs.py` and open `docs/_build/html/index.html`.
 
 ## Star history
 

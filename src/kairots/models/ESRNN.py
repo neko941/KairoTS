@@ -42,8 +42,9 @@ The configs `configs/reproduce/M4/Table4-ESRNN-*` hold the final run's settings 
 The method is transductive: training fits every series once, from the single train window that ends at the train cut (`TestFold.last_train_window`).
 Inputs are padded on the left (`TestFold.pad_input`) to `max_length`, so the test window's input is the train series, which is how a forecast finds its series.
 It runs under `Centralized` with the `Estimator` learner; one `fit_batches` call trains all runs, and the forecasts are kept in buffers.
-Where the code and the paper differ, the code holds; docs/explanation/notes.md lists the differences.
-Among them: Weekly is non-seasonal, Hourly adds a cell-state penalty, and the specialists change the per-series rate of the first net only.
+Where the code and the paper differ, the code holds.
+Weekly is non-seasonal, Hourly adds a cell-state penalty, and the specialists change the per-series rate of the first net only.
+Daily and Weekly keep 114 and 337 input steps, where the paper says 112 and 335, and the loss skips the first window of each series.
 The simple ensemble forecasts from the training pass, before each update and without noise.
 The specialists forecast from a later pass with noise, as the two programs do.
 Random draws use NumPy and PyTorch generators seeded from `seed`, so runs repeat; the C++ seeded its specialists from the clock.

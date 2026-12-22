@@ -21,7 +21,7 @@ Paper to code:
 
 - `_TimesBlock` picks the top `k` non-DC Fourier frequencies; amplitudes average over batch and hidden channels.
 - The period is `p = ceil(T / f)` (Eq. 1), and the series is padded to a multiple of `p` before the 2D reshape.
-  TSLib floors `T / f` and keeps the DC bin; KairoTS follows the paper (docs/explanation/notes.md).
+  TSLib floors `T / f` and keeps the DC bin; KairoTS follows the paper.
 - Shared multi-scale Inception convolutions (`_InceptionBlock`) process each view.
   Views are weighted by their normalized amplitudes and added to the residual (Eq. 2).
 - `_DataEmbedding` embeds values and positions; optional `calendar_channels` embed the history marks (TSLib `x_mark_enc`, `timeF`).

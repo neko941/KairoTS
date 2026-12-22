@@ -24,7 +24,7 @@ When neither the paper nor the official code handles a case, raise a clear error
 Leave new fallback behavior to the method's authors.
 A method runs only where its paper's mechanisms apply unchanged.
 A mechanism defined for classes (a pseudo label, a class mask) is not reinterpreted for forecasting; the method refuses that task instead.
-Unavoidable deviations are listed in [design notes](explanation/notes.md).
+Unavoidable deviations are listed in the component's module docstring.
 A new idea is its own component and never changes a reproduced method.
 
 A config that reproduces a published setting declares it.
@@ -133,7 +133,7 @@ A paper evaluated on images or text has no numbers to compare against, so check 
      For example, which sub-model labels FedGSE's similar data before a client has trained once (FedGSE has no public code).
 
    Read the whole paper, experiments included, before deciding it lacks a mechanism.
-   Note which of the first two cases each mechanism comes from, in the class docstring and in [design notes](explanation/notes.md).
+   Note which of the first two cases each mechanism comes from, in the module docstring.
 2. Reduce the method to its baseline: a run where it must equal the baseline, such as every model rate at 1 against FedAvg.
    The curves must match, or the gap must come from a difference you can name.
    For example, FedAvg keeps each client's optimizer state, while sub-model methods start a fresh optimizer every round.
@@ -143,7 +143,7 @@ A paper evaluated on images or text has no numbers to compare against, so check 
 4. If the ranking differs from the paper's, switch off one mechanism that depends on the domain at a time on one small dataset.
    Examples are a Scaler or the normalization layer.
    Compare the runs at equal rounds, not only the final one.
-5. Record what the ablation shows in [design notes](explanation/notes.md).
+5. Report what the ablation shows in the pull request.
    The method keeps the paper's defaults.
    A change that only helps on time series becomes its own component, never a change to the method.
 
@@ -156,9 +156,7 @@ A paper evaluated on images or text has no numbers to compare against, so check 
   Structural source kinds belong in `data/kinds/`; `data/sources/` contains datasets and their selectable combinators.
 - Raw data under `datasets/<Family>/raw/` is read-only.
   Run outputs go to `runs/`; neither is tracked.
-- Record each design decision in [design notes](explanation/notes.md) when you make it.
-  Put the newest decision first.
-  Omit dated headings and process chatter.
+- State each design decision that affects results in the component's module docstring, without dates or process chatter.
 - Update the docs page of a component kind when its contract changes.
 - Read [pitfalls](reference/pitfalls.md) before adding a component; add one when a trap is found.
 

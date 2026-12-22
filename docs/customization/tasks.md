@@ -8,6 +8,48 @@ Tasks are selected with the top-level `task.name` field.
 **Copy:** `src/kairots/tasks/Forecasting.py` for a task with covariates.
 Use `src/kairots/tasks/Classification.py` for a simple task.
 
+## Families
+
+```mermaid
+flowchart LR
+    tasks["tasks"] --> forecasting["Forecasting: what comes next"]
+    tasks --> imputation["Imputation: fill hidden values"]
+    tasks --> classification["Classification: one label per window"]
+    tasks --> detection["Detection: find anomalous steps"]
+    tasks --> generation["Generation: create new windows"]
+    tasks --> control["Control: choose one action per step"]
+```
+
+| Family | Task | What the model returns |
+|---|---|---|
+| Forecasting | `Forecasting` | one value per step |
+| Forecasting | `ProbabilisticForecasting` | quantiles |
+| Forecasting | `LikelihoodForecasting` | a Gaussian density |
+| Forecasting | `SampleForecasting` | sampled trajectories |
+| Imputation | `Imputation` | the hidden values |
+| Imputation | `MaskedImputation` | the hidden values, from a model that also sees the mask |
+| Imputation | `ProbabilisticImputation` | sampled hidden values |
+| Imputation | `MaskedPatches` | hidden patches, for pre-training |
+| Classification | `Classification` | one label per window |
+| Detection | `AnomalyDetection` | a reconstruction, whose error is thresholded |
+| Generation | `Generation` | new windows |
+| Control | `Control` | one action per step |
+
+## What a task decides
+
+A task fixes the model head and the defaults of the other blocks.
+
+```mermaid
+flowchart LR
+    task["task"] -->|HEAD| model["model: which head is built"]
+    task -->|LOSS| loss["evaluation.loss: what training minimizes"]
+    task -->|METRICS| metrics["evaluation.metrics: what is reported"]
+    task -->|PROTOCOL| protocol["evaluation.name: how it is scored"]
+```
+
+`AnomalyDetection` defaults to the `Calibrated` protocol and `Generation` to `Generative`; every other task defaults to `Frozen`.
+See [Evaluation](evaluation.md).
+
 ## Contract
 
 | Member | Purpose |

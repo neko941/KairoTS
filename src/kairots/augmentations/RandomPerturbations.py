@@ -27,6 +27,8 @@ from kairots.augmentations._common import randn
 
 @dataclass(kw_only=True)
 class RandomPerturbations:
+    GROUP = "Combined"
+
     @dataclass(kw_only=True)
     class Config:
         name: str = "RandomPerturbations"

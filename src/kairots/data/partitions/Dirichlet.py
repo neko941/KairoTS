@@ -15,8 +15,9 @@ The pinned revision is f44cf4281944fae46cdce1b8bc7cde3e7c44bd70.
 See experiment.py:partition_data.
 Each label draws client proportions; clients already at the average size are excluded from that label's draw.
 Hsu et al.'s clientwise class-mixture draw is a different partition.
-The minimum client size is configurable (official:10), with at most100 rejection draws.
+The minimum client size is configurable (official: 10).
 Randomness uses an isolated default_rng.
+`min_samples` defaults to 2, and a run fails after 100 rejected allocations.
 """
 
 from dataclasses import dataclass
