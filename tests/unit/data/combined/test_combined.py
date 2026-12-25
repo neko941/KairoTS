@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import polars as pl
@@ -9,6 +11,7 @@ import pytest
 
 from kairots.__main__ import overlay
 from kairots.config.schema import Experiment
+from kairots.data.combined.ColumnConcat import ColumnConcat
 from kairots.data.kinds.base import Source
 
 
@@ -167,3 +170,17 @@ def test_combine_is_a_source_setting(workspace_tmp_path: Path) -> None:
     )
     assert chosen.data.source.combine.name == "RowConcat"
     assert tuple(chosen.data.source.combine.channels) == ("OT",)
+
+
+def test_joined_clients_need_unique_dates() -> None:
+    dates = [datetime(2016, 7, 1), datetime(2016, 7, 1)]
+    frame = pl.DataFrame({"date": dates, "x": [1.0, 2.0]})
+    loaded: Any = SimpleNamespace(
+        name="Toy", input_channels=("x",), clients=[("a", frame)], manifest_fields={}
+    )
+    with pytest.raises(ValueError, match="Toy client a has duplicate dates"):
+        ColumnConcat.apply(
+            config=ColumnConcat.Config(input_channels=("a/x",)),
+            source=None,
+            loaded=loaded,
+        )

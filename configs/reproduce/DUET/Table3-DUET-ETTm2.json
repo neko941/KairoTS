@@ -1,0 +1,120 @@
+{
+  "reproduces": {
+    "paper": "KDD 2025, arXiv:2412.10859v3",
+    "code": "https://github.com/decisionintelligence/DUET/tree/dcc6e6780a9138731b64b9b5398a94a1d97033f0"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTm2"
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 512,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        34560,
+        46080,
+        57600
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "DUET",
+    "form": "official",
+    "d_model": 512,
+    "encoder_layers": 1,
+    "attention_heads": 1,
+    "dropout": 0.2,
+    "head_dropout": 0.2,
+    "experts": 4,
+    "experts_per_window": 2
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MAE",
+    "patience": 5,
+    "metrics": {
+      "validation": [
+        "MAE"
+      ],
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2021
+  },
+  "scheduler": {
+    "name": "Halving",
+    "interval": 1
+  },
+  "sweep": [
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ],
+      "data.source.batch_size": [
+        128,
+        32,
+        32,
+        128
+      ],
+      "model.d_ff": [
+        512,
+        2048,
+        2048,
+        512
+      ],
+      "model.hidden_width": [
+        512,
+        64,
+        64,
+        512
+      ],
+      "learner.learning_rate": [
+        0.0005,
+        0.0001,
+        0.0001,
+        0.0005
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "task": {
+    "name": "Imputation",
+    "mask_ratio": 0.35,
+    "segment_length": 16
+  },
+  "data": {
+    "source": {
+      "name": "Electricity",
+      "batch_size": 256
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 0,
+      "output_length": 512
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "groups": [
+    {},
+    {
+      "data": {
+        "source": {
+          "name": "Traffic"
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "name": "JenaWeather"
+        }
+      }
+    }
+  ],
+  "model": {
+    "name": "FFTS"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 20,
+    "learning_rate": 0.001,
+    "max_gradient_norm": 1.0,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "FFTS",
+    "iterations": 50
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

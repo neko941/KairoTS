@@ -56,19 +56,24 @@ class Joining(Selecting):
     ABSTRACT = True
 
     @staticmethod
-    def _clients(*, loaded: Source) -> list[tuple[str, pl.DataFrame]]:
+    def _clients(*, config: Any, loaded: Source) -> list[tuple[str, pl.DataFrame]]:
         return loaded.clients
 
     @classmethod
     def apply(cls, *, config: Any, source: Any, loaded: Source) -> Source:
         channels = cls.selected(config=config, loaded=loaded)
         expected = cls.channels(config=config, source=source)
+        clients = cls._clients(config=config, loaded=loaded)
+        for name, frame in clients:
+            # A repeated date would join with every partner row and multiply them.
+            if frame.get_column("date").is_duplicated().any():
+                raise ValueError(f"{loaded.name} client {name} has duplicate dates")
         frames = [
             frame.select(
                 "date",
                 *[pl.col(channel).alias(f"{name}/{channel}") for channel in channels],
             )
-            for name, frame in cls._clients(loaded=loaded)
+            for name, frame in clients
         ]
         joined = reduce(
             lambda left, right: left.join(right, on="date", how="inner"), frames

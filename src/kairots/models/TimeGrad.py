@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2101.12072v2
 Code: https://github.com/zalandoresearch/pytorch-ts/tree/7860c9693d55b5c086867477cc33c89485ed0167
 ID: 73
-Family: Model > Generative
+Family: Model > Generative > Diffusion
 Tasks: Forecasting
 Published: https://proceedings.mlr.press/v139/rasul21a.html
 
@@ -53,7 +53,7 @@ from kairots.models.base import ConditionalDiffusion, Dropout, Model, ResidualSt
 
 
 class TimeGrad(Model):
-    GROUP = "Generative"
+    GROUP = "Generative > Diffusion"
     TASKS = ("SampleForecasting",)
     REQUIRES = {
         "learner.name": ("Denoising",),

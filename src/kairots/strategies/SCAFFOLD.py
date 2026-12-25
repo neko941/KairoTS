@@ -32,6 +32,7 @@ from typing import Any
 import torch
 from torch import Tensor
 
+from kairots.learners.base import training_loss
 from kairots.runtime.contracts import Job, Message, Result
 from kairots.strategies.base import Strategy
 from kairots.strategies.Traditional import Traditional
@@ -90,10 +91,15 @@ class SCAFFOLD(Traditional):
             if self.control_update == "I":
                 model.train()
                 model.zero_grad(set_to_none=True)
-                for batch_x, batch_y in batches:
-                    loss = loss_function(
-                        prediction=model(batch_x=batch_x.to(device)),
-                        target=batch_y.to(device),
+                for batch in batches:
+                    batch_x = batch[0].to(device)
+                    loss = training_loss(
+                        model=model,
+                        prediction=model(batch_x=batch_x),
+                        batch_x=batch_x,
+                        batch=batch,
+                        device=device,
+                        loss_function=loss_function,
                     )
                     (loss / len(batches)).backward()
                 self.updated = {

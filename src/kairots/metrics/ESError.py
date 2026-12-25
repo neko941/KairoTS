@@ -9,6 +9,7 @@ from kairots.metrics.VaRError import VaRError
 
 
 class ESError(VaRError):
+    GROUP = "Generation > Distribution"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

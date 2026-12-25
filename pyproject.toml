@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kairots"
-version = "0.10.0"
+version = "0.11.0"
 description = "A modular framework for time-series learning: centralized, federated, continual and online"
 readme = "README.md"
 license = "MIT-0"
@@ -39,13 +39,13 @@ dev = [
     "ai-slop-detector==3.23.1",
     "semgrep==1.190.0",
 ]
-docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid"]
+docs = ["sphinx", "pydata-sphinx-theme", "myst-parser", "sphinxcontrib-mermaid", "sphinx-copybutton"]
 analysis = ["matplotlib"]
 # TimeFFM's frozen GPT-2 backbone.
 llm = ["transformers"]
 vllm = ["vllm; sys_platform == 'linux'"]
-# CHB-MIT band-pass (scipy) and the ConvNeXtBiLSTM scalogram branch (torchvision, matplotlib).
-eeg = ["scipy", "torchvision", "matplotlib"]
+# CHB-MIT band-pass (scipy), RadioML 2018.01A HDF5 (h5py) and the ConvNeXtBiLSTM scalogram branch (torchvision, matplotlib).
+signal = ["scipy", "h5py", "torchvision", "matplotlib"]
 # SearchCast's preprocessing search.
 search = ["optuna"]
 triton = [
@@ -92,6 +92,7 @@ ignore = ["ANN401", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "src/kairots/**/[A-Z]*.py" = ["N801", "N999"]
 "src/kairots/models/i*.py" = ["N801", "N999"]
+"src/kairots/strategies/p*.py" = ["N801", "N999"]
 "src/kairots/models/x*.py" = ["N801", "N999"]
 "src/kairots/layers/xLSTMBlock.py" = ["N801", "N999"]
 "src/kairots/layers/xLSTMLargeBlock.py" = ["N801", "N999"]

@@ -7,7 +7,7 @@ DOI: 10.1609/aaai.v37i9.26317
 Preprint: arXiv:2205.13504v3
 Code: https://github.com/cure-lab/LTSF-Linear/tree/0c113668a3b88c4c4ee586b8c5ec3e539c4de5a6
 ID: 180
-Family: Model > Linear
+Family: Model > Linear > Trained
 Tasks: Forecasting
 Time complexity: L
 Memory complexity: L
@@ -46,7 +46,7 @@ from kairots.models.base import Model, PassThrough
 
 
 class DLinear(Model):
-    GROUP = "Linear"
+    GROUP = "Linear > Trained"
 
     @dataclass(kw_only=True)
     class Config:

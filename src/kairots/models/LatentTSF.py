@@ -8,7 +8,7 @@ Preprint: arXiv:2602.00297v2
 Code: https://github.com/Muyiiiii/LatentTSF/tree/7c8ae947ee1220bf4e788ace6bc2f0f122cb26c2
 ID: 8798
 Family: Model > Latent
-Tasks: Forecasting
+Tasks: Forecasting, Reconstruction
 
 A two-stage training paradigm that forecasts in a learned latent state, not the observation space.
 
@@ -16,9 +16,11 @@ Paper to code:
 
 - The point-wise AutoEncoder (Eq. 1, Section 3.4 with the Appendix's 2-layer MLP modules) is `_AutoEncoder`.
   Its MLP `encoder` and `decoder` apply to every time step independently, with no temporal mixing.
-- Stage 1 pre-trains the AutoEncoder alone on the reconstruction objective (Eq. 2) as a `stage="autoencoder"` run.
+- Stage 1 pre-trains the AutoEncoder alone on the reconstruction objective (Eq. 2) as a `stage="autoencoder"` run of the `Reconstruction` task.
   There `forecasting` returns the reconstruction of the input window and `supervision` returns that same window.
-  The reconstruction loss (MAE) therefore trains only the AutoEncoder.
+  The reconstruction loss (MAE) therefore trains only the AutoEncoder, whatever the freeze options say.
+- Stage 2 must load that run with `initialization.name="Pretrained"`; without it the frozen AutoEncoder keeps its random weights.
+  The AutoEncoder is point-wise, so stage 1 may use another window length (the paper's is 24).
 - The frozen encoder maps lookback and target windows to latents (Section 3.4, `tab:common_params` Freeze AE True).
   `forecasting` encodes the lookback and `supervision` encodes the forecast target `Z_Y = E(Y)`.
 - The latent backbone (Eq. 3, Section 3.5) is a registered forecasting model whose channel width becomes the latent width `d_model`.
@@ -27,7 +29,8 @@ Paper to code:
 - Eq. 5's loss is `metrics/PredictionAlignment`.
   Training returns the latent prediction and its decoded forecast, the tuple the loss consumes.
   Evaluation returns only the decoded forecast `Y_hat = D(Z_hat)` (Eq. 4), where MSE and MAE are scored.
-- The fixed LayerNorm on the encoded lookback only is the official code's default (`use_latent_norm`); the latent target stays unnormalized.
+- `latent_normalization` is a fixed LayerNorm on the encoded lookback only.
+  It is an option of the official code (`--use_latent_norm`) that its scripts leave off and the paper does not mention.
 - Options: `freeze_encoder` and `freeze_decoder` (both frozen by default, Sections 3.4 and 5.4).
   The metric's perceptual loss weight (Section 5.3.1) is off by default.
 
@@ -47,6 +50,7 @@ from kairots.registry import get
 
 class LatentTSF(Model):
     GROUP = "Latent"
+    TASKS = ("Forecasting", "Reconstruction")
     BACKBONES = ("DLinear", "PatchTST", "iTransformer")
 
     @dataclass(kw_only=True)
@@ -68,7 +72,7 @@ class LatentTSF(Model):
         stage: Literal["autoencoder", "forecasting"] = "forecasting"
         freeze_encoder: bool = True
         freeze_decoder: bool = True
-        latent_normalization: bool = True
+        latent_normalization: bool = False
 
         def __post_init__(self) -> None:
             check(self)
@@ -86,10 +90,11 @@ class LatentTSF(Model):
             if config.latent_normalization
             else None
         )
-        self.autoencoder.encoder.requires_grad_(not config.freeze_encoder)
-        self.autoencoder.decoder.requires_grad_(not config.freeze_decoder)
         if config.stage == "autoencoder":
             self.backbone.requires_grad_(False)
+        else:
+            self.autoencoder.encoder.requires_grad_(not config.freeze_encoder)
+            self.autoencoder.decoder.requires_grad_(not config.freeze_decoder)
 
     def forecasting(self, *, batch_x: Tensor) -> Tensor | tuple[Tensor, Tensor]:
         """Training returns (latent prediction, decoded) for PredictionAlignment."""
@@ -126,7 +131,6 @@ class _AutoEncoder(nn.Module):
             nn.Linear(config.d_model, config.d_ff),
             nn.ReLU(),
             nn.Linear(config.d_ff, config.input_channels),
-            nn.ReLU(),
         )
 
     def encode(self, *, batch_x: Tensor) -> Tensor:

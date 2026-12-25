@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2106.13008v5
 Code: https://github.com/thuml/Autoformer/tree/51c7d416ae120b805fd5beef2f4ccf7de496a6ff
 ID: 100
-Family: Model > Transformer
+Family: Model > Transformer > Time tokens
 Tasks: Forecasting
 OpenReview: https://openreview.net/forum?id=eMglPQVfRZ
 Time complexity: L log L
@@ -53,7 +53,7 @@ from kairots.models.base import (
 
 
 class Autoformer(Model, Sliceable):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Time tokens"
     TASKS = ("Forecasting",)
     COVARIATES = ("calendar",)
 

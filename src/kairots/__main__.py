@@ -10,9 +10,11 @@ from dataclasses import asdict
 from itertools import product
 from math import prod
 from pathlib import Path
-from typing import Any, Literal, get_args, get_type_hints
+from typing import Any, get_args, get_type_hints
 
+from kairots import __version__
 from kairots._docs import check_docs
+from kairots._facts import settings
 from kairots.analysis.landscape import Config as LandscapeConfig
 from kairots.analysis.landscape import landscape
 from kairots.analysis.report import report
@@ -23,7 +25,15 @@ from kairots.config.schema import (
     _raw_path_value,
     _required_names,
 )
-from kairots.registry import catalog, categories, get
+from kairots.registry import (
+    UnknownFieldError,
+    UnknownNameError,
+    catalog,
+    categories,
+    get,
+    names,
+    suggest,
+)
 from kairots.runtime.orchestrator import run, same_runs
 
 
@@ -54,9 +64,11 @@ def _list(*, arguments: list[str]) -> None:
     parser = argparse.ArgumentParser(
         prog="python -m kairots list", description="List selectable components."
     )
-    parser.add_argument("category", nargs="?", choices=categories())
+    parser.add_argument("category", nargs="?", help="print only this category")
     parser.add_argument("--task", help="keep components that support this task")
     parsed = parser.parse_args(arguments)
+    if parsed.category is not None:
+        _category(parser=parser, name=parsed.category)
     for category, components in catalog(task=parsed.task).items():
         if parsed.category not in (None, category):
             continue
@@ -68,53 +80,51 @@ def _list(*, arguments: list[str]) -> None:
             print(f"  {name}" + (f"  ({details})" if details else ""))
 
 
+def _category(*, parser: argparse.ArgumentParser, name: str) -> None:
+    if name not in categories():
+        hint = suggest(name=name, choices=categories())
+        parser.error(
+            f"unknown category {name!r}{hint}; choose from {', '.join(categories())}"
+        )
+
+
 def _show(*, arguments: list[str]) -> None:
     """Print one component's config fields with their defaults and allowed values."""
-    from dataclasses import MISSING, fields, is_dataclass
-
-    from kairots.limits import limits
-
     parser = argparse.ArgumentParser(
         prog="python -m kairots show",
+        usage="python -m kairots show [CATEGORY] NAME",
         description="Show a component's config fields, defaults and allowed values.",
     )
-    parser.add_argument("category", choices=categories())
-    parser.add_argument("name")
-    parsed = parser.parse_args(arguments)
-    try:
-        component = get(category=parsed.category, name=parsed.name)
-    except KeyError as error:
-        parser.error(str(error))
-    config_type = getattr(component, "Config", None)
-    if not is_dataclass(config_type):
-        print(f"{parsed.name} has no config fields")
-        return
-    declared = dict(limits(config_type))
-    hints = get_type_hints(config_type)
-    for item in fields(config_type):
-        if not item.init or item.name == "name":
-            continue
-        default = (
-            repr(item.default)
-            if item.default is not MISSING
-            else "required"
-            if item.default_factory is MISSING
-            else repr(item.default_factory())
-        )
-        hint = hints[item.name]
-        # A Literal's choices are printed as its allowed values.
-        kind = (
-            type(get_args(hint)[0]).__name__
-            if getattr(hint, "__origin__", None) is Literal
-            else hint.__name__
-            if isinstance(hint, type)
-            else str(hint).replace("typing.", "")
-        )
-        allowed = "; ".join(str(limit) for limit in declared.get(item.name, ()))
-        print(
-            f"{item.name}: {kind} = {default}"
-            + (f"  (must be {allowed})" if allowed else "")
-        )
+    parser.add_argument("name", nargs="+", metavar="[CATEGORY] NAME")
+    *category, name = parser.parse_args(arguments).name
+    if len(category) > 1:
+        parser.error("give one component, with or without its category")
+    if category:
+        _category(parser=parser, name=category[0])
+        homes = category
+    else:
+        known = {key: names(category=key) for key in categories()}
+        homes = [key for key, found in known.items() if name in found]
+        if not homes:
+            every = {item for found in known.values() for item in found}
+            parser.error(
+                f"unknown component {name!r}{suggest(name=name, choices=every)}"
+            )
+    for home in homes:
+        try:
+            component = get(category=home, name=name)
+        except UnknownNameError as error:
+            parser.error(str(error))
+        if not category:
+            print(f"{home} {name}")
+        found = settings(component=component)
+        if not found:
+            print(f"{name} has no config fields")
+        for item in found:
+            print(
+                f"{item.field}: {item.kind} = {item.default}"
+                + (f"  (must be {item.allowed})" if item.allowed else "")
+            )
 
 
 def _schema(*, arguments: list[str]) -> None:
@@ -236,6 +246,10 @@ def _expand(
     `then` (top level, or a sweep column of maps or nulls) holds dotted overrides for a second stage.
     That stage starts from the first stage's best-validation checkpoint (e.g. FITS fine-tuning on the horizon after backcast training)."""
     values = json.loads(Path(path).read_text(encoding="utf-8"))
+    if "reasoning" in values:
+        raise ValueError(
+            f"{path} is a text-reasoning config: python -m kairots reason --config {path}"
+        )
     then_default = values.pop("then", None)
     sweep = values.pop("sweep", None) or {}
     seeds = values.pop("seeds", None) or [None]
@@ -341,8 +355,10 @@ def _overlay(*, values: dict[str, Any], arguments: list[str]) -> Experiment:
                 if ".".join(parts[:length]) in _CATEGORIES
             ]
             if not candidates:
+                unknown = ".".join(parts[:-1]) or parts[0]
                 raise ValueError(
-                    f"unknown configuration namespace {'.'.join(parts[:-1])}"
+                    f"unknown configuration namespace {unknown}"
+                    f"{suggest(name=unknown, choices=_CATEGORIES)}"
                 )
             namespace = candidates[-1]
             namespace_parts = namespace.split(".")
@@ -423,6 +439,30 @@ def _reason(*, arguments: list[str]) -> None:
     print(json.dumps(result, indent=2))
 
 
+_COMMANDS = """commands:
+  prepare    download and prepare the data only
+  list       print the components you can choose
+  show       print one component's settings, defaults and limits
+  report     print a table of finished runs
+  landscape  measure the loss surface of a saved run
+  reason     run a text-reasoning config
+  schema     print the JSON Schema of config files
+
+`python -m kairots COMMAND --help` explains one command."""
+
+
+def _plan(*, label: str, experiment: Experiment, then: list[str]) -> str:
+    """One `--dry-run` line: what would train on what, and whether it already ran."""
+    done = [path for path, completed in same_runs(experiment=experiment) if completed]
+    return (
+        f"{label}: {experiment.model.name} on {experiment.data.source.name}, "
+        f"{experiment.task.name}, {experiment.strategy.name}, "
+        f"{experiment.strategy.iterations} iterations, seed {experiment.runtime.seed}"
+        + (", then a second stage" if then else "")
+        + (f" (already run in {done[-1]})" if done else "")
+    )
+
+
 def main(*, arguments: list[str] | None = None) -> None:
     """The `python -m kairots` command line; `arguments` defaults to `sys.argv[1:]`.
 
@@ -452,12 +492,13 @@ def main(*, arguments: list[str] | None = None) -> None:
     if prepare_only:
         argv.pop(0)
     parser = argparse.ArgumentParser(
-        usage=(
-            "python -m kairots [prepare|list|show|schema|report|landscape] "
-            "--config FILE [--namespace.field VALUE]"
-        )
+        usage="python -m kairots [COMMAND] --config FILE [--namespace.field VALUE ...]",
+        description="Without a command, train and evaluate every run in the file.",
+        epilog=_COMMANDS,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--config", required=True)
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--config", required=True, help="JSON experiment file")
     parser.add_argument("--run", help="one entry of the file's runs")
     parser.add_argument("--seed", type=int, help="one entry of the file's seeds")
     parser.add_argument(
@@ -465,16 +506,29 @@ def main(*, arguments: list[str] | None = None) -> None:
         action="store_true",
         help="run again when a completed run has the same config (named with -2, -3, ...)",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="check the file and print its runs without loading data or training",
+    )
     known, unknown = parser.parse_known_args(argv)
     try:
         selected = _expand(
             path=known.config, arguments=unknown, run=known.run, seed=known.seed
         )
-    except ValueError as error:
+    except (
+        ValueError,
+        FileNotFoundError,
+        UnknownNameError,
+        UnknownFieldError,
+    ) as error:
         parser.error(str(error))
     outputs = []
     for label, values, run_arguments, then in selected:
         experiment = _overlay(values=deepcopy(values), arguments=run_arguments)
+        if known.dry_run:
+            print(_plan(label=label or known.config, experiment=experiment, then=then))
+            continue
         if prepare_only:
             store_type = get(category="data/stores", name=experiment.data.store.name)
             manifest, records = store_type(config=experiment.data.store).prepare(
@@ -520,7 +574,8 @@ def main(*, arguments: list[str] | None = None) -> None:
                 "wall_seconds": result.wall_seconds,
             }
         outputs.append({"run": label, **output} if label else output)
-    print(json.dumps(outputs[0] if len(outputs) == 1 else outputs, indent=2))
+    if outputs:
+        print(json.dumps(outputs[0] if len(outputs) == 1 else outputs, indent=2))
 
 
 if __name__ == "__main__":

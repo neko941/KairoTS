@@ -1,5 +1,10 @@
 """Mean absolute percentage error over the pooled test set: mean ``|(p - t) / t|``, as a fraction.
 
+Error type: Percentage
+Symmetry: Asymmetric; exchanging forecast and target changes it.
+Caveat: Needs a meaningful zero; a zero target makes it infinite.
+Error source: https://arxiv.org/abs/2203.10716 Eq. 16
+
 The XLinear code's `utils/metrics.py` `MAPE` (Zaiwen/XLinear@8398e656), which XLinear's Table 3 reports.
 A zero target makes it infinite, as in that code; non-finite targets are left out.
 Test-only: it is for reporting."""
@@ -11,6 +16,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class MAPE:
+    GROUP = "Point forecast > Percentage"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)
     NEEDS = ("point_prediction", "target")

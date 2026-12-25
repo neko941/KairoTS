@@ -7,7 +7,7 @@ DOI: 10.52202/079017-2996
 Preprint: arXiv:2405.14252v4
 Code: https://github.com/yuppielqx/Time-FFM/tree/cd9b90c52366100ab91dbbf15861b501ca7fdd26
 ID: 1750
-Family: Model > Transformer
+Family: Model > Transformer > Patch tokens
 Tasks: Forecasting
 
 The paper links only an anonymous artifact; the Code link is the public reference repository.
@@ -53,7 +53,8 @@ BACKBONE = "backbone."
 
 
 class TimeFFM(Model):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Patch tokens"
+    EXTRA = "llm"
     TASKS = ("Forecasting",)
     COVARIATES = ()
 

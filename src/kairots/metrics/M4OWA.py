@@ -25,6 +25,7 @@ _BASELINES = {
 
 
 class M4OWA:
+    GROUP = "Point forecast > Relative measure"
     CONTEXT = "m4_context"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)
@@ -115,11 +116,11 @@ class M4OWA:
         if self.smape_total is None:
             self.smape_total = other.smape_total
         else:
-            self.smape_total += other.smape_total
+            self.smape_total = self.smape_total + other.smape_total
         if self.mase_total is None:
             self.mase_total = other.mase_total
         else:
-            self.mase_total += other.mase_total
+            self.mase_total = self.mase_total + other.mase_total
         self.count = other.count if self.count is None else self.count + other.count
 
     def compute(self) -> float:

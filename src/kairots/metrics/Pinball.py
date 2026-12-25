@@ -11,6 +11,7 @@ from torch import Tensor
 
 
 class Pinball:
+    GROUP = "Probabilistic forecast > Distribution score"
     ROLES = ("loss",)
     TASKS = ("ProbabilisticForecasting",)
     NEEDS = ("quantile_prediction", "target")

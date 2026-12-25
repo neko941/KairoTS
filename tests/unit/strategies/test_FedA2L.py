@@ -13,11 +13,15 @@ def test_config_rejects_invalid_tuning_parameters() -> None:
         FedA2L.Config(learning_rate_lower_bound=0.1, learning_rate_upper_bound=0.01)
     with pytest.raises(ValueError, match="tuning_interval must be >= 1"):
         FedA2L.Config(tuning_interval=0)
+    with pytest.raises(ValueError, match="swin must be >= 2"):
+        FedA2L.Config(swin=1)
+    with pytest.raises(ValueError, match="start_tuning must be >= 3"):
+        FedA2L.Config(start_tuning=2)
 
 
 def test_exchange_records_layer_metrics_and_adapts_saved_optimizer_rate() -> None:
     strategy = FedA2L(
-        config=FedA2L.Config(start_tuning=2, swin=2, topology="FullyConnected")
+        config=FedA2L.Config(start_tuning=3, swin=2, topology="FullyConnected")
     )
 
     def result(round_index: int) -> SimpleNamespace:
@@ -44,10 +48,13 @@ def test_exchange_records_layer_metrics_and_adapts_saved_optimizer_rate() -> Non
     strategy.exchange(results=[updated])
     updated.operation_id = (2, 0, "fit")
     strategy.exchange(results=[updated])
+    assert updated.state.optimizer_state["param_groups"][0]["lr"] == 0.01
+    updated.operation_id = (3, 0, "fit")
+    strategy.exchange(results=[updated])
 
     metrics = updated.state.extra["feda2l"]
-    assert metrics["history"]["linear"]["wds"] == [0.2, 0.2]
-    assert metrics["history"]["linear"]["crs"] == [1.0, 1.0]
+    assert metrics["history"]["linear"]["wds"] == [0.2, 0.2, 0.2]
+    assert metrics["history"]["linear"]["crs"] == [1.0, 1.0, 1.0]
     rate = updated.state.optimizer_state["param_groups"][0]["lr"]
     assert (
         strategy.config.learning_rate_lower_bound
@@ -58,10 +65,10 @@ def test_exchange_records_layer_metrics_and_adapts_saved_optimizer_rate() -> Non
 
 def test_exchange_tunes_from_history_before_the_current_round() -> None:
     strategy = FedA2L(
-        config=FedA2L.Config(start_tuning=2, swin=3, topology="FullyConnected")
+        config=FedA2L.Config(start_tuning=3, swin=3, topology="FullyConnected")
     )
     result = SimpleNamespace(
-        operation_id=(2, 0, "fit"),
+        operation_id=(3, 0, "fit"),
         state=ClientState(
             model_state={"linear.weight": torch.tensor([0.0])},
             optimizer_state={
@@ -83,7 +90,7 @@ def test_exchange_tunes_from_history_before_the_current_round() -> None:
         ),
     )
     peer = SimpleNamespace(
-        operation_id=(2, 1, "fit"),
+        operation_id=(3, 1, "fit"),
         state=ClientState(
             model_state={"linear.weight": torch.tensor([2.0])},
             extra={"feda2l": {"wds": {}}},

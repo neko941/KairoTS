@@ -38,7 +38,7 @@ PAIRS = CHANNELS[:16]
 # 10-10 names on SIENA's older 10-20 labels.
 RENAMED = {"T7": "T3", "P7": "T5", "T8": "T4", "P8": "T6"}
 # Recordings a seizure list names differently from the release.
-ALIASES = {"PN01.edf": "PN01-1.edf"}
+ALIASES = {"PN01.edf": "PN01-1.edf", "PN11-.edf": "PN11-1.edf"}
 # Separates recordings' clocks: far beyond any interictal gap.
 APART_SECONDS = 10**7
 

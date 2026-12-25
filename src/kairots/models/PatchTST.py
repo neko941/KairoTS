@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2211.14730v2
 Code: https://github.com/yuqinie98/PatchTST/tree/204c21efe0b39603ad6e2ca640ef5896646ab1a9
 ID: 242
-Family: Model > Transformer
+Family: Model > Transformer > Patch tokens
 Tasks: Forecasting
 OpenReview: https://openreview.net/forum?id=Jbdc0vTOcol
 Time complexity: L^2
@@ -73,7 +73,7 @@ POSITIONAL = (
 
 
 class PatchTST(Model, Sliceable):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Patch tokens"
     TASKS = ("Forecasting", "MaskedPatches")
 
     @dataclass(kw_only=True)

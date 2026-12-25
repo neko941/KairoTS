@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2606.27282v2
 Code: https://github.com/SakanaAI/SearchCast/tree/9a12b22525d787c0e0f919b2bd5b26fec5d64d03
 ID: 10010
-Family: Model > Linear
+Family: Model > Linear > Regression
 Tasks: Forecasting
 
 The paper is a preprint with official code, so the default `reference: "code"` follows the code where the two disagree.
@@ -57,7 +57,8 @@ SEARCHED = "search"
 
 
 class SearchCast(Model):
-    GROUP = "Linear"
+    GROUP = "Linear > Regression"
+    EXTRA = "search"
     TASKS = ("Forecasting",)
     STRATEGIES = ("LocalOnly", "Centralized")
     REQUIRES = {"learner.name": ("Estimator",), "learner.chronological": (True,)}

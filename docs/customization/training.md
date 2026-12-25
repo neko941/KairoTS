@@ -7,13 +7,14 @@ They share the worker's batching, learner, optimizer and strategy-specific fitti
 flowchart LR
     training["training"] --> offline["Offline: all data from the start"]
     training --> continual["Continual: data arrives period by period"]
+    training --> streaming["Streaming: every round brings new data"]
     training --> online["Online: learn during the test phase"]
     replay["replay buffer (optional)"] -.-> continual
     replay -.-> online
     evaluation["evaluation: Online learning"] -.->|runs| online
 ```
 
-`Offline`, `ClassIncremental` and `TimeSegments` are selected with `training.name`.
+`Offline`, `ClassIncremental`, `TimeSegments` and `Stream` are selected with `training.name`.
 `Online` is selected with `evaluation.regime`, because it learns while the test stream is scored.
 
 | Schedule | Training data | Persistent state |
@@ -21,6 +22,7 @@ flowchart LR
 | `Offline` | Full training split on every update, for any task | None |
 | `ClassIncremental` | Disjoint round releases from consecutive classification-label groups | Optional replay in client state |
 | `TimeSegments` | Forecasting tasks as consecutive time segments; each round trains on the whole current task | Optional replay in client state |
+| `Stream` | Forecasting; the newest `history` windows released so far | None |
 
 `Continual` in `training/base.py` is the non-selectable base for period schedules.
 
@@ -69,6 +71,31 @@ Naive training is `replay_size: 0`.
 "training": {"name": "TimeSegments", "periods": 12, "base_length": 8760, "task_length": 2184, "replay_size": 512}
 ```
 
+## Streaming training
+
+`Stream` treats the training split as data that arrives while the model is in use.
+Each round brings new windows; a client forecasts them with its current model and only then trains.
+
+```mermaid
+flowchart LR
+    windows["new windows"] --> forecast["forecast with the current model"]
+    forecast --> errors["stream_rmse, stream_mae, stream_mse"]
+    windows --> memory["newest history windows"]
+    memory --> fit["learner fit"]
+    forecast -.-> fit
+```
+
+```json
+"training": {"name": "Stream", "first": 12, "step": 12, "history": 60, "scored_rounds": 24}
+```
+
+Round 0 brings `first` windows and each later round `step` windows.
+`skip` leaves out the first windows of the split, for example to pretrain on them.
+The errors are in the data's own units.
+`rounds.jsonl` and `clients.jsonl` hold them for every round, and `summary.json` averages the last `scored_rounds` rounds under `stream`.
+The training split must hold enough windows for every round.
+The test split is scored as usual; set `evaluation.interval` to the number of rounds to score it once.
+
 ## Online training
 
 `Online` is selected by `Prequential` evaluation.
@@ -82,6 +109,7 @@ Its `select` method receives the client's training windows and the round index.
 It also receives rounds per period, optional class count, client state, and seed.
 It returns the windows available to the update.
 After fitting, `commit` updates any schedule state.
+`arriving` returns the windows to forecast before the update, none for most schedules.
 The worker owns the common fitting path.
 
 `Continual` owns period releases, replay configuration and replay state.

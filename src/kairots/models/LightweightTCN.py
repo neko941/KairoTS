@@ -7,7 +7,7 @@ DOI: 10.1016/j.rineng.2026.113259
 Preprint: none
 Code: none
 ID: 4036664
-Family: Model > Convolutional
+Family: Model > Convolutional > Over time
 Tasks: Classification
 
 Input is a raw window `[B, 2048, 18]`: 8 s of the 18 bipolar CHB-MIT channels at 256 Hz, unfiltered and unscaled.
@@ -37,7 +37,7 @@ from kairots.models.base import Model
 
 
 class LightweightTCN(Model):
-    GROUP = "Convolutional"
+    GROUP = "Convolutional > Over time"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

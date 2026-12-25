@@ -29,7 +29,7 @@ flowchart TD
 |---|---|---|
 | `Traditional` | `Strategy` | server selects clients, broadcasts the global model, aggregates |
 | `NonFederated` | `Strategy` | every client trains and keeps its own model; nothing is aggregated or billed |
-| `Decentralized` | `Strategy` | every client keeps its own model and averages with its topology neighbours; no server (`DFedAvg`, `FedA2L`: adaptive layer-wise learning rates) |
+| `Decentralized` | `Strategy` | every client keeps its own model and averages with its topology neighbours; no server (`DFedAvg`, `FedA2L`: adaptive layer-wise learning rates, `NeighborFL`: neighbors chosen by their effect on the client's own error) |
 | `Heterogeneous` | `Traditional` | clients train different models, unweighted; the server shares another model or parts of one (`FML`) |
 | `PartialTraining` | `Heterogeneous` | the server splits one model into parts; each client trains and uploads its part, and the server averages each element over the clients holding it, unweighted |
 | `Sliced` | `PartialTraining` | each client trains a physically smaller model cut from the global one; downlink and uplink carry only it (`HeteroFL`: first positions; `FederatedDropout`: random positions each round) |
@@ -37,7 +37,7 @@ flowchart TD
 | `Quantized` | `Traditional` | values pass through a lossy codec (`quantize`) |
 | `RealQuantized` | `Quantized` | each client uploads its whole update quantized (`encoded_bytes` bills it); the server adds the mean decoded update (`FedPAQ`) |
 | `FakeQuantized` | `Quantized` | the last local epochs train on quantize-dequantize weights with a straight-through gradient; nothing changes on the wire |
-| `Personalized` | `Traditional` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model |
+| `Personalized` | `Traditional` | federated global model plus a personal model per client in `ClientState.extra`; clients are scored with their personal model (`pFedCTP` keeps it in `ClientState.model_state` and blends only the shared layers; `AutoFed` keeps there everything but its prompt generator) |
 | `Proximal` | `Strategy` | local objective only: adds `mu / 2 * ||w - w_start||^2`; combine it with a family above |
 
 ## Without federated averaging
@@ -95,6 +95,7 @@ flowchart TD
     aggregate --> broadcast["strategy.broadcast, strategy.refresh"]
     broadcast --> evaluate["evaluation every evaluation.interval rounds (every round when continual)"]
     evaluate --> round
+    evaluate -->|the method has converged| done["end of the run"]
 ```
 
 ## Contract
@@ -111,6 +112,7 @@ flowchart TD
 | `initial_client_state(*, global_params, client_id, experiment) -> ClientState` | one client's state before round 0, with its group's experiment (default: `initial_state`; `PiXTime`: the node's own local modules) |
 | `client_parameters(*, global_params, state) -> dict[str, Tensor]` | parameters a client is evaluated with |
 | `personal_model(*, model, experiment) -> nn.Module` | the module personalization scores, built once from the client model and filled by `client_parameters` (default: the model; `MoEFL`: its gated mixture) |
+| `finished` | set to `True` in `aggregate` when the method's own stopping rule holds; the run scores that round and ends (`FROCKS`) |
 | `split_state(*, parameters) -> (uplink, kept)` | parameters sent and kept after training |
 | `uplink_scalars(*, tensors, train_samples) -> dict[str, float]` | scalars sent with the uplink tensors (default none; `Traditional`: the sample count when tensors are sent) |
 | `exchange(*, results) -> list[Message]` | peer step after local training; messages are billed as peer traffic |
@@ -138,7 +140,7 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
 
 | Strategy | Downlink | Uplink | Peer |
 |---|---|---|---|
-| `FedAvg`, `FedProx`, `FLwF2`, `Ditto` | global model | model + sample count | |
+| `FedAvg`, `FedProx`, `FLwF2`, `Ditto`, `FFTS` | global model | model + sample count | |
 | `FedBABU` | body | body + sample count | |
 | `SCAFFOLD` | model + server control variate | model + client control variate | |
 | `APFL` | global model | global model | |
@@ -152,6 +154,7 @@ What crosses differs by method, so a new strategy must bill exactly what its pap
 | `FedTREND` | global model, plus `D_ct` (`client_synthetic_size × (input + output)` floats) once after each construction | model (+ sample count with `reference: "paper"`) | |
 | `FedRidge` | fitted weight, after aggregation (`broadcast`) | Gram triangle + moment | |
 | `FeDPM` | the domain's memory (none for a kept-local memory) | memory + usage counts (`cos_similarity`) or memory + sample count (`fedavg`) | |
+| `FeDaL` | global model + global bias | model + bias + synthetic windows (`coreset_size × patches × patch_length` floats) + sample count; once before the first round, bias and sample count alone | |
 | `SplitNN` | | cut-layer activations and gradients (`encoded_bytes`) | |
 | `DFedAvg`, `DFedProx` | | | full model per directed edge |
 | `LocalOnly`, `Transfer`, `Centralized`, `ZeroShot` | | | |

@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2210.02186v3
 Code: https://github.com/thuml/Time-Series-Library/tree/4e938a1767106324dd753b2a44832bf870a0252e
 ID: 227
-Family: Model > Convolutional
+Family: Model > Convolutional > Over images
 Tasks: Forecasting, Imputation, Classification, Anomaly detection
 OpenReview: https://openreview.net/forum?id=ju_Uqw384Oq
 Time complexity: k^2 L
@@ -52,7 +52,7 @@ from kairots.models.base import (
 
 
 class TimesNet(Model, Sliceable):
-    GROUP = "Convolutional"
+    GROUP = "Convolutional > Over images"
     COVARIATES = ("calendar",)
 
     @dataclass(kw_only=True)

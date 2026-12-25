@@ -7,7 +7,7 @@ DOI: 10.1016/S0169-2070(01)00110-8
 Preprint: none
 Code: none
 ID: 2002
-Family: Model > Statistical
+Family: Model > Statistical > Exponential smoothing
 Tasks: Forecasting
 
 .. rubric:: What
@@ -72,7 +72,7 @@ Mask = NDArray[np.bool_]
 
 
 class ETS(Model):
-    GROUP = "Statistical"
+    GROUP = "Statistical > Exponential smoothing"
     TASKS = ("Forecasting",)
     STRATEGIES = ("Centralized",)
     REQUIRES = {"learner.name": ("Estimator",)}

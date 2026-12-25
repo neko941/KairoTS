@@ -3,6 +3,7 @@
 The total (Eq. 5, Section 3.6) is `prediction_weight` alpha times a prediction term plus `alignment_weight` beta times an alignment term.
 The prediction term is the mean over samples of the squared Frobenius distance between latent target and prediction.
 The alignment term is one minus their window-level cosine.
+The official code instead averages the squared error over steps and latent channels, and averages a cosine taken at each step; Eq. 5 is followed here.
 A tuple prediction is the pair (latent prediction, decoded forecast) and a tuple target the pair (latent target, observation target).
 The decoded forecast enters only when `perceptual_weight` is positive, as the Section 5.3.1 perceptual loss.
 Plain tensors score the decoded forecast against observations in observation space, where MSE is the evaluation and checkpoint-selection score.
@@ -18,6 +19,7 @@ from kairots.metrics._mean import add, mean, merge
 
 @dataclass(kw_only=True)
 class PredictionAlignment:
+    GROUP = "Point forecast > Latent"
     ROLES = ("loss",)
     TASKS = ("Forecasting",)
     NEEDS = ("latent_prediction", "target")

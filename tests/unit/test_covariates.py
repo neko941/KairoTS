@@ -115,7 +115,9 @@ def _experiment(*, root: Path, model: str) -> dict:
         },
         "model": {"name": model},
         "strategy": {"iterations": 1},
-        "evaluation": {"metrics": {"test": ["MAE", "MASE"]}},
+        "evaluation": {
+            "metrics": {"test": ["MAE", "MASE", "RMSSE", "SME", "RelMAE", "MSR"]}
+        },
         "runtime": {
             "device": "cpu",
             "runs_dir": str(root / "runs"),

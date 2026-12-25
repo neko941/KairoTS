@@ -1,0 +1,57 @@
+{
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "PeMS",
+      "variant": "PEMS08",
+      "batch_size": 1
+    },
+    "partition": {
+      "name": "PerNode"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 12,
+      "output_length": 1
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "GRU",
+    "hidden": 128,
+    "recurrent_layers": 1
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 5,
+    "learning_rate": 0.001,
+    "optimizer": {
+      "name": "SGD"
+    }
+  },
+  "training": {
+    "name": "Stream"
+  },
+  "strategy": {
+    "name": "REFOL",
+    "iterations": 2000
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "interval": 2000,
+    "metrics": {
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "seed": 0
+  }
+}

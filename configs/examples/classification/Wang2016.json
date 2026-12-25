@@ -1,0 +1,23 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "Wang2016",
+      "raw_path": "datasets/Wang2016/raw",
+      "batch_size": 32,
+      "test_subjects": ["S29", "S30", "S31", "S32", "S33", "S34", "S35"],
+      "validation_subjects": ["S25", "S26", "S27", "S28"],
+      "num_classes": 40
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "Predefined", "seed": 0, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen", "metrics": {"test": ["Accuracy", "BalancedAccuracy", "MacroF1"]}},
+  "runtime": {"name": "Serial"}
+}

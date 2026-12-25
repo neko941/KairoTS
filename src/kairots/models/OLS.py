@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2403.14587v2
 Code: https://github.com/sir-lab/linear-forecasting/tree/9abf0db2b73ff27ebdaf8b852d9eca0fed660b71
 ID: 439
-Family: Model > Linear
+Family: Model > Linear > Regression
 Tasks: Forecasting
 Published: https://proceedings.mlr.press/v235/toner24a.html
 OpenReview: https://openreview.net/forum?id=xl82CcbYaT
@@ -27,7 +27,7 @@ from kairots.layers.LeastSquares import LeastSquares
 
 
 class OLS(LeastSquares):
-    GROUP = "Linear"
+    GROUP = "Linear > Regression"
     TASKS = ("Forecasting",)
     STRATEGIES = ("LocalOnly", "Centralized")
     REQUIRES = {"learner.name": ("Estimator",)}

@@ -6,13 +6,12 @@ from torch.nn import functional
 
 
 def decompose(*, features: Tensor, kernel: int) -> tuple[Tensor, Tensor]:
-    """Seasonal and trend parts of [B, L, D] along L; `kernel` is odd."""
-    half = (kernel - 1) // 2
+    """Seasonal and trend parts of [B, L, D] along L; an even `kernel` reaches one step further back than forward."""
     padded = torch.cat(
         [
-            features[:, :1].expand(-1, half, -1),
+            features[:, :1].expand(-1, kernel // 2, -1),
             features,
-            features[:, -1:].expand(-1, half, -1),
+            features[:, -1:].expand(-1, (kernel - 1) // 2, -1),
         ],
         dim=1,
     )

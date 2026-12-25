@@ -4,16 +4,23 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from copy import deepcopy
 from dataclasses import InitVar, asdict, dataclass, fields, is_dataclass
 from functools import partial
+from inspect import signature
 from typing import Any
 
 from kairots.data.kinds.base import Source
-from kairots.data.kinds.Irregular import Irregular
 from kairots.limits import check
-from kairots.registry import get, info, require
+from kairots.registry import (
+    UnknownFieldError,
+    compatible,
+    get,
+    info,
+    require,
+    suggest,
+)
 from kairots.runtime.device import splits_batches
 
 
@@ -165,7 +172,7 @@ class Experiment:
         }
         extra = values.keys() - allowed
         if extra:
-            raise TypeError(f"unknown experiment keys: {sorted(extra)}")
+            raise _unknown_field(where="experiment", extra=extra, known=allowed)
         task = _resolve(namespace="task", raw=values.get("task", {}))
         data_values = values.get("data", {})
         if not isinstance(data_values, dict):
@@ -181,7 +188,7 @@ class Experiment:
         }
         extra_data = data_values.keys() - data_allowed
         if extra_data:
-            raise TypeError(f"unknown data keys: {sorted(extra_data)}")
+            raise _unknown_field(where="data", extra=extra_data, known=data_allowed)
         data = DataConfig(
             **{
                 key: _resolve(namespace=f"data.{key}", raw=data_values.get(key, {}))
@@ -221,6 +228,8 @@ class Experiment:
             "calendar_channels": len(getattr(task, "calendar", ())),
             "num_classes": getattr(data.source, "num_classes", None),
             "seasonality": getattr(data.source, "seasonality", None),
+            # Where a graph model reads the roads between the source's sensors.
+            "network": _network(source=data.source),
             "head": task_type.HEAD,
             "reconstruct": task_type.RECONSTRUCTS,
             "num_quantiles": getattr(task, "num_quantiles", None),
@@ -246,22 +255,25 @@ class Experiment:
             return _resolve(namespace="model", raw=model_values)
 
         # The task supplies the default protocol, loss and metrics; a metric goes
-        # only to the phases its PHASES allow.
+        # only to the phases its PHASES allow. A protocol with OWN_METRICS keeps the
+        # defaults of its Config, because the task's metrics cannot read its output.
         evaluation_values = dict(values.get("evaluation", {}))
         evaluation_values.setdefault("name", getattr(task_type, "PROTOCOL", "Frozen"))
         evaluation_values.setdefault("loss", task_type.LOSS)
-        evaluation_values.setdefault(
-            "metrics",
-            {
-                phase: [
-                    metric
-                    for metric in task_type.METRICS
-                    if phase
-                    in info(category="metrics", name=metric).get("PHASES", (phase,))
-                ]
-                for phase in ("validation", "test")
-            },
-        )
+        protocol = info(category="evaluation", name=evaluation_values["name"])
+        if not protocol.get("OWN_METRICS"):
+            evaluation_values.setdefault(
+                "metrics",
+                {
+                    phase: [
+                        metric
+                        for metric in task_type.METRICS
+                        if phase
+                        in info(category="metrics", name=metric).get("PHASES", (phase,))
+                    ]
+                    for phase in ("validation", "test")
+                },
+            )
         return cls(
             task=task,
             training=(
@@ -330,88 +342,34 @@ class Experiment:
         require(category="data/sources", name=self.data.source.name, task=task)
         require(category="models", name=self.model.name, task=task)
         require(category="strategies", name=self.strategy.name, task=task)
-        # On an irregular source NaN marks an unobserved value; a model that does not
-        # read masks would train on NaN.
-        source_type = get(category="data/sources", name=self.data.source.name)
-        if issubclass(source_type, Irregular) and not info(
-            category="models", name=self.model.name
-        ).get("MASKS"):
-            raise ValueError(
-                f"model {self.model.name!r} does not read masks; "
-                f"{self.data.source.name!r} is irregular, pick a model that "
-                "declares MASKS"
-            )
-        # A target-only model would silently ignore requested covariates.
-        if getattr(self.task, "target_channels", ()) or getattr(
-            self.task, "calendar", ()
-        ):
-            if not info(category="models", name=self.model.name).get("COVARIATES"):
-                raise ValueError(
-                    f"model {self.model.name!r} takes no covariates; drop task "
-                    "target_channels/calendar or pick a model that declares COVARIATES"
-                )
-        # Past covariates need a model that reads them, not only calendar marks.
-        if getattr(self.task, "target_channels", ()) and "past" not in info(
-            category="models", name=self.model.name
-        ).get("COVARIATES", ()):
-            raise ValueError(f"model {self.model.name!r} reads no past covariates")
-        # A model whose state cannot be averaged (a serialized tree ensemble) names
-        # the strategies that never average it.
-        strategies = info(category="models", name=self.model.name).get("STRATEGIES")
-        if strategies is not None and self.strategy.name not in strategies:
-            raise ValueError(
-                f"model {self.model.name!r} supports strategies {strategies}, "
-                f"not {self.strategy.name!r}"
-            )
-        # A strategy tied to a model's structure (SplitNN's party blocks) or to
-        # datasets names them, or a family class they inherit (`Panel`); its TASKS
-        # are checked above.
-        strategy = info(category="strategies", name=self.strategy.name)
-        models = strategy.get("MODELS")
-        if models is not None and not _named(
-            component=get(category="models", name=self.model.name), names=models
-        ):
-            raise ValueError(
-                f"strategy {self.strategy.name!r} supports models {models}, "
-                f"not {self.model.name!r}"
-            )
-        sources = strategy.get("SOURCES")
-        # Combining changes a dataset's structure, so the combination is what counts.
-        category, data = (
-            ("data/sources", self.data.source)
-            if self.data.source.combine is None
-            else ("data/combined", self.data.source.combine)
-        )
-        if sources is not None and not _named(
-            component=get(category=category, name=data.name), names=sources
-        ):
-            raise ValueError(
-                f"strategy {self.strategy.name!r} supports sources {sources}, "
-                f"not {data.name!r}"
-            )
-        models = info(category="initializers", name=self.initialization.name).get(
-            "MODELS"
-        )
-        if models is not None and self.model.name not in models:
-            raise ValueError(
-                f"initialization {self.initialization.name!r} is for {models}, "
-                f"not {self.model.name!r}"
-            )
+        pairs: dict[str, Any] = {
+            "source": self.data.source.name,
+            "combine": getattr(self.data.source.combine, "name", None),
+            "model": self.model.name,
+            "strategy": self.strategy.name,
+            "initializer": self.initialization.name,
+            "past": bool(getattr(self.task, "target_channels", ())),
+            "calendar": bool(getattr(self.task, "calendar", ())),
+        }
+        reason = compatible(**pairs)
+        if reason is not None:
+            raise ValueError(reason)
         if self.client_model is not None:
             require(category="models", name=self.client_model.name, task=task)
-            if not info(category="strategies", name=self.strategy.name).get(
-                "CLIENT_MODEL"
-            ):
-                raise ValueError(
-                    f"strategy {self.strategy.name!r} trains the shared model on "
-                    "every client; client_model needs a strategy that declares "
-                    "CLIENT_MODEL"
-                )
+            reason = compatible(strategy=self.strategy.name, client_model=True)
+            if reason is not None:
+                raise ValueError(reason)
+        strategy = info(category="strategies", name=self.strategy.name)
         finetune_epochs = getattr(self.evaluation, "finetune_epochs", 0)
         if strategy.get("FINETUNE") and finetune_epochs <= 0:
             raise ValueError(
                 f"strategy {self.strategy.name!r} is scored after local fine-tuning; "
                 "set evaluation.finetune_epochs > 0"
+            )
+        if finetune_epochs and self.evaluation.patience:
+            raise ValueError(
+                "evaluation.finetune_epochs scores the last planned round, which "
+                "evaluation.patience may never reach; set patience to 0"
             )
         if finetune_epochs and (
             self.client_model is not None
@@ -615,11 +573,6 @@ def _selected_components(
     yield from walk(value=experiment, path="")
 
 
-def _named(*, component: type, names: tuple[str, ...]) -> bool:
-    """Whether a component class, or a family class it inherits, is among `names`."""
-    return any(cls.__name__ in names for cls in component.__mro__)
-
-
 def _merged(*, current: Any, component: dict[str, Any]) -> dict[str, Any]:
     """A component with the current one's name (or none) overrides its fields; another name replaces it."""
     if isinstance(current, dict) and component.get(
@@ -654,6 +607,17 @@ def _group_values(*, base: dict[str, Any], group: Any) -> dict[str, Any]:
         if key in group:
             values[key] = group[key]
     return values
+
+
+def _network(*, source: Any) -> dict[str, str] | None:
+    """The settings that identify a source with a road graph; None for any other source."""
+    if not hasattr(get(category="data/sources", name=source.name), "graph"):
+        return None
+    return {
+        key: getattr(source, key)
+        for key in ("name", "variant", "raw_path")
+        if hasattr(source, key)
+    }
 
 
 def _lengths(*, data: DataConfig) -> tuple[int, int, int]:
@@ -729,6 +693,16 @@ _SERIAL_SPLIT_WORKERS = 1
 _SWITCH_NOTED: list[bool] = []
 
 
+def _unknown_field(
+    *, where: str, extra: Iterable[str], known: Iterable[str]
+) -> UnknownFieldError:
+    known = sorted(set(known) - {"name"})
+    named = ", ".join(
+        f"{key!r}{suggest(name=key, choices=known)}" for key in sorted(extra)
+    )
+    return UnknownFieldError(f"{where} has no {named}; it has: {', '.join(known)}")
+
+
 def _resolve(*, namespace: str, raw: Any) -> Any:
     if not isinstance(raw, dict):
         raise TypeError(f"{namespace} config must be an object")
@@ -787,6 +761,11 @@ def _resolve(*, namespace: str, raw: Any) -> Any:
             phase: tuple(metric_names)
             for phase, metric_names in values["metrics"].items()
         }
+    known = signature(config_type).parameters.keys()
+    if values.keys() - known:
+        raise _unknown_field(
+            where=f"{namespace} ({name})", extra=values.keys() - known, known=known
+        )
     config = config_type(**values)
     # Every component's declared field limits hold, whether or not its own __post_init__ checks them.
     check(config)

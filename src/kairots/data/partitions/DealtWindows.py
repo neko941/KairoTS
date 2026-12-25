@@ -2,9 +2,10 @@
 
 Validation and test windows stay whole, so every client is scored on the complete test period.
 The scaler is fitted on the whole train period, as one dataset scaler.
+`contiguous` cuts the train windows into equal parts in time order (numpy `array_split`).
 `iid` shuffles the train windows and gives each client an equal contiguous share of the shuffled order.
 `dirichlet` gives each client `min_client_windows` windows plus a Dirichlet(`alpha`) share of the rest, in time order, the rounding remainder to client 0.
-Both follow WearTheClo/PiXTime@564c646 fl/partitioner.py (numpy legacy seeding)."""
+The last two follow WearTheClo/PiXTime@564c646 fl/partitioner.py (numpy legacy seeding)."""
 
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
@@ -21,7 +22,7 @@ class DealtWindows:
     class Config(Concentrated.Config):
         name: str = "DealtWindows"
         num_clients: Annotated[int, Range(low=1)] = 8
-        deal: Literal["iid", "dirichlet"] = "iid"
+        deal: Literal["iid", "dirichlet", "contiguous"] = "iid"
         min_client_windows: Annotated[int, Range(low=0)] = 10
         seed: int = 42
 
@@ -47,8 +48,9 @@ class DealtWindows:
         count, clients = len(windows), self.config.num_clients
         random = np.random.RandomState(self.config.seed)
         order = np.arange(count)
-        if self.config.deal == "iid":
-            random.shuffle(order)
+        if self.config.deal != "dirichlet":
+            if self.config.deal == "iid":
+                random.shuffle(order)
             sizes = np.full(clients, count // clients)
             sizes[: count % clients] += 1
         else:

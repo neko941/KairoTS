@@ -16,13 +16,29 @@ def group_names(*, constants: dict) -> tuple[str, ...]:
 
 
 def groups(*, components: dict[str, dict]) -> list[str]:
-    """Largest group first, ties by name; "" collects components without a GROUP."""
+    """Largest family first, then its largest branch, ties by name; "" collects components without a GROUP."""
     counts = Counter(
         group
         for constants in components.values()
         for group in group_names(constants=constants)
     )
-    return sorted(counts, key=lambda group: (-counts[group], group))
+    # A family's branches, such as "Recurrent > xLSTM", stay together.
+    totals = Counter(
+        family
+        for constants in components.values()
+        for family in {
+            name.split(" > ")[0] for name in group_names(constants=constants)
+        }
+    )
+    return sorted(
+        counts,
+        key=lambda group: (
+            -totals[group.split(" > ")[0]],
+            group.split(" > ")[0],
+            -counts[group],
+            group,
+        ),
+    )
 
 
 def families(*, category: str) -> list[str]:

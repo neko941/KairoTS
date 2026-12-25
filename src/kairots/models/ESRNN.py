@@ -7,7 +7,7 @@ DOI: 10.1016/j.ijforecast.2019.03.017
 Preprint: none
 Code: https://github.com/Mcompetitions/M4-methods/tree/6c1067e5a57161249b17289a565178dc7a3fb3ca
 ID: 118
-Family: Model > Statistical, Model > Recurrent
+Family: Model > Statistical > Exponential smoothing, Model > Recurrent > Standard cell
 Tasks: Forecasting
 
 .. rubric:: What
@@ -60,7 +60,7 @@ from kairots.models.base import HiddenWidth
 
 
 class ESRNN(SmoothedRecurrent):
-    GROUP = ("Statistical", "Recurrent")
+    GROUP = ("Statistical > Exponential smoothing", "Recurrent > Standard cell")
     TASKS = ("Forecasting",)
     STRATEGIES = ("Centralized",)
     # The one-hot domain channels arrive as past covariates after the series.

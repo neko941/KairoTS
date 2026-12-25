@@ -1,0 +1,221 @@
+{
+  "reproduces": {
+    "paper": "arXiv:2606.08226v1"
+  },
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "CHBMIT",
+      "raw_path": "datasets/CHBMIT/raw",
+      "batch_size": 64,
+      "montage": [
+        "FP1-F7",
+        "F7-T7",
+        "T7-P7",
+        "P7-O1",
+        "FP1-F3",
+        "F3-C3",
+        "C3-P3",
+        "P3-O1",
+        "FP2-F4",
+        "F4-C4",
+        "C4-P4",
+        "P4-O2",
+        "FP2-F8",
+        "F8-T8",
+        "T8-P8",
+        "P8-O2"
+      ],
+      "target": "prediction",
+      "horizon_minutes": 0.0,
+      "preictal_minutes": 30.0,
+      "interictal_minutes": 240.0,
+      "window_seconds": 10,
+      "background_ratio": 1.0,
+      "band_pass": [
+        0.5,
+        40.0
+      ],
+      "notch_hz": 60.0,
+      "resample_hz": 200,
+      "num_classes": 2,
+      "cases": [
+        "chb01",
+        "chb02",
+        "chb03",
+        "chb04",
+        "chb05",
+        "chb06",
+        "chb07",
+        "chb08",
+        "chb09",
+        "chb10",
+        "chb11",
+        "chb13",
+        "chb14",
+        "chb15",
+        "chb16",
+        "chb17",
+        "chb18",
+        "chb19",
+        "chb20",
+        "chb21",
+        "chb22",
+        "chb23"
+      ],
+      "validation_fraction": 0.2,
+      "undersample_test": false
+    },
+    "partition": {
+      "name": "IID",
+      "num_clients": 1,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "CGMambaNet"
+  },
+  "learner": {
+    "name": "Gradient",
+    "learning_rate": 0.0003,
+    "epochs": 1,
+    "optimizer": {
+      "name": "AdamW",
+      "weight_decay": 0.0001
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 50
+  },
+  "scheduler": {
+    "name": "Cosine",
+    "warmup_iterations": 5
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "BinaryCrossEntropy",
+    "metrics": {
+      "validation": [
+        "AUROC"
+      ],
+      "test": [
+        "BinaryCrossEntropy",
+        "AUROC",
+        "Recall",
+        "Specificity",
+        "Accuracy"
+      ]
+    },
+    "selection_metric": "AUROC"
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  },
+  "sweep": [
+    {
+      "model.components": [
+        "baseline",
+        "cnn",
+        "full"
+      ]
+    },
+    {
+      "data.source.test_cases": [
+        [
+          "chb01"
+        ],
+        [
+          "chb02"
+        ],
+        [
+          "chb03"
+        ],
+        [
+          "chb04"
+        ],
+        [
+          "chb05"
+        ],
+        [
+          "chb06"
+        ],
+        [
+          "chb07"
+        ],
+        [
+          "chb08"
+        ],
+        [
+          "chb09"
+        ],
+        [
+          "chb10"
+        ],
+        [
+          "chb11"
+        ],
+        [
+          "chb13"
+        ],
+        [
+          "chb14"
+        ],
+        [
+          "chb15"
+        ],
+        [
+          "chb16"
+        ],
+        [
+          "chb17"
+        ],
+        [
+          "chb18"
+        ],
+        [
+          "chb19"
+        ],
+        [
+          "chb20"
+        ],
+        [
+          "chb21"
+        ],
+        [
+          "chb22"
+        ],
+        [
+          "chb23"
+        ]
+      ]
+    },
+    {
+      "runtime.seed": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}

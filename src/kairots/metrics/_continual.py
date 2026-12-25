@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2510.21491v1
 Code: none
 ID: 2467
-Family: Metric
+Family: Continual
 Tasks: Forecasting
 
 `matrix[i][j]` is the model's error after task `i` on task `j`'s test windows.

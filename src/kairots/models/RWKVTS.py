@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2401.09093v1
 Code: https://github.com/howard-hou/RWKV-TS/tree/33ff202fe6574af8cf81edc68c8db6250e5e71fe
 ID: 412
-Family: Model > Recurrent
+Family: Model > Recurrent > RWKV
 Tasks: Forecasting
 Time complexity: L
 Memory complexity: L
@@ -34,7 +34,7 @@ from kairots.models.base import Dropout, EncoderDepth, Model
 
 
 class RWKVTS(Model):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > RWKV"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

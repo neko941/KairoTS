@@ -4,6 +4,8 @@ Granularity: Varies
 Variates: Varies (6 for BasicMotions)
 Clients: 9 archives
 Download: Auto
+
+`input_channels` may name some of a problem's channels; only those are read.
 """
 
 from dataclasses import dataclass
@@ -283,7 +285,8 @@ class UEA(Panel):
     def load(cls, *, config: Config) -> UEA:
         problem, _, channels, input_length, num_classes = cls._variant(config=config)
         if (
-            config.input_channels != channels
+            not config.input_channels
+            or not set(config.input_channels) <= set(channels)
             or config.input_length != input_length
             or config.num_classes != num_classes
         ):
@@ -299,10 +302,10 @@ class UEA(Panel):
                 for index, label in enumerate(classes)
             }
             for dimensions, label in zip(samples, labels, strict=True):
-                if len(dimensions) != len(config.input_channels):
+                if len(dimensions) != len(channels):
                     raise ValueError(
-                        f"{path.name}: {len(dimensions)} dimensions, config names "
-                        f"{len(config.input_channels)} channels"
+                        f"{path.name}: {len(dimensions)} dimensions, {problem} has "
+                        f"{len(channels)} channels"
                     )
                 length = len(dimensions[0])
                 if any(len(series) != config.input_length for series in dimensions):
@@ -317,7 +320,10 @@ class UEA(Panel):
                             "step": list(range(length)),
                             "fold": [fold.lower()] * length,
                             "label": [class_ids[label]] * length,
-                            **dict(zip(config.input_channels, dimensions, strict=True)),
+                            **{
+                                channel: dimensions[channels.index(channel)]
+                                for channel in config.input_channels
+                            },
                         },
                         schema_overrides={
                             "sample": pl.Int32,

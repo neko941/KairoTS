@@ -1,15 +1,16 @@
-"""CHB-MIT Scalp EEG (Shoeb, MIT 2009; PhysioNet chbmit 1.0.0): seizure detection, one client per case.
+"""CHB-MIT Scalp EEG (Shoeb, MIT 2009; PhysioNet chbmit 1.0.0): seizure detection or prediction, one client per case.
 
 Granularity: 256 Hz
 Variates: 18
 Clients: 24 cases
 Download: Auto
-Data note: Scalp EEG cut into windows; seizure vs non-seizure labels.
+Data note: Scalp EEG cut into windows; seizure vs non-seizure labels, or preictal vs interictal with `target="prediction"`.
 
 24 cases from 23 pediatric patients (chb21 is chb01 recorded 1.5 years later), 256 Hz, EDF files.
 Each recording is cut into `window_seconds` windows every `stride_seconds` (default: no overlap) of the 18 bipolar channels every montage shares.
 `band_pass` (low, high) Hz applies a zero-phase fourth-order Butterworth band-pass to each channel; `standardize` z-scores each channel of a recording.
 `per_window` applies both to each window instead of each recording.
+`standardize_windows` z-scores each channel of each window after the recording's filters and resampling.
 `notch_hz` then removes that frequency with a zero-phase `iirnotch` (Q 30), and `resample_hz` resamples polyphase (`resample_poly`).
 Windows are cut at the resampled rate; `amplitude_limit` drops every window with a channel beyond that many microvolts.
 `validation_fraction` moves that random share of each case's training windows to validation, before undersampling.
@@ -18,6 +19,7 @@ A window fully inside a seizure of the case's summary file is "seizure", one ful
 With `target="prediction"` the summary's file start times place every recording on one clock per case.
 A window fully inside `[onset - horizon - preictal, onset - horizon)` of a seizure is "preictal" (label 1).
 One at least `interictal_minutes` from every seizure is "interictal" (label 0); the rest are dropped.
+`postictal_minutes` also drops that span after each seizure's end, even where it is preictal to the next one.
 Per case, the last `ceil(0.2 * n)` of its n seizure recordings, in file order, and every recording after the first of them are the test fold.
 With `test_cases`, those cases are wholly test and the others wholly train (subject-wise evaluation); `validation_cases` are wholly validation.
 Each fold keeps all its seizure windows and `background_ratio` times as many non-seizure windows.
@@ -72,6 +74,7 @@ CASES = tuple(f"chb{number:02d}" for number in range(1, 25))
 @dataclass(kw_only=True)
 class CHBMIT(Panel):
     GROUP = "Health"
+    EXTRA = "signal"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)
@@ -95,6 +98,8 @@ class CHBMIT(Panel):
         standardize: bool = False
         # Band-pass and z-score each window, not each recording.
         per_window: bool = False
+        # Z-score each window after the recording's filters and resampling.
+        standardize_windows: bool = False
         # 0: none. Applied after the band-pass, before resampling.
         notch_hz: float = 0.0
         # 0 keeps 256 Hz.
@@ -113,6 +118,7 @@ class CHBMIT(Panel):
         horizon_minutes: float = 30.0
         preictal_minutes: float = 30.0
         interictal_minutes: float = 240.0
+        postictal_minutes: Annotated[float, Range(low=0)] = 0.0
         per_channel: bool = False
         input_length: int = 0
         num_classes: int = 2
@@ -131,6 +137,8 @@ class CHBMIT(Panel):
                 raise ValueError("CHBMIT band_pass is (low, high) Hz")
             if self.per_window and (self.notch_hz or self.resample_hz):
                 raise ValueError("CHBMIT notch and resampling apply per recording")
+            if self.standardize_windows and (self.standardize or self.per_window):
+                raise ValueError("CHBMIT standardize_windows replaces standardize")
             if not self.input_channels:
                 self.input_channels = ("eeg",) if self.per_channel else self.montage
             if self.input_channels != (("eeg",) if self.per_channel else self.montage):
@@ -316,12 +324,13 @@ class CHBMIT(Panel):
         gap = config.interictal_minutes * 60
         lead = config.horizon_minutes * 60
         span = config.preictal_minutes * 60
+        after = config.postictal_minutes * 60
         for onset, end in events:
             labels[(seconds > onset - gap) & (seconds < end + gap)] = -1
         for onset, _ in events:
             labels[(seconds >= onset - lead - span) & (seconds < onset - lead)] = 1
         for onset, end in events:
-            labels[(seconds >= onset) & (seconds < end)] = -1
+            labels[(seconds >= onset) & (seconds < end + after)] = -1
         return labels
 
     @classmethod
@@ -480,6 +489,10 @@ class CHBMIT(Panel):
                             sections=sections,
                             standardize=config.standardize,
                             rate=native,
+                        )
+                    if config.standardize_windows:
+                        window = cls._clean(
+                            values=window, sections=None, standardize=True
                         )
                     samples[position] = window
                 cleaned.pop(index, None)

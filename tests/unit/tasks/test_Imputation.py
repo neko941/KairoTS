@@ -90,3 +90,26 @@ def test_imputation_config_feeds_the_target_window_to_the_model() -> None:
     assert experiment.model.input_length == experiment.model.output_length == 96
     assert experiment.model.head == "Forecasting"
     assert experiment.evaluation.loss == "MSE"
+
+
+def test_segments_hide_runs_of_the_asked_length_and_share() -> None:
+    task = Imputation(config=Imputation.Config(mask_ratio=0.35, segment_length=16))
+    batch_y = torch.randn(2000, 256, 2, generator=torch.Generator().manual_seed(0))
+    _, target = task.prepare(
+        batch_x=batch_y[:, :0],
+        batch_y=batch_y,
+        output_length=256,
+        generator=torch.Generator().manual_seed(1),
+    )
+    hidden = target.isfinite()
+    assert abs(hidden.double().mean().item() - 0.35) < 0.01
+    ends = (hidden[:, :-1] & ~hidden[:, 1:]).sum() / hidden[:, :-1].sum()
+    assert abs(1 / ends.item() - 16) < 0.5
+    # Every channel has runs of its own.
+    assert not torch.equal(hidden[..., 0], hidden[..., 1])
+
+
+@pytest.mark.parametrize("options", [(0.25, 0.5), (0.9, 5.0), (0.25, -1.0)])
+def test_impossible_segments_are_refused(options: tuple[float, float]) -> None:
+    with pytest.raises(ValueError):
+        Imputation.Config(mask_ratio=options[0], segment_length=options[1])

@@ -8,6 +8,7 @@ from kairots.metrics.MAE import MAE
 
 
 class MedianMAE(MAE):
+    GROUP = "Point forecast > Scale-dependent"
     ROLES = ("metric",)
     TASKS = ("ProbabilisticImputation",)
     NEEDS = ("samples", "target")

@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2107.03502v2
 Code: https://github.com/ermongroup/CSDI/tree/7f24a436f08d98853a6b43d4f7f04e5a65ecdf27
 ID: 429
-Family: Model > Generative
+Family: Model > Generative > Diffusion
 Tasks: Imputation, Forecasting
 
 Tashiro et al., NeurIPS 2021, arXiv:2107.03502v2.
@@ -53,7 +53,7 @@ MAX_PARALLEL_SAMPLES = 128
 
 
 class CSDI(Model):
-    GROUP = "Generative"
+    GROUP = "Generative > Diffusion"
     TASKS = ("ProbabilisticImputation",)
     REQUIRES = {
         "task.calendar": ((), ("ElapsedHours",)),

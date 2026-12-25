@@ -7,7 +7,7 @@ DOI: 10.1109/JIOT.2025.3647705
 Preprint: arXiv:2308.11200v1
 Code: https://github.com/lss-1138/SegRNN/tree/8e869ecfdf1daab3a0ba14d1d620796c1a5d2c4f
 ID: 351
-Family: Model > Recurrent
+Family: Model > Recurrent > Standard cell
 Tasks: Forecasting
 
 Channel-independent forecasting over non-overlapping time segments of length `segment_length`.
@@ -29,7 +29,7 @@ from kairots.models.base import Dropout, Model
 
 
 class SegRNN(Model):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > Standard cell"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

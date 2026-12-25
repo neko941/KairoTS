@@ -7,7 +7,7 @@ DOI: 10.1038/s41598-018-24271-9
 Preprint: arXiv:1606.01865
 Code: none
 ID: none
-Family: Model > Recurrent
+Family: Model > Recurrent > Irregular time
 Tasks: Classification
 OpenReview: https://openreview.net/forum?id=BJC8LF9ex
 
@@ -27,7 +27,7 @@ from kairots.models.base import Dropout, HiddenWidth, Model
 
 
 class GRUD(Model):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > Irregular time"
     TASKS = ("Classification",)
     # Reads NaN as unobserved (masks and time since last observation).
     MASKS = True

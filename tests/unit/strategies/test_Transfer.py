@@ -39,6 +39,29 @@ def test_frozen_parameters_keep_their_values() -> None:
             assert not torch.equal(value, before[name])
 
 
+def test_parameters_the_model_froze_stay_frozen() -> None:
+    torch.manual_seed(0)
+    model = DLinear(
+        config=DLinear.Config(input_length=8, output_length=3, input_channels=2)
+    )
+    for name, parameter in model.named_parameters():
+        parameter.requires_grad_("linear_seasonal" not in name)
+    before = {name: value.detach().clone() for name, value in model.named_parameters()}
+    learner = Gradient(config=Gradient.Config(learning_rate=0.1))
+    Transfer.Client().fit(
+        learner=learner,
+        model=model,
+        optimizer=learner.optimizer(model=model),
+        batches=[(torch.randn(4, 8, 2), torch.randn(4, 3, 2))],
+        epochs=1,
+        device=torch.device("cpu"),
+        loss_function=MSE(config=MSE.Config()),
+        reference_parameters={},
+    )
+    for name, value in model.named_parameters():
+        assert torch.equal(value, before[name]) == ("linear_seasonal" in name)
+
+
 def test_train_windows_keeps_the_last_windows_before_the_cut(
     workspace_tmp_path: Path,
 ) -> None:

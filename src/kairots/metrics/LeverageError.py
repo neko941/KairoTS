@@ -14,6 +14,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class LeverageError:
+    GROUP = "Generation > Dependence"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

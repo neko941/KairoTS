@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2304.08424v5
 Code: none
 ID: 293
-Family: Model > MLP
+Family: Model > MLP > Dense encoder
 Tasks: Forecasting
 
 It reads covariates for the history and forecast window.
@@ -43,7 +43,7 @@ from kairots.models.base import Dropout, EncoderDepth, HiddenWidth, Model
 
 
 class TiDE(Model):
-    GROUP = "MLP"
+    GROUP = "MLP > Dense encoder"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")
 

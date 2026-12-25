@@ -12,6 +12,7 @@ from typing import Any
 import torch
 from torch import Tensor, nn
 
+from kairots.learners.base import training_loss
 from kairots.optimizers.base import UpdateBudget
 from kairots.registry import get
 from kairots.replay.base import Replay
@@ -80,8 +81,13 @@ class Online:
         with torch.enable_grad():
             for _ in range(self.config.steps):
                 self.optimizer.zero_grad()
-                loss_function(
-                    prediction=model(batch_x=batch_x), target=batch_y
+                training_loss(
+                    model=model,
+                    prediction=model(batch_x=batch_x),
+                    batch_x=batch_x,
+                    batch=(batch_x, batch_y),
+                    device=batch_x.device,
+                    loss_function=loss_function,
                 ).backward()
                 self.optimizer.step()
                 self.updates += 1

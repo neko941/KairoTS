@@ -170,3 +170,10 @@ def test_forecast_shape_and_gradient() -> None:
     assert prediction.shape == (3, 8, 5)
     prediction.square().mean().backward()
     assert batch_x.grad is not None and torch.isfinite(batch_x.grad).all()
+
+
+def test_large_features_keep_a_finite_gradient() -> None:
+    layer = _ChebyshevKAN(input_size=4, output_size=4, order=3, squashes=1)
+    features = torch.full((1, 2, 4), 12.0, requires_grad=True)
+    layer(features=features).sum().backward()
+    assert features.grad is not None and torch.isfinite(features.grad).all()

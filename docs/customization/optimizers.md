@@ -13,9 +13,10 @@ Each selectable optimizer has a nested `Config`.
 }
 ```
 
-`Adam` is the default, with zero weight decay.
+`Adam` is the default, with zero weight decay and `epsilon` 1e-8.
 `SGD` defaults to zero momentum and weight decay.
 `AdamW` decouples weight decay from the Adam step.
+`RMSprop` divides each step by a running gradient magnitude; `decay` 0.9 and `epsilon` 1e-7 are Keras's defaults.
 `Adapted` has its own `evaluation.optimizer` with the same contract; its learning rate belongs to the evaluation config.
 Plain optimizer-name strings are rejected.
 CLI overrides use `--learner.optimizer.name` and nested option paths.

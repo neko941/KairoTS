@@ -68,3 +68,16 @@ def test_fedavg_matches_summing_each_weighted_tensor_bit_for_bit() -> None:
         )
         assert value.dtype == expected.dtype
         assert torch.equal(value, expected)
+
+
+@pytest.mark.parametrize(
+    "count, ratio, selected", [(100, 0.07, 7), (50, 0.14, 7), (10, 0.25, 3)]
+)
+def test_join_ratio_ignores_float_error(
+    count: int, ratio: float, selected: int
+) -> None:
+    strategy = FedAvg(config=FedAvg.Config(join_ratio=ratio))
+    chosen = strategy.select_clients(
+        client_ids=list(range(count)), current_iteration=0, seed=0
+    )
+    assert len(chosen) == selected

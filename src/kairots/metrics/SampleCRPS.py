@@ -9,6 +9,7 @@ from kairots.metrics._mean import add, mean, merge
 
 
 class SampleCRPS:
+    GROUP = "Probabilistic forecast > Distribution score"
     ROLES = ("loss", "metric")
     TASKS = ("SampleForecasting", "ProbabilisticImputation")
     NEEDS = ("samples", "target")

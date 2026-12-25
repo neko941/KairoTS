@@ -14,6 +14,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class CoverageError:
+    GROUP = "Probabilistic forecast > Interval"
     ROLES = ("metric",)
     TASKS = ("ProbabilisticForecasting",)
     NEEDS = ("quantile_prediction", "target")

@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 import torch
 
+from kairots.layers.HistogramTrees import build_tree, cuts_for
 from kairots.models.XGBoost import XGBoost
 
 
@@ -77,3 +78,29 @@ def test_xgboost_fits_and_round_trips_state() -> None:
     size = model.booster.numel()
     model.fit(batch_x=batch_x, batch_y=batch_y)
     assert model.booster.numel() > size
+
+
+def test_a_split_is_scored_on_the_rows_it_separates() -> None:
+    def gain(*, gradient: np.ndarray, left: np.ndarray) -> float:
+        return sum(
+            gradient[side].sum() ** 2 / (side.sum() + 1) for side in (left, ~left)
+        )
+
+    for seed in range(20):
+        generator = np.random.default_rng(seed)
+        # Repeated integers put many values exactly on a cut.
+        features = generator.integers(0, 60, (200, 1)).astype(np.float64)
+        gradient = generator.normal(size=200)
+        cuts = cuts_for(features=features, bins=16)
+        root = build_tree(
+            features=features,
+            gradient=gradient,
+            cuts=cuts,
+            max_depth=1,
+            learning_rate=1.0,
+        )[0]
+        best = max(
+            gain(gradient=gradient, left=features[:, 0] <= cut) for cut in cuts[0]
+        )
+        chosen = gain(gradient=gradient, left=features[:, 0] <= root["threshold"])
+        assert chosen == pytest.approx(best)

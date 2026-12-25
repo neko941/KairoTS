@@ -7,7 +7,7 @@ DOI: 10.1609/aaai.v40i24.39121
 Preprint: arXiv:2601.09237v1
 Code: https://github.com/Zaiwen/XLinear/tree/8398e656e945da84a79e8b2f64af8f3f68842e19
 ID: 8057
-Family: Model > MLP
+Family: Model > MLP > Gated
 Tasks: Forecasting
 
 The paper's "using only the global tokens" (Ablation Study, Table 7).
@@ -29,7 +29,7 @@ from kairots.limits import check
 
 
 class XLinearGT(GatedTokens):
-    GROUP = "MLP"
+    GROUP = "MLP > Gated"
     TASKS = ("Forecasting",)
     COVARIATES = ("past",)
     REQUIRES = {"task.calendar": ((),)}

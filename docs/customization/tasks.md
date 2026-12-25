@@ -30,6 +30,7 @@ flowchart LR
 | Imputation | `MaskedImputation` | the hidden values, from a model that also sees the mask |
 | Imputation | `ProbabilisticImputation` | sampled hidden values |
 | Imputation | `MaskedPatches` | hidden patches, for pre-training |
+| Imputation | `Reconstruction` | the input window itself, to pre-train an autoencoder |
 | Classification | `Classification` | one label per window |
 | Detection | `AnomalyDetection` | a reconstruction, whose error is thresholded |
 | Generation | `Generation` | new windows |

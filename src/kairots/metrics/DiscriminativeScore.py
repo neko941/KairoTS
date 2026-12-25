@@ -16,6 +16,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class DiscriminativeScore:
+    GROUP = "Generation > Sample"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

@@ -12,6 +12,7 @@ from kairots.metrics.ACFError import ACFError
 
 
 class VolatilityClusteringError(ACFError):
+    GROUP = "Generation > Dependence"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

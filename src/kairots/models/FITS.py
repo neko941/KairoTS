@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2307.03756v3
 Code: https://github.com/VEWOXIC/FITS/tree/d040bb015b6299da26d879b90dd19c80fb72c160
 ID: 339
-Family: Model > Linear
+Family: Model > Linear > Trained
 Tasks: Forecasting, Anomaly detection
 OpenReview: https://openreview.net/forum?id=bWcnvZ3qMb
 
@@ -43,7 +43,7 @@ from kairots.models.base import Model
 
 
 class FITS(Model):
-    GROUP = "Linear"
+    GROUP = "Linear > Trained"
     TASKS = ("Forecasting", "AnomalyDetection")
 
     @dataclass(kw_only=True)

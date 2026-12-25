@@ -1,0 +1,111 @@
+{
+  "reproduces": {
+    "paper": "TMLR 2023, arXiv:2303.06053v5",
+    "code": "https://github.com/google-research/google-research/tree/b58316bfe718ba898b4a6f332624186b17140061/tsmixer/tsmixer_basic"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "JenaWeather",
+      "repeated_dates": "keep",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 512,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        36887,
+        42157,
+        52696
+      ],
+      "continuity": "rows"
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": false
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "TSMixer",
+    "activation": "relu"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MSE",
+    "patience": 5,
+    "metrics": {
+      "validation": [
+        "MSE"
+      ],
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  },
+  "sweep": [
+    {
+      "data.split.output_length": [
+        96,
+        192,
+        336,
+        720
+      ],
+      "learner.learning_rate": [
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "model.encoder_layers": [
+        4,
+        8,
+        2,
+        8
+      ],
+      "model.dropout": [
+        0.3,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "model.hidden": [
+        64,
+        32,
+        8,
+        16
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@ DOI: none
 Preprint: none
 Code: none
 ID: none
-Family: Metric
+Family: Anomaly detection > Threshold
 Tasks: Anomaly detection
 
 If any step of a labeled anomaly segment is predicted, the whole segment counts as detected.
@@ -23,6 +23,7 @@ from kairots.metrics.F1 import F1
 
 
 class AdjustedF1(F1):
+    GROUP = "Anomaly detection > Threshold"
     ROLES = ("metric",)
     TASKS = ("AnomalyDetection",)
     NEEDS = ("anomaly_predictions", "labels")

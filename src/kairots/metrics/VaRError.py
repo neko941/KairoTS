@@ -13,6 +13,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class VaRError:
+    GROUP = "Generation > Distribution"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

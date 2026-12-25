@@ -28,7 +28,13 @@ def test_m4_owa_matches_formula_and_merges() -> None:
             seasonal_scale=seasonal_scale[index],
             m4_context=context,
         )
+    pooled, alone = M4OWA(), first.compute()
+    pooled.merge(other=first)
+    pooled.merge(other=second)
+    # Pooling clients leaves each client's own score alone.
+    assert first.compute() == alone
     first.merge(other=second)
+    assert pooled.compute() == pytest.approx(first.compute())
 
     denominator = prediction.abs() + target.abs()
     smape = (200 * (prediction - target).abs() / denominator).mean().item()

@@ -10,7 +10,7 @@ ID: 5250
 Family: Data > Source
 Tasks: Anomaly detection
 Variates: 38
-Clients: 8 machines (group1) · 28 (all)
+Clients: 8 machines (group1) · 1 joined series or 28 machines (all)
 Download: Auto
 
 Each machine has a train file (unlabeled, mostly normal), a test file and per-step test labels, 38 channels each.
@@ -29,6 +29,7 @@ import polars as pl
 
 from kairots.data._download import RemoteFile
 from kairots.data.kinds.Multivariate import Multivariate
+from kairots.data.sources import _anomaly
 
 URL_ROOT = (
     "https://raw.githubusercontent.com/NetManAIOps/OmniAnomaly/master/"
@@ -236,6 +237,11 @@ class SMD(Multivariate):
         input_channels: tuple[str, ...] = tuple(
             f"channel_{index:02d}" for index in range(38)
         )
+        # Variant `all`: one client per machine instead of one joined series.
+        entities: bool = False
+        # Min-max scale the train and the test part each by its own range (the IncFed
+        # MD-RS code). The test range is then read from test data; use with Identity.
+        scale_files: bool = False
 
     @classmethod
     def raw_files(cls, *, config: Config) -> list[Path]:
@@ -277,6 +283,8 @@ class SMD(Multivariate):
             )
             if train.shape[1] != len(config.input_channels) or len(labels) != len(test):
                 raise ValueError(f"{machine}: unexpected SMD file shapes")
+            if config.scale_files:
+                train, test = (_anomaly.scaled(values=part) for part in (train, test))
             values = np.concatenate([train, test]).astype(np.float32)
             clients.append(
                 (
@@ -293,7 +301,8 @@ class SMD(Multivariate):
                     ),
                 )
             )
-        if config.variant == "all":
+        joined = config.variant == "all" and not config.entities
+        if joined:
             train_rows: list[np.ndarray] = []
             test_rows: list[np.ndarray] = []
             test_labels: list[np.ndarray] = []
@@ -319,7 +328,11 @@ class SMD(Multivariate):
             )
             clients = [("SMD", frame)]
         return cls(
-            name="SMDAll" if config.variant == "all" else "SMDGroup1",
+            name="SMDAll"
+            if joined
+            else "SMDMachines"
+            if config.variant == "all"
+            else "SMDGroup1",
             input_channels=config.input_channels,
             timestamps={},
             clients=clients,

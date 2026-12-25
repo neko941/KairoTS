@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2604.04475v1
 Code: https://github.com/LiweiDengDavid/FeDPM/tree/9397431d4f8b894605ef70a88dde5323602da575
 ID: 2431
-Family: Model > Transformer
+Family: Model > Transformer > Patch tokens
 Tasks: Forecasting
 
 Each channel is processed as an independent univariate series (paper Sec. 3.2, Encoder Module).
@@ -46,7 +46,7 @@ DECODERS = ("transformer", "cnn", "fc", "lstm", "gru")
 
 
 class FeDPM(Model):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Patch tokens"
     TASKS = ("Forecasting",)
     COVARIATES = ()
 

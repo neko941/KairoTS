@@ -147,9 +147,7 @@ class CompleteWindowRatio:
         if len(timestamps) < 3:
             raise ValueError("not enough complete windows to find shared calendar cuts")
         first = min(len(timestamps) - 1, int(len(timestamps) * ratios[0]))
-        second = min(
-            len(timestamps) - 1, int(len(timestamps) * (ratios[0] + ratios[1]))
-        )
+        second = min(len(timestamps) - 1, int(len(timestamps) * _held(ratios=ratios)))
         return timestamps[first], timestamps[second]
 
     def split(
@@ -192,7 +190,7 @@ class CompleteWindowRatio:
             # Ratios of rows, not of windows, so the borders do not move with the
             # input, offset or output length.
             first_cut = int(len(frame) * ratios[0])
-            second_cut = int(len(frame) * (ratios[0] + ratios[1]))
+            second_cut = int(len(frame) * _held(ratios=ratios))
         else:
             first_cut = bisect_left(dates, cut_dates[0])
             second_cut = bisect_left(dates, cut_dates[1])
@@ -220,3 +218,8 @@ class CompleteWindowRatio:
             name: windows[:: self.config.stride]
             for name, windows in assignments.items()
         }
+
+
+def _held(*, ratios: tuple[float, float, float]) -> float:
+    """The share before the test period; 0.7 + 0.1 is 0.8 here, not 0.7999999999999999."""
+    return float(np.round(ratios[0] + ratios[1], 12))

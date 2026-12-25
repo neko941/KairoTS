@@ -15,8 +15,15 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class MAE:
+    GROUP = "Point forecast > Scale-dependent"
     ROLES = ("loss", "metric")
-    TASKS = ("Forecasting", "Imputation", "MaskedImputation", "MaskedPatches")
+    TASKS = (
+        "Forecasting",
+        "Imputation",
+        "MaskedImputation",
+        "MaskedPatches",
+        "Reconstruction",
+    )
     NEEDS = ("point_prediction", "target")
     DIRECTION = "min"
 

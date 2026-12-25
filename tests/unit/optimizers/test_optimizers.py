@@ -82,3 +82,18 @@ def test_cli_types_options_from_the_selected_nested_optimizer(tmp_path: Path) ->
     )
     assert config.learner.optimizer.name == "SGD"
     assert config.learner.optimizer.momentum == 0.9
+
+
+def test_rmsprop_follows_its_update_rule() -> None:
+    parameter = torch.nn.Parameter(torch.tensor([1.0, -2.0]))
+    optimizer_type = get(category="optimizers", name="RMSprop")
+    optimizer = optimizer_type(
+        config=optimizer_type.Config(decay=0.9, epsilon=1e-3)
+    ).build(parameters=[parameter], learning_rate=0.1, fused=False)
+    expected, average = parameter.detach().clone(), torch.zeros(2)
+    for gradient in (torch.tensor([0.5, -1.0]), torch.tensor([2.0, 0.1])):
+        parameter.grad = gradient
+        optimizer.step()
+        average = 0.9 * average + 0.1 * gradient**2
+        expected -= 0.1 * gradient / (average.sqrt() + 1e-3)
+    torch.testing.assert_close(parameter.detach(), expected)

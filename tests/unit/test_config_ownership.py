@@ -46,6 +46,125 @@ _SHARED_HOMES = {
 
 # Only derived model fields have a category-wide exception. Other owners are exact.
 _REVIEWED_HOMES = {
+    "experts": {
+        "kairots.models.FFTS.FFTS.Config": "timescales with an expert of their own",
+        "kairots.models.DUET.DUET.Config": "number of temporal experts",
+    },
+    "top_k": {
+        "kairots.models.FFTS.FFTS.Config": "experts that count for a token",
+        "kairots.models.TimeMixer.TimeMixer.Config": "frequencies kept by the decomposition",
+    },
+    "kernel_size": {
+        "kairots.models.FFTS.FFTS.Config": "moving-average window",
+        "kairots.models.PatchTST.PatchTST.Config": "moving-average window",
+    },
+    "segment_length": {
+        "kairots.models.SegRNN.SegRNN.Config": "steps in a recurrent segment",
+        "kairots.tasks.Imputation.Imputation.Config": "mean steps in a hidden run",
+    },
+    "graph_layers": {
+        "kairots.models.AutoFed.AutoFed.Config": "graph-recurrent layers",
+        "kairots.models.STNet.STNet.Config": "graph convolutions of the road structure",
+        "kairots.strategies.REFOL.REFOL.Config": "graph steps of the server's weights",
+    },
+    "validation_fraction": {
+        "kairots.data.sources.CHBMIT.CHBMIT.Config": "share of training windows moved to validation",
+        "kairots.models.VAR.VAR.Config": "last rows that choose the penalties",
+        "kairots.strategies.FedVAR.FedVAR.Config": "last rows that choose the deviation penalty",
+    },
+    "max_iterations": {
+        "kairots.models.ETS.ETS.Config": "optimizer iterations",
+        "kairots.models.VAR.VAR.Config": "ADMM iterations",
+    },
+    "delta": {
+        "kairots.models.MDRS.MDRS.Config": "ridge added to the covariance",
+        "kairots.strategies.FedVAR.FedVAR.Config": "privacy failure probability",
+    },
+    "selection": {
+        "kairots.models.VAR.VAR.Config": "rule that chooses the penalties",
+        "kairots.strategies.FedVAR.FedVAR.Config": "rule that chooses the deviation penalty",
+    },
+    "step_size": {
+        "kairots.strategies.FedDA.FedDA.Config": "attention step",
+        "kairots.strategies.FedVAR.FedVAR.Config": "server gradient step",
+    },
+    "noise_scale": {
+        "kairots.augmentations.EMixup.EMixup.Config": "noise on the mixed windows",
+        "kairots.strategies.FeDaL.FeDaL.Config": "noise on the Fourier amplitudes",
+    },
+    "alignment_weight": {
+        "kairots.strategies.FFTS.FFTS.Config": "weight of the distance to the shared trend modules",
+        "kairots.metrics.PredictionAlignment.PredictionAlignment.Config": "weight of the prediction alignment",
+        "kairots.strategies.FeDaL.FeDaL.Config": "weight of the distance to the global bias",
+    },
+    "momentum": {
+        "kairots.strategies.FeDaL.FeDaL.Config": "moving average of the domain bias",
+        "kairots.optimizers.RMSprop.RMSprop.Config": "momentum of the scaled steps",
+        "kairots.optimizers.SGD.SGD.Config": "momentum of the gradient steps",
+    },
+    "error": {
+        "kairots.metrics.CriticalEvents.CriticalEvents.Config": "error compared with the margin",
+        "kairots.strategies.NeighborFL.NeighborFL.Config": "error compared between two models",
+    },
+    "weights": {
+        "kairots.metrics.WMAE.WMAE.Config": "weight per channel or step",
+        "kairots.metrics.NWRMSLE.NWRMSLE.Config": "weight per channel or step",
+    },
+    "weights_over": {
+        "kairots.metrics.WMAE.WMAE.Config": "what a weight belongs to",
+        "kairots.metrics.NWRMSLE.NWRMSLE.Config": "what a weight belongs to",
+    },
+    "epsilon": {
+        "kairots.metrics.MSMAPE.MSMAPE.Config": "added to the denominator and its floor",
+        "kairots.optimizers.Adam.Adam.Config": "added to the root of the second moment",
+        "kairots.optimizers.RMSprop.RMSprop.Config": "added to the gradient magnitude",
+        "kairots.strategies.FedVAR.FedVAR.Config": "privacy budget per round",
+        "kairots.strategies.HASFL.HASFL.Config": "added to the variance ratio denominator",
+    },
+    "thresholds": {
+        "kairots.metrics.VUSROC.VUSROC.Config": "points on each curve",
+        "kairots.metrics.PATE.PATE.Config": "points on each curve",
+    },
+    "scale_files": {
+        "kairots.data.sources.MSL.MSL.Config": "min-max scale each raw file by itself",
+        "kairots.data.sources.PSM.PSM.Config": "min-max scale each raw file by itself",
+        "kairots.data.sources.SMAP.SMAP.Config": "min-max scale each raw file by itself",
+        "kairots.data.sources.SMD.SMD.Config": "min-max scale each raw file by itself",
+    },
+    "entities": {
+        "kairots.data.sources.MSL.MSL.Config": "one client per entity",
+        "kairots.data.sources.SMAP.SMAP.Config": "one client per entity",
+        "kairots.data.sources.SMD.SMD.Config": "one client per machine",
+    },
+    "washout": {
+        "kairots.models.MDRS.MDRS.Config": "training steps left out of the covariance",
+        "kairots.evaluation.Ranked.Ranked.Config": "test steps left out of the metrics",
+    },
+    "pre_norm": {
+        "kairots.models.PatchTST.PatchTST.Config": "normalize before or after each block",
+        "kairots.models.TSMixer.TSMixer.Config": "normalize before or after each block",
+    },
+    "offset_seconds": {
+        "kairots.data.sources.Scherer2015.Scherer2015.Config": "seconds from trial start to window",
+        "kairots.data.sources.Wang2016.Wang2016.Config": "seconds from trial start to window",
+    },
+    "norm": {
+        "kairots.models.FeDaL.FeDaL.Config": "normalization layer kind",
+        "kairots.models.PatchTST.PatchTST.Config": "normalization layer kind",
+        "kairots.models.TSMixer.TSMixer.Config": "normalization layer kind",
+    },
+    "mlp_layers": {
+        "kairots.models.STASNN.STASNN.Config": "feedforward depth",
+        "kairots.models.CCM.CCM.Config": "cluster embedding depth",
+    },
+    "form": {
+        "kairots.models.DUET.DUET.Config": "paper or official-code computation",
+        "kairots.models.FITS.FITS.Config": "complex or real frequency layer",
+    },
+    "assignment": {
+        "kairots.strategies.PartialTraining.PartialTraining.WidthConfig": "how clients get their width",
+        "kairots.models.CCM.CCM.Config": "clusters per window or per batch",
+    },
     "encoder_heads": {
         "kairots.models.FeDPM.FeDPM.Config": "patch encoder attention heads",
         "kairots.models.Informer.Informer.Config": "encoder attention heads",
@@ -55,6 +174,7 @@ _REVIEWED_HOMES = {
         "kairots.models.Informer.Informer.Config": "decoder attention heads",
     },
     "head_dropout": {
+        "kairots.models.DUET.DUET.Config": "dropout before the forecast head",
         "kairots.layers.GatedTokens.GatedTokens.Config": "dropout before the forecast head",
         "kairots.models.PatchTST.PatchTST.Config": "dropout before the forecast head",
         "kairots.models.TimeFFM.TimeFFM.Config": "dropout before the forecast head",
@@ -64,6 +184,7 @@ _REVIEWED_HOMES = {
         "kairots.models.TimeFFM.TimeFFM.Config": "dropout on the aligned patch tokens",
     },
     "attention_dropout": {
+        "kairots.models.CCM.CCM.Config": "dropout on the prototype attention weights",
         "kairots.models.PatchTST.PatchTST.Config": "dropout on the patch attention weights",
         "kairots.models.TimeFFM.TimeFFM.Config": "dropout on the prompt attention weights",
     },
@@ -108,6 +229,7 @@ _REVIEWED_HOMES = {
         "kairots.data.sources.NN5.NN5.Config": "NN5 frequency",
         "kairots.data.sources.PeMS.PeMS.Config": "traffic district",
         "kairots.data.sources.SMD.SMD.Config": "SMD group or all-series view",
+        "kairots.data.sources.TelecomItalia.TelecomItalia.Config": "city or province",
         "kairots.data.sources.UEA.UEA.Config": "UEA archive problem",
         "kairots.data.sources.Wikipedia.Wikipedia.Config": "Wikipedia frequency",
     },
@@ -124,6 +246,8 @@ _REVIEWED_HOMES = {
         ),
     },
     "activation": {
+        "kairots.models.TSMixer.TSMixer.Config": "time and feature mixing activation",
+        "kairots.models.DUET.DUET.Config": "fusion feedforward activation",
         "kairots.layers.GatedTokens.GatedTokens.Config": "gating-module weight activation",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "encoder feedforward activation"
@@ -136,6 +260,10 @@ _REVIEWED_HOMES = {
         "kairots.models.Autoformer.Autoformer.Config": "encoder and decoder feedforward activation",
     },
     "attention_heads": {
+        "kairots.models.FFTS.FFTS.Config": "patch attention heads",
+        "kairots.models.FeDaL.FeDaL.Config": "patch attention heads",
+        "kairots.models.STNet.STNet.Config": "heads over sensors",
+        "kairots.models.DUET.DUET.Config": "channel fusion attention heads",
         "kairots.layers.InvertedTransformer.InvertedTransformer.Config": (
             "variate attention heads"
         ),
@@ -168,7 +296,24 @@ _REVIEWED_HOMES = {
         "kairots.strategies.FedRidge.FedRidge.Config": "ridge penalty",
         "kairots.strategies.HASFL.HASFL.Config": "allocation step above the base rate",
     },
+    "clusters": {
+        "kairots.models.CCM.CCM.Config": "channel clusters",
+        "kairots.strategies.FedDA.FedDA.Config": "client clusters",
+    },
+    "aggregation": {
+        "kairots.strategies.FeDPM.FeDPM.Config": "prototype merging rule",
+        "kairots.strategies.REFOL.REFOL.Config": "server weighting of the models",
+    },
     "reference": {
+        "kairots.models.FFTS.FFTS.Config": "paper or official-code behavior",
+        "kairots.strategies.FFTS.FFTS.Config": "paper or official-code behavior",
+        "kairots.models.AutoFed.AutoFed.Config": "paper or official-code behavior",
+        "kairots.strategies.AutoFed.AutoFed.Config": "paper or official-code behavior",
+        "kairots.strategies.FeDaL.FeDaL.Config": "paper or official-code behavior",
+        "kairots.strategies.NeighborFL.NeighborFL.Config": "paper or official-code behavior",
+        "kairots.models.STNet.STNet.Config": "paper or official-code behavior",
+        "kairots.strategies.REFOL.REFOL.Config": "paper or official-code behavior",
+        "kairots.strategies.FedDA.FedDA.Config": "paper or official-code behavior",
         "kairots.models.FeDPM.FeDPM.Config": "paper or official training loss",
         "kairots.strategies.FeDPM.FeDPM.Config": "paper or official server rules",
         "kairots.models.XLinearGT.XLinearGT.Config": "paper or official-code behavior",
@@ -322,6 +467,9 @@ _REVIEWED_HOMES = {
         "kairots.models.*": "head derived and checked from task HEAD",
     },
     "reconstruct": {"kairots.models.*": "derived from task RECONSTRUCTS"},
+    "network": {
+        "kairots.models.*": "the source whose road graph the model reads",
+    },
     "seasonality": {
         "kairots.data.kinds.base.Source.Config": "seasonal period of the dataset",
         "kairots.models.*": "seasonal period filled and checked from the source",
@@ -359,6 +507,8 @@ _REVIEWED_HOMES = {
         "kairots.models.OLSIN.OLSIN.Config": "per-window input normalization",
     },
     "patch_length": {
+        "kairots.models.FFTS.FFTS.Config": "time-series patch length",
+        "kairots.models.FeDaL.FeDaL.Config": "time-series patch length",
         "kairots.layers.NextPatchForecaster.NextPatchForecaster.Config": (
             "time-series patch length"
         ),
@@ -370,6 +520,8 @@ _REVIEWED_HOMES = {
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "masked patch length",
     },
     "stride": {
+        "kairots.models.FFTS.FFTS.Config": "steps between patch starts",
+        "kairots.models.FeDaL.FeDaL.Config": "steps between patch starts",
         "kairots.models.PsLSTM.PsLSTM.Config": "steps between patch starts",
         "kairots.data.splits.CompleteWindowRatio.CompleteWindowRatio.Config": (
             "steps between window starts"
@@ -399,6 +551,8 @@ _REVIEWED_HOMES = {
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "share of patches hidden",
     },
     "revin": {
+        "kairots.models.CCM.CCM.Config": "instance normalization undone on the forecast",
+        "kairots.models.TSMixer.TSMixer.Config": "instance normalization undone on the forecast",
         "kairots.models.PatchTST.PatchTST.Config": "instance normalization undone on the forecast",
         "kairots.models.SegRNN.SegRNN.Config": "instance normalization undone on the forecast",
         "kairots.tasks.MaskedPatches.MaskedPatches.Config": "instance normalization of the pre-training window",
@@ -421,6 +575,7 @@ _REVIEWED_HOMES = {
         ),
     },
     "backbone": {
+        "kairots.models.CCM.CCM.Config": "forecasting backbone the clusters extend",
         "kairots.models.LatentTSF.LatentTSF.Config": "registered forecasting backbone",
         "kairots.models.TimeFFM.TimeFFM.Config": "pretrained language-model checkpoint",
     },
@@ -465,6 +620,7 @@ _REVIEWED_HOMES = {
         "kairots.models.LightweightTCN.LightweightTCN.Config": "SE squeeze ratio",
     },
     "threshold": {
+        "kairots.strategies.REFOL.REFOL.Config": "window divergence that triggers training",
         "kairots.schedulers.Plateau.Plateau.Config": "minimum improvement",
         "kairots.models.STASNN.STASNN.Config": "spike firing potential",
     },
@@ -479,6 +635,7 @@ _REVIEWED_HOMES = {
         ),
     },
     "sigma": {
+        "kairots.models.CCM.CCM.Config": "channel similarity kernel width",
         "kairots.augmentations.Jitter.Jitter.Config": "Gaussian noise scale",
         "kairots.augmentations.Scaling.Scaling.Config": "scaling range",
         "kairots.augmentations.MagnitudeWarp.MagnitudeWarp.Config": (
@@ -513,19 +670,44 @@ _REVIEWED_HOMES = {
         "kairots.models.Autoformer.Autoformer.Config": "known history steps fed to the decoder",
     },
     "window_seconds": {
+        "kairots.data.sources.DortmundVital.DortmundVital.Config": "seconds per window",
+        "kairots.data.sources.Miltiadous2023.Miltiadous2023.Config": "seconds per window",
+        "kairots.data.sources.EEGMAT.EEGMAT.Config": "seconds per window",
+        "kairots.data.sources.Scherer2015.Scherer2015.Config": "seconds per window",
+        "kairots.data.sources.Wang2016.Wang2016.Config": "seconds per window",
         "kairots.data.sources.CHBMIT.CHBMIT.Config": "seconds per window",
         "kairots.data.sources.HARTH.HARTH.Config": "seconds per window",
         "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "seconds per window",
     },
     "subjects": {
+        "kairots.data.sources.DortmundVital.DortmundVital.Config": "subjects to load",
+        "kairots.data.sources.Miltiadous2023.Miltiadous2023.Config": "subjects to load",
+        "kairots.data.sources.Kappenman2021.Kappenman2021.Config": "subjects to load",
+        "kairots.data.sources.EEGMAT.EEGMAT.Config": "subjects to load",
+        "kairots.data.sources.Scherer2015.Scherer2015.Config": "subjects to load",
+        "kairots.data.sources.Wang2016.Wang2016.Config": "subjects to load",
         "kairots.data.sources.HARTH.HARTH.Config": "subjects to load",
         "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "subjects to load",
     },
     "test_subjects": {
+        "kairots.data.sources.DortmundVital.DortmundVital.Config": "subjects held out for testing",
+        "kairots.data.sources.Miltiadous2023.Miltiadous2023.Config": "subjects held out for testing",
+        "kairots.data.sources.Kappenman2021.Kappenman2021.Config": "subjects held out for testing",
+        "kairots.data.sources.EEGMAT.EEGMAT.Config": "subjects held out for testing",
+        "kairots.data.sources.Scherer2015.Scherer2015.Config": "subjects held out for testing",
+        "kairots.data.sources.Wang2016.Wang2016.Config": "subjects held out for testing",
+        "kairots.data.sources.SleepEDF.SleepEDF.Config": "subjects held out for testing",
         "kairots.data.sources.HARTH.HARTH.Config": "subjects held out for testing",
         "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "subjects held out for testing",
     },
     "validation_subjects": {
+        "kairots.data.sources.DortmundVital.DortmundVital.Config": "subjects held out for validation",
+        "kairots.data.sources.Miltiadous2023.Miltiadous2023.Config": "subjects held out for validation",
+        "kairots.data.sources.Kappenman2021.Kappenman2021.Config": "subjects held out for validation",
+        "kairots.data.sources.EEGMAT.EEGMAT.Config": "subjects held out for validation",
+        "kairots.data.sources.Scherer2015.Scherer2015.Config": "subjects held out for validation",
+        "kairots.data.sources.Wang2016.Wang2016.Config": "subjects held out for validation",
+        "kairots.data.sources.SleepEDF.SleepEDF.Config": "subjects held out for validation",
         "kairots.data.sources.HARTH.HARTH.Config": "subjects held out for validation",
         "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "subjects held out for validation",
     },
@@ -534,12 +716,16 @@ _REVIEWED_HOMES = {
         "kairots.data.splits.Predefined.Predefined.Config": "share of the train fold for validation",
     },
     "stride_seconds": {
+        "kairots.data.sources.DortmundVital.DortmundVital.Config": "seconds between window starts",
+        "kairots.data.sources.Miltiadous2023.Miltiadous2023.Config": "seconds between window starts",
+        "kairots.data.sources.EEGMAT.EEGMAT.Config": "seconds between window starts",
         "kairots.data.sources.CHBMIT.CHBMIT.Config": "seconds between window starts",
         "kairots.data.sources.HARTH.HARTH.Config": "seconds between window starts",
         "kairots.data.sources.HAR70Plus.HAR70Plus.Config": "seconds between window starts",
         "kairots.metrics.FalseAlarmRate.FalseAlarmRate.Config": "clock time one scored sample represents",
     },
     "moving_average": {
+        "kairots.models.DUET.DUET.Config": "series decomposition kernel",
         "kairots.models.Autoformer.Autoformer.Config": "series decomposition kernel",
         "kairots.models.TimeMixer.TimeMixer.Config": "series decomposition kernel",
     },
@@ -552,6 +738,7 @@ _REVIEWED_HOMES = {
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "Transformer encoder layers",
     },
     "window": {
+        "kairots.metrics.VUSROC.VUSROC.Config": "largest widening of a labelled range in steps",
         "kairots.models.EEGFuseFormer.EEGFuseFormer.Config": "STFT window function",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "STFT window length in samples",
         "kairots.models.ESRNN.ESRNN.Config": "input window length in steps",
@@ -559,10 +746,12 @@ _REVIEWED_HOMES = {
     },
     "embedding": {
         "kairots.models.CGMambaNet.CGMambaNet.Config": "patch embedding width d",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "patch embedding width d",
         "kairots.models.CNN3DTransformer.CNN3DTransformer.Config": "token embedding width",
     },
     "recurrent_layers": {
         "kairots.layers.Recurrent.Recurrent.Config": "stacked recurrent layers",
+        "kairots.models.PeriodicLSTM.PeriodicLSTM.Config": "stacked recurrent layers",
         "kairots.models.TimeGrad.TimeGrad.Config": "stacked recurrent layers",
     },
     "categories": {
@@ -682,6 +871,30 @@ _REVIEWED_HOMES = {
     "ensemble": {
         "kairots.models.ESRNN.ESRNN.Config": "simple or specialists ensemble",
         "kairots.models.ESRNNBatched.ESRNNBatched.Config": "simple or specialists ensemble",
+    },
+    "patches": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "one-second patches per window",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "one-second patches per window",
+    },
+    "mamba_layers": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "EEGMamba encoder depth",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "EEGMamba encoder depth",
+    },
+    "state_size": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "Mamba-2 state size",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "Mamba-2 state size",
+    },
+    "head_dimension": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "Mamba-2 head width",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "Mamba-2 head width",
+    },
+    "lstm_hidden": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "BiLSTM width per direction",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "BiLSTM width per direction",
+    },
+    "components": {
+        "kairots.models.CGMambaNet.CGMambaNet.Config": "ablation variant of the network",
+        "kairots.models.CLSPREQA.CLSPREQA.Config": "ablation variant of the network",
     },
     "max_depth": {
         "kairots.models.XGBoost.XGBoost.Config": "boosted tree depth",

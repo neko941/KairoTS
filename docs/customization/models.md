@@ -49,6 +49,7 @@ A block used by two or more models lives in `src/kairots/layers/`.
 Each file holds one class named after the block.
 Its docstring cites the paper.
 Until a second model needs it, a block stays in its own model's file.
+`layers/EEGMambaEncoder.py` serves `CGMambaNet` and `CLSPREQA`.
 `layers/PositionalEmbedding.py` serves `TimesNet` and `Informer`.
 `layers/Recurrent.py` serves `RNN`, `LSTM`, and `GRU`.
 `layers/TemporalLinear.py` serves `Linear` and `NLinear`.
@@ -66,8 +67,30 @@ Until a second model needs it, a block stays in its own model's file.
 
 `input_length`, `output_length`, and `input_channels` are filled from the data config.
 This applies when the model config leaves them out.
+A `network` field receives the name, variant and path of a source that has a road graph, and `None` for any other source.
+The model reads the roads with that source's `graph`.
+A model that adds its own term to the training loss defines `additional_loss`.
+A model whose decoder reads the true values in training declares `teacher = None`; `Gradient` puts each batch's target there before the forward pass.
 Use the glossary names.
 A port renames its source's variables (`seq_len` to `input_length`, `enc_in` to `input_channels`).
+
+## Families
+
+`GROUP` names the family and, where it has several kinds of model, the type inside it: `"Recurrent > xLSTM"`.
+A model that combines families lists each in a tuple.
+
+| Family | Types |
+|---|---|
+| `Recurrent` | `Standard cell` (RNN, LSTM, GRU), `xLSTM`, `RWKV`, `Irregular time`, `Reservoir` |
+| `Transformer` | what one token stands for: `Time tokens`, `Patch tokens`, `Variate tokens`, `Feature tokens` |
+| `Convolutional` | `Over time`, `Over images` (spectrograms or folded periods), `Random kernels` |
+| `Linear` | `Trained` by gradient descent, `Regression`, `Fixed` |
+| `MLP` | `Mixer`, `Gated`, `Dense encoder` |
+| `Statistical` | `Exponential smoothing`, `Combination`, `Benchmark` |
+| `Graph` | `Convolution`, `Attention` |
+| `Generative` | `Diffusion` |
+
+The other families have one level.
 
 ## Select it
 

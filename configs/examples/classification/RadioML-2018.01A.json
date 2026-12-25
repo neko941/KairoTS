@@ -1,0 +1,25 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "RadioML",
+      "raw_path": "datasets/RadioML/raw",
+      "batch_size": 32,
+      "release": "2018.01A",
+      "snrs": [0, 10, 20],
+      "max_per_group": 128,
+      "input_length": 1024,
+      "num_classes": 24
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "Predefined", "seed": 0, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen"},
+  "runtime": {"name": "Serial"}
+}

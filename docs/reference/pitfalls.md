@@ -293,3 +293,12 @@ Test nested restrictions and keep existing config resolutions unchanged.
 
 **Do:** Set `KAIROTS_REQUIRE_REFERENCES=1` in the verification gate.
 Fail required reference skips and retain the complete skip summary.
+
+## KT30
+
+**When:** writing a loop that trains a model outside `Gradient.fit_epoch` (a strategy's own objective, online updates).
+
+**Trap:** Calling `loss_function` directly drops the model's `supervision` and `additional_loss`, and the second target of a mixing augmentation.
+The run finishes and reports plausible numbers.
+
+**Do:** Build the loss with `kairots.learners.base.training_loss`.

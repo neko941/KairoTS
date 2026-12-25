@@ -232,3 +232,11 @@ def test_explicit_ranges_must_fit_the_data(workspace_tmp_path: Path) -> None:
     values["training"]["task_ranges"] = [[0, 80], [80, 160], [160, 250]]
     with pytest.raises(RuntimeError, match="task_ranges exceed the available rows"):
         _run(values=values)
+
+
+def test_inverse_scores_every_period_in_raw_units(tmp_path: Path) -> None:
+    _write(path=tmp_path / "raw")
+    values = _values(root=tmp_path, raw=tmp_path / "raw", iterations=1)
+    values["evaluation"]["inverse"] = True
+    last = _run(values=values).rounds[-1]
+    assert f"period_{PERIODS - 1}_pooled_mse" in last

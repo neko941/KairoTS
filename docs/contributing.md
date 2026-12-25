@@ -67,8 +67,9 @@ Tasks: Classification
 - Code: the authors' official repository pinned to a commit (`/tree/<commit>`), one `Code:` line per repository; `none` without one.
   A third-party reimplementation never goes here.
 - Family: the component's branch, such as `PartialTraining > Sliced`.
-  A component that combines families lists each branch, separated by commas, such as `Model > Convolutional, Model > Transformer`.
-  Its `GROUP` is then a tuple of the same names, such as `("Convolutional", "Transformer")`.
+  A component that combines families lists each branch, separated by commas, such as `Model > Convolutional > Over images, Model > Transformer > Feature tokens`.
+  Its `GROUP` is then a tuple of the same names, such as `("Convolutional > Over images", "Transformer > Feature tokens")`.
+  A metric's `GROUP` holds the whole branch, such as `"Point forecast > Scaled"`.
 - Tasks: only the tasks the paper covers.
 
 Tag each mechanism with the paper's section or equation, an `official code:` file and line, or a dated maintainer decision labeled `gray area`.
@@ -88,6 +89,7 @@ Slides: https://example.org/slides.pdf
 Time complexity: L log L
 Memory complexity: L log L
 Test steps: 1
+Pretraining data: Electricity, M4 (paper, Table 7)
 Granularity: 1 hour
 Variates: 11
 Clients: 12 stations
@@ -107,9 +109,12 @@ Error source: https://arxiv.org/abs/2203.10716 Eqs. 46-47
 - OpenReview: the OpenReview forum when `Preprint` is an arXiv id.
 - Slides: the authors' slides.
 - Time complexity, Memory complexity and Test steps: the model's training time, training memory and inference steps in the input length `L`.
-  They are copied from the forecasting-models table of neko941.github.io only (`data/models.csv`, columns TTime, TMem, TSteps), never estimated.
+  KairoTS is their home record; values come from the paper or official code only, never estimated, and stay blank when unknown.
+- Pretraining data: the public datasets a foundation model was trained on, by their KairoTS names where they have one.
+  The model page warns about each of them.
 - Granularity, Variates, Clients, Samples, CV and Span: a data source's raw statistics; CV is the coefficient of variation, mean±std over clients.
   A value copied from the dataset table of the SoftwareX 2026 paper in the README's Citation section ends with ` (SoftwareX 2026)`.
+- Licence: the data's licence as its original host states it.
 - Download: `Auto` when the loader downloads the raw files, `Manual` when they must be fetched by hand.
 - Data note: one line on what the loader keeps or changes.
 - Error type, Symmetry, Optimal for, Caveat and Error source: what Hewamalage, Ackermann and Bergmeir (arXiv 2203.10716) say about a metric.
@@ -228,3 +233,26 @@ It does nothing until the repository variable `PYPI_PUBLISH` is `true`.
 To turn it on, add this repository as a trusted publisher on PyPI, with workflow `release.yml` and environment `pypi`.
 Then create the `pypi` environment in the repository settings and set the variable.
 No token is stored: PyPI checks the workflow's identity instead.
+
+## Complexity values
+
+The three complexity fields are KairoTS's own record, kept in the model's module docstring.
+A value is added or changed only with a source: the maintainer, or a paper section or table cited in the docstring body.
+A model without a known value leaves the fields out, which shows as blank on its page.
+Values use `L` for the input length and one letter for each other size, `log`, powers and products, such as `1`, `L`, `L log L` and `k^2 L`.
+Nothing reads or syncs an outside table for these values.
+
+## What fills a component page
+
+| Docstring field or constant | Page section |
+|---|---|
+| Summary line | Title |
+| Paper header and Extra fields | Facts |
+| `GROUP`, `TASKS`, `MODELS`, `SOURCES`, `NEEDS` | Facts and Works with |
+| Nested `Config` fields and limits | Settings |
+| A config under `configs/` that selects it | Usage and Example config |
+| Docstring body | How it works |
+| A body part that starts with a line "Differences ...:" | Differences from the paper |
+| `EXTRA`, the optional install group a component needs | Install line in Facts |
+| `REQUIRES` | Needs line in Facts |
+| Tests naming it | Checked by |

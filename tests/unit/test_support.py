@@ -1,6 +1,7 @@
 """The support charts cover every category and family and stay valid Mermaid flowcharts."""
 
 import re
+from pathlib import Path
 
 from kairots import _support
 from kairots._catalog import group_names, groups
@@ -20,7 +21,8 @@ def test_every_family_is_named_with_its_size() -> None:
     for category, components in catalog().items():
         for group in groups(components=components):
             size = sum(group in group_names(constants=c) for c in components.values())
-            assert not group or f'["{group} ({size})"]' in page, (category, group)
+            title = group.rpartition(" > ")[2]
+            assert not group or f'["{title} ({size})"]' in page, (category, group)
 
 
 def test_charts_are_plain_flowcharts() -> None:
@@ -36,8 +38,6 @@ def test_charts_are_plain_flowcharts() -> None:
 
 def test_round_chart_names_real_steps() -> None:
     """The round chart in the strategies guide names only steps the orchestrator calls."""
-    from pathlib import Path
-
     root = Path(__file__).parents[2]
     guide = (root / "docs" / "customization" / "strategies.md").read_text(
         encoding="utf-8"
@@ -50,3 +50,34 @@ def test_round_chart_names_real_steps() -> None:
     )
     for step in re.findall(r"strategy\.(\w+)", chart):
         assert f"strategy.{step}(" in loop, step
+
+
+def test_metric_families_nest_and_match_their_headers() -> None:
+    chart = "\n".join(_support._category(category="metrics"))
+    assert "    metrics --> metrics_Point_forecast\n" in chart
+    assert "metrics_Point_forecast --> metrics_Point_forecast___Scaled" in chart
+    for name, constants in catalog()["metrics"].items():
+        family = constants.get("GROUP")
+        assert family, name
+        path = Path(_support.__file__).parent / "metrics" / f"{name}.py"
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("Family: "):
+                assert line == f"Family: {family}", name
+
+
+def test_model_headers_name_the_same_families_as_the_code() -> None:
+    for name, constants in catalog()["models"].items():
+        path = Path(_support.__file__).parent / "models" / f"{name}.py"
+        listed = ", ".join(
+            f"Model > {group}" for group in group_names(constants=constants)
+        )
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("Family: "):
+                assert line == f"Family: {listed}", name
+
+
+def test_branches_stay_beside_their_family() -> None:
+    order = groups(components=catalog()["models"])
+    families = [group.split(" > ")[0] for group in order]
+    changes = sum(a != b for a, b in zip(families, families[1:], strict=False))
+    assert changes == len(set(families)) - 1

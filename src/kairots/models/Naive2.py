@@ -7,7 +7,7 @@ DOI: 10.1016/j.ijforecast.2019.04.014
 Preprint: none
 Code: https://github.com/Mcompetitions/M4-methods/tree/6c1067e5a57161249b17289a565178dc7a3fb3ca
 ID: 2303
-Family: Model > Statistical
+Family: Model > Statistical > Benchmark
 Tasks: Forecasting
 
 This follows `Benchmarks and Evaluation.R` at the pinned revision (functions `SeasonalityTest` and `Benchmarks`).
@@ -39,7 +39,7 @@ CRITICAL = 1.645
 
 
 class Naive2(Model):
-    GROUP = "Statistical"
+    GROUP = "Statistical > Benchmark"
     TASKS = ("Forecasting",)
 
     @dataclass(kw_only=True)

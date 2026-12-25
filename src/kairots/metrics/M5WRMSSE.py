@@ -28,6 +28,7 @@ from kairots.metrics.WRMSSE import WRMSSE, HierarchyContext
 
 
 class M5WRMSSE(WRMSSE):
+    GROUP = "Point forecast > Scaled"
     CONTEXT = "wrmsse_context"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)

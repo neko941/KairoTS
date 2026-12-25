@@ -58,9 +58,9 @@ class Transfer(LocalOnly):
         ) -> float:
             """Freeze matched parameters (no gradient, so the optimizer skips them)."""
             for name, parameter in model.named_parameters():
-                parameter.requires_grad_(
-                    not any(fnmatch(name, pattern) for pattern in self.frozen)
-                )
+                # Never turn a gradient on: a model may freeze its own parts.
+                if any(fnmatch(name, pattern) for pattern in self.frozen):
+                    parameter.requires_grad_(False)
             return super().fit(
                 learner=learner,
                 model=model,

@@ -1,0 +1,93 @@
+{
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "PeMS",
+      "batch_size": 32,
+      "combine": {
+        "name": "NodeConcat",
+        "channels": [
+          "flow"
+        ]
+      }
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 12,
+      "output_length": 6
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "groups": [
+    {
+      "data": {
+        "source": {
+          "variant": "PEMS08"
+        },
+        "split": {
+          "train_windows": 847,
+          "train_budget_from": "first"
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "variant": "PEMS03"
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "variant": "PEMS04"
+        }
+      }
+    },
+    {
+      "data": {
+        "source": {
+          "variant": "PEMS07"
+        }
+      }
+    }
+  ],
+  "model": {
+    "name": "STNet",
+    "hidden": 32,
+    "graph_layers": 1
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "batches_per_epoch": 150,
+    "learning_rate": 0.01,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "pFedCTP",
+    "iterations": 90,
+    "target_client": 0
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "interval": 90,
+    "finetune_epochs": 50,
+    "metrics": {
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "seed": 0
+  }
+}

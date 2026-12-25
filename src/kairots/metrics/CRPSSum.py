@@ -11,6 +11,7 @@ from kairots.metrics.NormalizedCRPS import NormalizedCRPS
 
 
 class CRPSSum(NormalizedCRPS):
+    GROUP = "Probabilistic forecast > Distribution score"
     ROLES = ("metric",)
     TASKS = ("SampleForecasting",)
     NEEDS = ("samples", "target")

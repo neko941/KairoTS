@@ -23,6 +23,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class MASE:
+    GROUP = "Point forecast > Scaled"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)
     NEEDS = ("point_prediction", "target", "seasonal_scale")
@@ -70,14 +71,16 @@ class MASE:
 
 
 def seasonal_scales(
-    *, series: Tensor, target_rows: list[int], seasonality: int
+    *, series: Tensor, target_rows: list[int], seasonality: int, power: int = 1
 ) -> Tensor:
-    """(windows, channels): the mean of `|h[t] - h[t - m]|` over the rows of `series` before each window's target."""
+    """(windows, channels): the mean of `|h[t] - h[t - m]| ** power` over the rows of `series` before each window's target."""
     if any(target <= seasonality for target in target_rows):
         raise ValueError("MASE history must be longer than seasonality")
-    differences = (series[seasonality:] - series[:-seasonality]).abs().double()
-    cumulative = torch.cat(
-        (differences.new_zeros(1, differences.shape[1]), differences.cumsum(dim=0))
-    )
+    differences = (series[seasonality:] - series[:-seasonality]).abs().double() ** power
+    # A missing value leaves its differences out of the mean.
+    seen = differences.isfinite()
+    start = differences.new_zeros(1, differences.shape[1])
+    total = torch.cat((start, differences.where(seen, 0.0).cumsum(dim=0)))
+    count = torch.cat((start, seen.double().cumsum(dim=0)))
     ends = torch.tensor(target_rows, device=series.device) - seasonality
-    return (cumulative[ends] / ends[:, None]).to(dtype=series.dtype)
+    return (total[ends] / count[ends]).to(dtype=series.dtype)

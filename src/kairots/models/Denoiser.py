@@ -17,7 +17,7 @@ from kairots.models.base import FeatureWidth, Model
 
 
 class Denoiser(Model):
-    GROUP = "Generative"
+    GROUP = "Generative > Diffusion"
     TASKS = ("Generation",)
 
     @dataclass(kw_only=True)

@@ -19,6 +19,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class SMAPE:
+    GROUP = "Point forecast > Percentage"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)
     NEEDS = ("point_prediction", "target")

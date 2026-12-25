@@ -42,6 +42,7 @@ EXTRA = (
     "Time complexity",
     "Memory complexity",
     "Test steps",
+    "Pretraining data",
     "Granularity",
     "Variates",
     "Clients",
@@ -49,6 +50,7 @@ EXTRA = (
     "CV",
     "Span",
     "Download",
+    "Licence",
     "Data note",
     "Error type",
     "Symmetry",
@@ -198,6 +200,25 @@ def header(*, docstring: str) -> list[tuple[str, str]]:
     return fields
 
 
+def complexity_errors(*, fields: dict[str, str], model: bool) -> list[str]:
+    """What is wrong with a component's complexity fields (contributing.md, Complexity values)."""
+    factor = r"(?:[A-Za-z]|log [A-Za-z])(?:\^\d)?"
+    notation = re.compile(
+        rf"(?:1|{factor}(?: {factor})*)(?: \+ {factor}(?: {factor})*)*"
+    )
+    errors = [
+        f"{key} {fields[key]!r} is not in the agreed notation"
+        for key in ("Time complexity", "Memory complexity", "Test steps")
+        if key in fields and not notation.fullmatch(fields[key])
+    ]
+    found = [key for key in ("Memory complexity", "Test steps") if key in fields]
+    if found and "Time complexity" not in fields:
+        errors.append(f"{found[0]} needs Time complexity")
+    if not model and (found or "Time complexity" in fields):
+        errors.append("only models carry complexity fields")
+    return errors
+
+
 def _header_errors(*, lines: list[str], path: Path) -> list[str]:
     """Check paper metadata fields in the module docstring."""
     starts_extra = len(lines) > 2 and _HEADER_LINE.match(lines[2]) is not None
@@ -266,12 +287,13 @@ def check_python(*, path: Path) -> list[str]:
 
 def check_docs(*, root: Path | None = None) -> list[str]:
     root = root or Path(__file__).parents[2]
+    # Component pages are generated from docstrings, which are checked at their source.
     paths = [
         root / "README.md",
         *sorted(
             path
             for path in (root / "docs").rglob("*.md")
-            if "_build" not in path.relative_to(root / "docs").parts
+            if not {"_build", "components"} & set(path.relative_to(root / "docs").parts)
         ),
         *sorted((root / "configs").rglob("README*.md")),
     ]

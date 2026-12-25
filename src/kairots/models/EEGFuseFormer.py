@@ -7,7 +7,7 @@ DOI: 10.1109/I2MTC66907.2026.11694865
 Preprint: arXiv:2606.02166v2
 Code: none
 ID: 2143775
-Family: Model > Convolutional, Model > Recurrent, Model > Transformer
+Family: Model > Convolutional > Over time, Model > Convolutional > Over images, Model > Recurrent > Standard cell, Model > Transformer > Feature tokens
 Tasks: Classification
 
 The 1D-CNN-LSTM branch follows Fig. 2 on the raw window: Conv1d(18 kernels, size 7), ReLU, max-pool 5, BatchNorm.
@@ -39,7 +39,13 @@ PROJECTION = 64
 
 
 class EEGFuseFormer(Model):
-    GROUP = ("Convolutional", "Recurrent", "Transformer")
+    GROUP = (
+        "Convolutional > Over time",
+        "Convolutional > Over images",
+        "Recurrent > Standard cell",
+        "Transformer > Feature tokens",
+    )
+    EXTRA = "signal"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

@@ -14,6 +14,7 @@ flowchart LR
     evaluation --> stream["Something changes at test time"]
     fixed --> frozen["Frozen"]
     fixed --> anomaly["Anomaly thresholds"]
+    fixed --> ranking["Anomaly ranking"]
     fixed --> generation["Generation"]
     stream --> intervals["Prediction intervals"]
     stream --> adaptation["Test-time adaptation"]
@@ -26,6 +27,7 @@ flowchart LR
 | Frozen | `BottomUp` | forecasts of a hierarchy, summed from its bottom level | nothing | - |
 | Anomaly thresholds | `Calibrated` | anomalies, one score per step | nothing; the threshold is set before scoring | - |
 | Anomaly thresholds | `WindowCalibrated` | anomalies, one score per window | nothing; the threshold is set before scoring | - |
+| Anomaly ranking | `Ranked` | how well the anomaly scores order the steps | nothing; no threshold is set | - |
 | Generation | `Generative` | sampled windows against real ones | nothing | - |
 | Prediction intervals | `ACI` | prediction intervals | the interval's miscoverage level | each target, once observed |
 | Prediction intervals | `AgACI` | prediction intervals | the weights that combine several `ACI` intervals | each target, once observed |
@@ -45,6 +47,7 @@ flowchart TD
     task{"task family"} -->|Detection| anomaly["Anomaly thresholds"]
     task -->|Generation| generation["Generation"]
     task -->|any other| frozen["Frozen"]
+    anomaly -.->|compare scores without a threshold| ranking["Anomaly ranking"]
     frozen -.->|want calibrated intervals| intervals["Prediction intervals"]
     frozen -.->|adapt without retraining| adaptation["Test-time adaptation"]
     frozen -.->|keep training on the test stream| online["Online learning"]

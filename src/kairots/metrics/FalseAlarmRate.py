@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2606.02166v2
 Code: none
 ID: 2143775
-Family: Metric
+Family: Classification > Predicted class
 Tasks: Classification
 
 FAR is the number of inter-ictal (negative) samples misclassified as seizures per hour of inter-ictal activity:
@@ -23,6 +23,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class FalseAlarmRate:
+    GROUP = "Classification > Predicted class"
     ROLES = ("metric",)
     TASKS = ("Classification",)
     NEEDS = ("scores", "labels")

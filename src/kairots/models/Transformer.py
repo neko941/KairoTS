@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:1706.03762v7
 Code: none
 ID: 4
-Family: Model > Transformer
+Family: Model > Transformer > Time tokens
 Tasks: Machine translation, Constituency parsing
 Time complexity: L^2
 Memory complexity: L^2
@@ -54,7 +54,7 @@ from kairots.models.base import (
 
 
 class Transformer(Model, Sliceable):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Time tokens"
     TASKS = ("Forecasting", "Classification")
     COVARIATES = ("calendar",)
 

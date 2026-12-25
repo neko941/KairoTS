@@ -17,6 +17,7 @@ from kairots.metrics.VaRError import VaRError
 
 
 class HillError(VaRError):
+    GROUP = "Generation > Distribution"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

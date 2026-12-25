@@ -213,9 +213,10 @@ def test_charts_name_families_not_components() -> None:
     charts = "\n".join(re.findall(r"```mermaid\n(.*?)```", text, re.S))
     named = {name for components in catalog().values() for name in components}
     families = {
-        group
+        word
         for components in catalog().values()
         for group in groups(components=components)
+        for word in re.findall(r"\w+", group)
     }
     assert set(re.findall(r"\w+", charts)) & named <= families
 
@@ -249,6 +250,6 @@ def test_the_readme_table_names_every_family(category: str) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     families = re.search(rf"^\| \*\*{row}\*\* \| (.*?) \|$", readme, re.M)
     assert families is not None
-    assert set(families[1].split(", ")) == set(
-        groups(components=catalog()[category])
-    ) - {""}
+    assert set(families[1].split(", ")) == {
+        group.split(" > ")[0] for group in groups(components=catalog()[category])
+    } - {""}

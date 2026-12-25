@@ -1,0 +1,129 @@
+{
+  "reproduces": {
+    "paper": "KDD 2025, arXiv:2412.10859v3",
+    "code": "https://github.com/decisionintelligence/DUET/tree/dcc6e6780a9138731b64b9b5398a94a1d97033f0"
+  },
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "ILI",
+      "batch_size": 8
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 104,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        675,
+        772,
+        966
+      ]
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline",
+      "drop_last": true
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "DUET",
+    "form": "official",
+    "encoder_layers": 2,
+    "head_dropout": 0,
+    "hidden_width": 256,
+    "experts": 2
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MAE",
+    "patience": 5,
+    "metrics": {
+      "validation": [
+        "MAE"
+      ],
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 2021
+  },
+  "scheduler": {
+    "name": "Halving",
+    "interval": 1
+  },
+  "sweep": [
+    {
+      "data.split.output_length": [
+        24,
+        36,
+        48,
+        60
+      ],
+      "model.d_model": [
+        256,
+        256,
+        128,
+        256
+      ],
+      "model.d_ff": [
+        512,
+        1024,
+        1024,
+        1024
+      ],
+      "model.attention_heads": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "model.dropout": [
+        0.1,
+        0.05,
+        0.15,
+        0.05
+      ],
+      "model.experts_per_window": [
+        2,
+        2,
+        2,
+        1
+      ],
+      "learner.learning_rate": [
+        0.001,
+        0.001,
+        0.0005,
+        0.001
+      ]
+    }
+  ]
+}

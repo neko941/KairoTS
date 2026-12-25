@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2601.05613v2
 Code: https://github.com/WearTheClo/PiXTime/tree/564c6464c31f83076c8f811a81f3a85a6db45dea
 ID: 2456
-Family: Model > Transformer
+Family: Model > Transformer > Patch tokens
 Tasks: Forecasting
 
 Paper to code:
@@ -63,7 +63,7 @@ SHARED = "shared."
 
 
 class PiXTime(Model, Sliceable):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Patch tokens"
     TASKS = ("Forecasting",)
     COVARIATES = ("past",)
 

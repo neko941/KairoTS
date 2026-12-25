@@ -16,6 +16,7 @@ from kairots.metrics._mean import add, mean, merge
 
 
 class SmoothL1:
+    GROUP = "Point forecast > Scale-dependent"
     ROLES = ("loss", "metric")
     TASKS = ("Forecasting",)
     NEEDS = ("point_prediction", "target")

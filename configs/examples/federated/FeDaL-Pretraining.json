@@ -1,0 +1,21 @@
+{
+  "task": {"name": "MaskedPatches", "patch_length": 32, "stride": 32, "mask_ratio": 0.75, "revin": false},
+  "data": {
+    "source": {"name": "ETDataset", "variant": "ETTh1", "batch_size": 256},
+    "partition": {"name": "PerFile"},
+    "split": {"name": "CompleteWindowRatio", "input_length": 1024, "output_length": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "groups": [
+    {},
+    {"data": {"source": {"name": "Electricity"}}},
+    {"data": {"source": {"name": "JenaWeather"}}}
+  ],
+  "model": {"name": "FeDaL"},
+  "learner": {"name": "Gradient", "epochs": 10, "learning_rate": 0.01, "optimizer": {"name": "SGD"}},
+  "strategy": {"name": "FeDaL", "iterations": 200, "reference": "code"},
+  "evaluation": {"name": "Frozen", "loss": "MSE", "metrics": {"validation": ["MSE"], "test": ["MSE"]}},
+  "runtime": {"name": "Serial"}
+}

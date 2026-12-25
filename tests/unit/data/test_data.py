@@ -200,3 +200,49 @@ def test_drop_last_drops_only_the_short_training_batch() -> None:
     assert [len(x) for x, _ in view.batches(**options, shuffle=False)] == [4, 4]
     with pytest.raises(ValueError, match="no batch"):
         list(view.batches(**{**options, "batch_size": 16}, shuffle=False))
+
+
+def test_fetch_restarts_when_range_answer_sends_whole_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+    import io
+    import urllib.request
+
+    from kairots.data._download import RemoteFile, fetch
+
+    payload = b"x" * 1000
+    root = tmp_path / "raw"
+    root.mkdir()
+    (root / ".f.bin.part").write_bytes(payload[:100])
+
+    class Lying206(io.BytesIO):
+        status = 206
+        headers = {"Content-Length": str(len(payload))}
+
+        def __enter__(self) -> "Lying206":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda request, timeout: Lying206(payload)
+    )
+    digest = hashlib.sha256(payload).hexdigest()
+    good = fetch(
+        remote=RemoteFile(
+            path="f.bin", urls=("https://example.invalid/f",), sha256=digest
+        ),
+        root=root,
+    )
+    assert good.read_bytes() == payload
+
+
+def test_store_code_digest_follows_shared_readers() -> None:
+    from kairots.data.sources import _edf
+    from kairots.data.stores.Parquet import _helpers
+    from kairots.registry import get
+
+    source_type = get(category="data/sources", name="SleepEDF")
+    assert str(_edf.__file__) in _helpers(module=source_type.__module__)

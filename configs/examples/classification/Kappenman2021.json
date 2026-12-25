@@ -1,0 +1,88 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "Kappenman2021",
+      "raw_path": "datasets/Kappenman2021/raw",
+      "batch_size": 32,
+      "component": "P3",
+      "subjects": [
+        "sub-001",
+        "sub-002",
+        "sub-003",
+        "sub-004",
+        "sub-005",
+        "sub-006",
+        "sub-007",
+        "sub-008",
+        "sub-009",
+        "sub-010",
+        "sub-011",
+        "sub-012",
+        "sub-013",
+        "sub-014",
+        "sub-015",
+        "sub-016",
+        "sub-017",
+        "sub-018",
+        "sub-019",
+        "sub-020"
+      ],
+      "test_subjects": [
+        "sub-017",
+        "sub-018",
+        "sub-019",
+        "sub-020"
+      ],
+      "validation_subjects": [
+        "sub-015",
+        "sub-016"
+      ],
+      "num_classes": 2
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "DLinear"
+  },
+  "learner": {
+    "name": "Gradient",
+    "learning_rate": 0.001
+  },
+  "strategy": {
+    "name": "FedAvg",
+    "iterations": 20
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "metrics": {
+      "test": [
+        "Accuracy",
+        "BalancedAccuracy",
+        "MacroF1"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

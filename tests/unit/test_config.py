@@ -252,14 +252,13 @@ def test_groups_and_client_model_are_checked() -> None:
 
 
 def test_strategy_constraints_match_a_name_or_a_family_class() -> None:
-    from kairots.config.schema import _named
-    from kairots.registry import get
+    from kairots.registry import get, named
 
     source = get(category="data/sources", name="ETDataset")
-    assert _named(component=source, names=("ETDataset",))
-    assert _named(component=source, names=("ETDataset", "Panel"))
-    assert _named(component=source, names=("Multivariate",))
-    assert not _named(component=source, names=("Panel",))
+    assert named(component=source, names=("ETDataset",))
+    assert named(component=source, names=("ETDataset", "Panel"))
+    assert named(component=source, names=("Multivariate",))
+    assert not named(component=source, names=("Panel",))
 
 
 def test_model_shape_fields_must_match_the_data_and_task() -> None:

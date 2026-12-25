@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -76,3 +77,30 @@ def test_sources_pin_tslib_files(source: type) -> None:
     remote = source.remote_files(config=source.Config())
     assert remote and all(len(file.sha256) == 64 for file in remote)
     assert all("Time-Series-Library" in file.urls[-1] for file in remote)
+
+
+@pytest.mark.parametrize(("source", "count"), [(MSL, 27), (SMAP, 53)])
+def test_entities_cut_the_joined_arrays(
+    tmp_path: Path, source: type, count: int
+) -> None:
+    lengths = sys.modules[source.__module__].ENTITIES
+    train, test = (sum(row[part] for row in lengths) for part in (1, 2))
+    channels = len(source.Config().input_channels)
+    prefix = source.__name__
+    # Every value is its own row number, so a wrong cut shows.
+    for name, rows in (("train", train), ("test", test)):
+        values = np.repeat(np.arange(rows, dtype=np.float32)[:, None], channels, axis=1)
+        np.save(tmp_path / f"{prefix}_{name}.npy", values)
+    np.save(tmp_path / f"{prefix}_test_label.npy", np.zeros(test))
+    options = {"raw_path": str(tmp_path), "input_channels": ("channel_00",)}
+    clients = source.load(config=source.Config(entities=True, **options)).clients
+    assert len(clients) == count
+    second = clients[1][1]
+    assert second.get_column("channel_00")[0] == lengths[0][1]
+    assert second.filter(fold="test").get_column("channel_00")[0] == lengths[0][2]
+    scaled = source.load(
+        config=source.Config(entities=True, scale_files=True, **options)
+    ).clients[1][1]
+    for fold in ("train", "test"):
+        column = scaled.filter(fold=fold).get_column("channel_00")
+        assert (column.min(), column.max()) == (0, 1)

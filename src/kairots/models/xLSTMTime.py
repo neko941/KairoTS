@@ -7,7 +7,7 @@ DOI: 10.3390/ai5030071
 Preprint: arXiv:2407.10240v3
 Code: https://github.com/muslehal/xLSTMTime/tree/db43526e006029586071fa0b8850f00b83e76622
 ID: 482
-Family: Model > Recurrent, Model > Linear
+Family: Model > Recurrent > xLSTM, Model > Linear > Trained
 Tasks: Forecasting
 
 The steps follow the paper's Sec. 3 and take from the official `xlstm.py` what the paper leaves open:
@@ -48,7 +48,7 @@ from kairots.models.base import (
 
 
 class xLSTMTime(Model, Sliceable):
-    GROUP = "Recurrent"
+    GROUP = ("Recurrent > xLSTM", "Linear > Trained")
 
     @dataclass(kw_only=True)
     class Config(Dropout.Config, EmbeddingDimensions.Config, EncoderDepth.Config):

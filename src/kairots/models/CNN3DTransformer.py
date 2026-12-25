@@ -7,7 +7,7 @@ DOI: 10.1007/s00034-026-03651-x
 Preprint: none
 Code: none
 ID: 710664
-Family: Model > Convolutional, Model > Transformer
+Family: Model > Convolutional > Over images, Model > Transformer > Feature tokens
 Tasks: Classification
 
 Input is a raw 1 s window `[B, 256, 18]` of the 18 CHB-MIT bipolar channels.
@@ -41,7 +41,7 @@ from kairots.models.base import Dropout, Model
 
 
 class CNN3DTransformer(Model):
-    GROUP = ("Convolutional", "Transformer")
+    GROUP = ("Convolutional > Over images", "Transformer > Feature tokens")
     hamming: Tensor
     TASKS = ("Classification",)
 

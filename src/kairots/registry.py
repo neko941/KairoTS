@@ -11,11 +11,12 @@ A name is defined once; a clash between these places is an error."""
 from __future__ import annotations
 
 import ast
+import difflib
 import functools
 import importlib
 import importlib.metadata
 import importlib.util
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from types import ModuleType
 from typing import Any, overload
@@ -120,9 +121,37 @@ def _class_constants(
     return constants
 
 
+class UnknownNameError(KeyError):
+    """A category or component name that does not exist; it prints as plain text."""
+
+    def __str__(self) -> str:
+        return str(self.args[0])
+
+
+class UnknownFieldError(TypeError):
+    """A config key that its block or component does not have."""
+
+
+def suggest(*, name: str, choices: Iterable[str]) -> str:
+    """` (did you mean ...?)` for a misspelled name, or nothing when none is close."""
+    spelled = {choice.casefold(): choice for choice in choices}
+    close = difflib.get_close_matches(name.casefold(), spelled, n=3)
+    return f" (did you mean {', '.join(spelled[item] for item in close)}?)" * bool(
+        close
+    )
+
+
+def _unknown(*, category: str, name: str) -> UnknownNameError:
+    hint = suggest(name=name, choices=_components(category=category))
+    return UnknownNameError(
+        f"unknown {category} component {name!r}{hint}; "
+        f"`python -m kairots list {category}` prints them all"
+    )
+
+
 def _category(*, category: str) -> None:
     if not (PACKAGE_ROOT / category).is_dir():
-        raise KeyError(f"unknown component category {category!r}")
+        raise UnknownNameError(f"unknown component category {category!r}")
 
 
 @functools.cache
@@ -131,7 +160,7 @@ def _builtin(*, category: str) -> dict[str, tuple[str, dict[str, Any]]]:
     _category(category=category)
     directory = PACKAGE_ROOT / category
     if not directory.is_dir():
-        raise KeyError(f"unknown component category {category!r}")
+        raise UnknownNameError(f"unknown component category {category!r}")
     found: dict[str, tuple[str, dict[str, Any]]] = {}
     for path in sorted(directory.rglob("*.py")):
         if path.name.startswith("_") and path.name != "__init__.py":
@@ -346,14 +375,14 @@ def names(*, category: str, task: str | None = None) -> tuple[str, ...]:
 def info(*, category: str, name: str) -> dict[str, Any]:
     """Return a component's declared constants (TASKS, NEEDS, DIRECTION, ...)."""
     if name not in _components(category=category):
-        raise KeyError(f"unknown {category} component {name!r}")
+        raise _unknown(category=category, name=name)
     return _components(category=category)[name][1]
 
 
 def module(*, category: str, name: str) -> str:
     """Return the dotted module that defines a component, without importing it."""
     if name not in _components(category=category):
-        raise KeyError(f"unknown {category} component {name!r}")
+        raise _unknown(category=category, name=name)
     return _components(category=category)[name][0]
 
 
@@ -382,6 +411,97 @@ def require(
         )
 
 
+def named(*, component: type, names: tuple[str, ...]) -> bool:
+    """Whether a component class, or a family class it inherits, is among `names`."""
+    return any(cls.__name__ in names for cls in component.__mro__)
+
+
+def compatible(
+    *,
+    model: str | None = None,
+    strategy: str | None = None,
+    source: str | None = None,
+    combine: str | None = None,
+    initializer: str | None = None,
+    past: bool = False,
+    calendar: bool = False,
+    client_model: bool = False,
+) -> str | None:
+    """Why the named components cannot run together, or None when they can.
+
+    The config loader and the component pages both read these rules.
+    A rule is skipped when a component it needs is not given; `TASKS` are checked by `require`."""
+    chosen = info(category="models", name=model) if model is not None else {}
+    federation = info(category="strategies", name=strategy) if strategy else {}
+    if model is not None:
+        # On an irregular source NaN marks an unobserved value; a model that does not
+        # read masks would train on NaN.
+        if (
+            source is not None
+            and not chosen.get("MASKS")
+            and named(
+                component=get(category="data/sources", name=source),
+                names=("Irregular",),
+            )
+        ):
+            return (
+                f"model {model!r} does not read masks; "
+                f"{source!r} is irregular, pick a model that "
+                "declares MASKS"
+            )
+        # A target-only model would silently ignore requested covariates.
+        if (past or calendar) and not chosen.get("COVARIATES"):
+            return (
+                f"model {model!r} takes no covariates; drop task "
+                "target_channels/calendar or pick a model that declares COVARIATES"
+            )
+        # Past covariates need a model that reads them, not only calendar marks.
+        if past and "past" not in chosen.get("COVARIATES", ()):
+            return f"model {model!r} reads no past covariates"
+        # A model whose state cannot be averaged (a serialized tree ensemble) names
+        # the strategies that never average it.
+        strategies = chosen.get("STRATEGIES")
+        if (
+            strategy is not None
+            and strategies is not None
+            and strategy not in strategies
+        ):
+            return f"model {model!r} supports strategies {strategies}, not {strategy!r}"
+        # A strategy tied to a model's structure (SplitNN's party blocks) names the
+        # models, or a family class they inherit (`Sliceable`).
+        models = federation.get("MODELS")
+        if models is not None and not named(
+            component=get(category="models", name=model), names=models
+        ):
+            return f"strategy {strategy!r} supports models {models}, not {model!r}"
+    # Combining changes a dataset's structure, so the combination is what counts.
+    data = combine if combine is not None else source
+    sources = federation.get("SOURCES")
+    if (
+        data is not None
+        and sources is not None
+        and not named(
+            component=get(
+                category="data/sources" if combine is None else "data/combined",
+                name=data,
+            ),
+            names=sources,
+        )
+    ):
+        return f"strategy {strategy!r} supports sources {sources}, not {data!r}"
+    if model is not None and initializer is not None:
+        models = info(category="initializers", name=initializer).get("MODELS")
+        if models is not None and model not in models:
+            return f"initialization {initializer!r} is for {models}, not {model!r}"
+    if client_model and strategy is not None and not federation.get("CLIENT_MODEL"):
+        return (
+            f"strategy {strategy!r} trains the shared model on "
+            "every client; client_model needs a strategy that declares "
+            "CLIENT_MODEL"
+        )
+    return None
+
+
 def categories() -> tuple[str, ...]:
     """List leaf packages whose __init__ exposes a registry surface (`data/sources`).
 
@@ -406,7 +526,7 @@ def get(*, category: str, name: str) -> Any:
     if name in _REGISTERED.get(category, {}):
         return _REGISTERED[category][name]
     if name not in _components(category=category):
-        raise KeyError(f"unknown {category} component {name!r}")
+        raise _unknown(category=category, name=name)
     module_path = _components(category=category)[name][0]
     module: ModuleType = importlib.import_module(module_path)
     component = getattr(module, name)

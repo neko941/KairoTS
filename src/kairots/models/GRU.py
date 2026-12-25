@@ -7,7 +7,7 @@ DOI: 10.3115/v1/D14-1179
 Preprint: arXiv:1406.1078v3
 Code: none
 ID: none
-Family: Model > Recurrent
+Family: Model > Recurrent > Standard cell
 Tasks: Forecasting, Classification
 
 Standard PyTorch `nn.GRU` backbone with default initialization via `layers/Recurrent.py`.
@@ -22,7 +22,7 @@ from kairots.layers.Recurrent import Recurrent
 
 
 class GRU(Recurrent):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > Standard cell"
     TASKS = ("Forecasting", "Classification")
 
     @dataclass(kw_only=True)

@@ -16,6 +16,7 @@ from kairots.metrics._moments import _Moments
 
 
 class KGE(_Moments):
+    GROUP = "Point forecast > Correlation"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)
     NEEDS = ("point_prediction", "target")
@@ -33,7 +34,9 @@ class KGE(_Moments):
         count, p, t, pp, tt, pt, _ = self.moments()
         mean_p, mean_t = p / count, t / count
         var_p, var_t = pp / count - mean_p**2, tt / count - mean_t**2
-        if var_p <= 0 or var_t <= 0 or mean_t == 0:
+        # A constant series leaves rounding error, not an exact zero.
+        constant = var_p <= 1e-12 * pp / count or var_t <= 1e-12 * tt / count
+        if constant or mean_t == 0:
             return float("nan")
         r = (pt / count - mean_p * mean_t) / math.sqrt(var_p * var_t)
         alpha = math.sqrt(var_p / var_t)

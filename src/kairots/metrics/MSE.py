@@ -17,12 +17,14 @@ from kairots.metrics._mean import add, mean, merge
 
 
 class MSE:
+    GROUP = "Point forecast > Scale-dependent"
     ROLES = ("loss", "metric")
     TASKS = (
         "Forecasting",
         "Imputation",
         "MaskedImputation",
         "MaskedPatches",
+        "Reconstruction",
         "AnomalyDetection",
         "Generation",
     )

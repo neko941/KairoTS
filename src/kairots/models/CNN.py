@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2010.01264v3
 Code: https://github.com/diaoenmao/HeteroFL-Computation-and-Communication-Efficient-Federated-Learning-for-Heterogeneous-Clients/tree/cc40f3e46b0fab5364d62a1bb623d3764daf179d
 ID: 957
-Family: Model > Convolutional
+Family: Model > Convolutional > Over time
 Tasks: Classification, Language modeling
 OpenReview: https://openreview.net/forum?id=TNkPBBYFkXg
 
@@ -51,7 +51,7 @@ from kairots.models.base import Model, Sliceable
 
 
 class CNN(Model, Sliceable):
-    GROUP = "Convolutional"
+    GROUP = "Convolutional > Over time"
     TASKS = ("Classification",)
 
     @dataclass(kw_only=True)

@@ -10,7 +10,7 @@ ID: 5252
 Family: Data > Source
 Tasks: Anomaly detection
 Variates: 55
-Clients: 27 entities
+Clients: 1 joined series · 27 entities
 Samples: 58,317 train · 73,729 test
 Download: Auto
 
@@ -27,6 +27,37 @@ from kairots.data.kinds.Multivariate import Multivariate
 from kairots.data.sources import _anomaly
 
 CHANNELS = tuple(f"channel_{index:02d}" for index in range(55))
+
+# Entity, train steps, test steps, in the order of the joined arrays.
+ENTITIES = (
+    ("C-1", 2158, 2264),
+    ("C-2", 764, 2051),
+    ("D-14", 3675, 2625),
+    ("D-15", 2074, 2158),
+    ("D-16", 1451, 2191),
+    ("F-4", 2244, 3422),
+    ("F-5", 2598, 3922),
+    ("F-7", 2511, 5054),
+    ("F-8", 3342, 2487),
+    ("M-1", 2209, 2277),
+    ("M-2", 2208, 2277),
+    ("M-3", 2037, 2127),
+    ("M-4", 2076, 2038),
+    ("M-5", 2032, 2303),
+    ("M-6", 1565, 2049),
+    ("M-7", 1587, 2156),
+    ("P-10", 4308, 6100),
+    ("P-11", 3969, 3535),
+    ("P-14", 2880, 6100),
+    ("P-15", 3682, 2856),
+    ("S-2", 926, 1827),
+    ("T-12", 1145, 2430),
+    ("T-13", 1145, 2430),
+    ("T-4", 2272, 2217),
+    ("T-5", 2272, 2218),
+    ("T-8", 748, 1519),
+    ("T-9", 439, 1096),
+)
 
 
 @dataclass(kw_only=True)
@@ -48,6 +79,11 @@ class MSL(Multivariate):
         raw_path: str = "datasets/MSL/raw"
         # Any subset of the channels, in order (the FITS code uses the first only).
         input_channels: tuple[str, ...] = CHANNELS
+        # One client per telemetry entity instead of one joined series.
+        entities: bool = False
+        # Min-max scale the train and the test part each by its own range (the IncFed
+        # MD-RS code). The test range is then read from test data; use with Identity.
+        scale_files: bool = False
 
     @classmethod
     def raw_files(cls, *, config: Config) -> list[Path]:
@@ -65,20 +101,19 @@ class MSL(Multivariate):
             raise FileNotFoundError(f"MSL raw files do not exist: {missing}")
         train, test, labels = (np.load(path) for path in paths)
         return cls(
-            name=cls.__name__,
+            name=f"{cls.__name__}Entities" if config.entities else cls.__name__,
             input_channels=config.input_channels,
             timestamps={},
-            clients=[
-                (
-                    cls.__name__,
-                    _anomaly.frame(
-                        train=train,
-                        test=test,
-                        labels=labels,
-                        channels=CHANNELS,
-                        selected=config.input_channels,
-                    ),
-                )
-            ],
+            clients=_anomaly.entities(
+                lengths=ENTITIES
+                if config.entities
+                else ((cls.__name__, len(train), len(test)),),
+                train=train,
+                test=test,
+                labels=labels,
+                channels=CHANNELS,
+                selected=config.input_channels,
+                scale_files=config.scale_files,
+            ),
             manifest_fields={"raw_files": [str(path) for path in paths]},
         )

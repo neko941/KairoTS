@@ -9,6 +9,7 @@ from kairots.environments.Battery import Battery
 
 @dataclass(kw_only=True)
 class Return:
+    GROUP = "Control"
     ROLES = ("loss", "metric")
     TASKS = ("Control",)
     NEEDS = ("scores", "target")

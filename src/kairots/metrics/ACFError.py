@@ -14,6 +14,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class ACFError:
+    GROUP = "Generation > Dependence"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

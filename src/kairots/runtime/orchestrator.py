@@ -100,7 +100,18 @@ _ADDED_FIELDS = (
     ("strategy", "reset_optimizer_each_round", False),
     ("model", "exit_threshold", 0.9),
     ("strategy", "keep_optimizer_state", False),
+    ("model", "layer_dropout", True),
+    ("learner.optimizer", "epsilon", 1e-8),
+    ("data.source.combine", "part", [0, 1]),
+    ("task", "segment_length", 0.0),
 )
+
+
+def _section(*, values: dict[str, Any], path: str) -> dict[str, Any]:
+    """The nested settings at a dotted path; empty when the config has none."""
+    for key in path.split("."):
+        values = values.get(key) or {}
+    return values
 
 
 def _config_hash(*, experiment: Experiment) -> str:
@@ -108,10 +119,9 @@ def _config_hash(*, experiment: Experiment) -> str:
     # Keep existing run directories discoverable with the default behavior.
     for member in (resolved, *resolved.get("groups", ())):
         for section, field, earlier in _ADDED_FIELDS:
-            if isinstance(member.get(section), dict) and (
-                member[section].get(field, earlier) == earlier
-            ):
-                member[section].pop(field, None)
+            settings = _section(values=member, path=section)
+            if settings.get(field, earlier) == earlier:
+                settings.pop(field, None)
     payload = json.dumps(_setting(resolved=resolved), sort_keys=True).encode()
     return hashlib.sha256(payload).hexdigest()[:8]
 
@@ -294,6 +304,15 @@ scoring_configs = {
 }
 
 
+def _mean_rows(*, rows: list[dict[str, float]]) -> dict[str, float]:
+    """The mean of each key over rows with the same keys."""
+    return (
+        {key: sum(row[key] for row in rows) / len(rows) for key in rows[0]}
+        if rows
+        else {}
+    )
+
+
 def _seen_windows(
     *, regime: Any, windows: list[Any], period: int, num_classes: int | None
 ) -> list[Any]:
@@ -334,10 +353,10 @@ def _execute(
             strict=False,
         ):
             for section, field, earlier in _ADDED_FIELDS:
-                if field in current.get(section, {}) and isinstance(
-                    member.get(section), dict
-                ):
-                    member[section].setdefault(field, earlier)
+                if field in _section(values=current, path=section):
+                    settings = _section(values=member, path=section)
+                    if settings:
+                        settings.setdefault(field, earlier)
         changed = sorted(key for key in resolved if resolved[key] != saved.get(key))
         if changed:
             raise ValueError(f"resume config differs from the run's in {changed}")
@@ -840,6 +859,10 @@ def _execute(
                 ]
                 answers = executor.execute(jobs=asked, broadcast={})
                 queried.extend(zip(asked, answers, strict=True))
+                for job, answer in queried[-len(asked) :]:
+                    # A client that trained for its answer keeps what it learned.
+                    if answer.state.version > job.state.version:
+                        state_store.accept(result=answer)
                 return answers
 
             strategy.prepare_round(query=query)
@@ -941,7 +964,8 @@ def _execute(
             # Each seen client fine-tunes a copy of what it is scored with, on its
             # train windows, before the final round is scored; nothing is sent.
             finetune_epochs = getattr(experiment.evaluation, "finetune_epochs", 0)
-            if finetune_epochs and current_iteration == total_iterations - 1:
+            last = current_iteration == total_iterations - 1 or strategy.finished
+            if finetune_epochs and last:
                 tuned_ids = [
                     client_id for client_id in loaded if client_id not in unseen
                 ]
@@ -983,9 +1007,7 @@ def _execute(
                 raise ValueError(
                     "evaluation.interval must be >= 1, and 1 under a continual regime"
                 )
-            scored = (current_iteration + 1) % interval == 0 or (
-                current_iteration == total_iterations - 1
-            )
+            scored = (current_iteration + 1) % interval == 0 or last
             populations = (
                 select_populations(
                     client_ids=list(loaded),
@@ -1147,6 +1169,11 @@ def _execute(
                                 for values, splits in loaded.values()
                             ],
                             parameters=period_parameters,
+                            **(
+                                {"scales": [scales[client_id] for client_id in loaded]}
+                                if inverse
+                                else {}
+                            ),
                             experiment=experiment,
                             view=view,
                             task=task_type(config=experiment.task),
@@ -1166,7 +1193,8 @@ def _execute(
                 answer.uplink.billed_bytes for _, answer in queried
             )
             uplink_uncompressed_bytes = sum(
-                result.uplink.uncompressed_bytes for result in results
+                answer.uplink.uncompressed_bytes
+                for answer in results + [answer for _, answer in queried]
             )
             peer_bytes = sum(message.billed_bytes for message in peer_messages)
             # Per-client traffic; messages between other parties (SplitNN's feature
@@ -1190,6 +1218,17 @@ def _execute(
                     if client_id in traffic:
                         traffic[client_id][kind] += message.billed_bytes
             total_bytes += downlink_bytes + uplink_bytes + peer_bytes
+            # Errors on a stream's new windows, forecast before training on them; an
+            # update's own forecast replaces the one of an earlier query.
+            streamed: dict[int, dict[str, float]] = {}
+            for result in [answer for _, answer in queried] + results:
+                errors = {
+                    key: value
+                    for key, value in result.metrics.items()
+                    if key.startswith("stream_")
+                }
+                if errors:
+                    streamed[result.operation_id[1]] = errors
             row = {
                 "current_iter": current_iteration,
                 "selected_clients": selected,
@@ -1203,6 +1242,7 @@ def _execute(
                     for label, phase_metrics in evaluated.items()
                     for key, value in phase_metrics.items()
                 },
+                **_mean_rows(rows=list(streamed.values())),
                 "downlink_bytes": downlink_bytes,
                 "uplink_bytes": uplink_bytes,
                 "uplink_uncompressed_bytes": uplink_uncompressed_bytes,
@@ -1236,6 +1276,7 @@ def _execute(
                         if client_result
                         else None,
                         "timing": client_result.timing if client_result else {},
+                        **streamed.get(client_id, {}),
                         **traffic[client_id],
                         **client_rows[client_id],
                     }
@@ -1296,6 +1337,8 @@ def _execute(
                     partial,
                 )
                 _replace(source=partial, target=resume_path)
+            if strategy.finished:
+                break
             patience = experiment.evaluation.patience
             if (
                 patience
@@ -1421,6 +1464,12 @@ def _execute(
             ),
             "model": locals().get("statistics", {}),
         }
+        stream = [
+            {key: value for key, value in row.items() if key.startswith("stream_")}
+            for row in rounds
+        ][-getattr(experiment.training, "scored_rounds", 0) :]
+        if any(stream):
+            summary["stream"] = _mean_rows(rows=[row for row in stream if row])
         if status == "failed":
             summary["error"] = locals().get("failure", "run failed")
         (run_dir / "summary.json").write_text(

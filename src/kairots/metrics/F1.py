@@ -11,6 +11,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class F1:
+    GROUP = "Anomaly detection > Threshold"
     ROLES = ("metric",)
     TASKS = ("AnomalyDetection",)
     NEEDS = ("anomaly_predictions", "labels")

@@ -1,4 +1,4 @@
-"""Binary area under the ROC curve over class scores (ties share their mean rank).
+"""Binary area under the ROC curve over class or anomaly scores (ties share their mean rank).
 
 Exact AUROC is not a sum of per-batch statistics.
 The accumulator keeps every score and label.
@@ -12,8 +12,9 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class AUROC:
+    GROUP = "Classification > Threshold-free"
     ROLES = ("metric",)
-    TASKS = ("Classification",)
+    TASKS = ("Classification", "AnomalyDetection")
     NEEDS = ("scores", "labels")
     DIRECTION = "max"
 
@@ -29,10 +30,13 @@ class AUROC:
         self.labels = []
 
     def update(self, *, prediction: Tensor, target: Tensor) -> None:
-        if prediction.shape[-1] != 2:
-            raise ValueError("AUROC needs two class scores")
-        # Logit margin: monotone in the positive-class probability.
-        self.scores.append((prediction[..., 1] - prediction[..., 0]).detach().double())
+        # An anomaly score already ranks the steps, one number per label.
+        if prediction.shape != target.shape:
+            if prediction.shape[-1] != 2:
+                raise ValueError(f"{type(self).__name__} needs two class scores")
+            # Logit margin: monotone in the positive-class probability.
+            prediction = prediction[..., 1] - prediction[..., 0]
+        self.scores.append(prediction.detach().double())
         self.labels.append(target.detach())
 
     def merge(self, *, other: "AUROC") -> None:

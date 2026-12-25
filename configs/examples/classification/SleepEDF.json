@@ -1,0 +1,26 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "SleepEDF",
+      "raw_path": "datasets/SleepEDF/raw",
+      "batch_size": 32,
+      "study": "cassette",
+      "recordings": ["SC4001", "SC4002", "SC4011", "SC4012", "SC4021", "SC4022", "SC4031", "SC4032"],
+      "test_subjects": ["03"],
+      "validation_subjects": ["02"],
+      "trim_wake": true,
+      "num_classes": 5
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "Predefined", "seed": 0, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen"},
+  "runtime": {"name": "Serial"}
+}

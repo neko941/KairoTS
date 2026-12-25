@@ -31,6 +31,9 @@ HOOKS = (
 @dataclass(kw_only=True)
 class Strategy:
     ABSTRACT = True
+    # `aggregate` sets it when the method's own stopping rule holds: the run then
+    # scores this round and ends.
+    finished = False
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Reject a class when two parent families override the same hook.
@@ -184,6 +187,7 @@ class Strategy:
 
         `query(operation=..., tensors=...)` sends `tensors` to each client and returns their `Result`s.
         `client_update` answers the operation.
+        A client keeps the state of its answer when that state has a new `version`.
         Both directions are billed.
         Default: no query."""
         return global_params

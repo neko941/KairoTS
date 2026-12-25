@@ -33,12 +33,12 @@ A combination that cannot work is rejected before any data is prepared.
 
 | Choose | From these families |
 |---|---|
-| **Data** | Weather and air, Energy, Traffic, Health, Finance, Competitions, Anomaly benchmarks, Classification archives |
+| **Data** | Weather and air, Energy, Traffic, Health, Finance, Competitions, Anomaly benchmarks, Classification archives, Radio |
 | **Task** | Forecasting, Imputation, Classification, Detection, Generation, Control |
-| **Model** | Linear, MLP, KAN, Tree, Statistical, Recurrent, Convolutional, Graph, Transformer, StateSpace, Spiking, Generative, Latent, Split, Control |
+| **Model** | Linear, MLP, KAN, Tree, Statistical, Recurrent, Convolutional, Graph, Transformer, StateSpace, Spiking, Generative, Latent, Clustering, Split, Control |
 | **Training** | Offline, Continual, Online |
 | **Strategy** | Centralized, Federated, Personalized, Decentralized, Split, Transfer |
-| **Evaluation** | Frozen, Generation, Online learning, Test-time adaptation, Prediction intervals, Anomaly thresholds |
+| **Evaluation** | Frozen, Generation, Online learning, Test-time adaptation, Prediction intervals, Anomaly thresholds, Anomaly ranking |
 
 The [catalogue](https://neko941.github.io/KairoTS/catalogue/) lists the methods in each family, with charts, filters and paper links.
 `python -m kairots list models` prints one category in the terminal, and [your own](#your-own-models-and-strategies) join by the same name lookup.
@@ -55,6 +55,7 @@ python -m kairots --config configs/examples/classification/BasicMotions.json --s
 
 python -m kairots list                            # every selectable component
 python -m kairots list models --task Forecasting  # one category, for one task
+python -m kairots show DLinear                    # its settings, defaults and limits
 python -m kairots report runs    # summary table of completed runs
 ```
 
@@ -194,7 +195,7 @@ Read it at <https://neko941.github.io/KairoTS/>.
 |---|---|
 | run my first experiment | [Getting started](docs/getting-started.md) |
 | see everything KairoTS supports, in charts | [What KairoTS supports](https://neko941.github.io/KairoTS/reference/support.html) |
-| find a method, dataset or metric by name | [Component catalog](https://neko941.github.io/KairoTS/reference/catalog.html) |
+| find a method, dataset or metric by name | [All components](https://neko941.github.io/KairoTS/reference/catalog.html) |
 | reproduce a paper's table | [Paper settings covered](https://neko941.github.io/KairoTS/reference/reproductions.html) |
 | choose or prepare data | [Datasets](docs/customization/datasets.md), [partitions](docs/customization/partitions.md), [splits](docs/customization/splits.md) |
 | choose how clients learn together | [Strategies](docs/customization/strategies.md) |

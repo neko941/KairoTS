@@ -4,7 +4,7 @@ import copy
 import inspect
 import types
 from dataclasses import fields, is_dataclass
-from typing import Any, Union, get_args, get_origin, get_type_hints
+from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
 import pytest
 
@@ -27,6 +27,8 @@ def _matches(*, value: Any, annotation: Any) -> bool:
     arguments = get_args(annotation)
     if origin in (Union, types.UnionType):
         return any(_matches(value=value, annotation=argument) for argument in arguments)
+    if origin is Literal:
+        return value in arguments
     if origin is tuple:
         if not isinstance(value, tuple):
             return False
@@ -144,6 +146,15 @@ def test_requirement_type_audit_rejects_unknown_paths(*, path: str) -> None:
     requires = {**info(category="strategies", name="SCAFFOLD")["REQUIRES"], path: (0,)}
     with pytest.raises(AssertionError, match=path):
         _audit(category="strategies", name="SCAFFOLD", requires=requires)
+
+
+def test_requirement_type_audit_checks_literal_choices() -> None:
+    requires = {
+        **info(category="strategies", name="FROCKS")["REQUIRES"],
+        "model.kernels": ("chosen",),
+    }
+    with pytest.raises(AssertionError, match="chosen"):
+        _audit(category="strategies", name="FROCKS", requires=requires)
 
 
 def test_requirement_type_audit_checks_tuple_elements() -> None:

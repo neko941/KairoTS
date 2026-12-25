@@ -30,6 +30,7 @@ import torch
 from torch import Tensor
 from torch.func import functional_call
 
+from kairots.learners.base import training_loss
 from kairots.runtime.contracts import ClientState, Job, Message, Result
 from kairots.strategies.base import Strategy
 from kairots.strategies.Personalized import Personalized
@@ -79,18 +80,23 @@ class APFL(Personalized):
             losses: list[float] = []
             for epoch in range(epochs):
                 losses = []
-                for step, (batch_x, batch_y) in enumerate(batches):
+                for step, batch in enumerate(batches):
+                    batch_x = batch[0].to(device)
                     weight = torch.tensor(alpha, device=device, requires_grad=True)
                     mixed = {
                         name: weight * personal[name]
                         + (1.0 - weight) * parameter.detach()
                         for name, parameter in model.named_parameters()
                     }
-                    loss = loss_function(
+                    loss = training_loss(
+                        model=model,
                         prediction=functional_call(
-                            model, mixed, kwargs={"batch_x": batch_x.to(device)}
+                            model, mixed, kwargs={"batch_x": batch_x}
                         ),
-                        target=batch_y.to(device),
+                        batch_x=batch_x,
+                        batch=batch,
+                        device=device,
+                        loss_function=loss_function,
                     )
                     *gradients, alpha_gradient = torch.autograd.grad(
                         loss, [*personal.values(), weight]
@@ -99,7 +105,7 @@ class APFL(Personalized):
                         learner.fit_epoch(
                             model=model,
                             optimizer=optimizer,
-                            batches=[(batch_x, batch_y)],
+                            batches=[batch],
                             device=device,
                             loss_function=loss_function,
                             regularizer=lambda: self.proximal_term(

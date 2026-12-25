@@ -58,9 +58,11 @@ class FedA2L(Decentralized):
         learning_rate_lower_bound: Annotated[float, Range(low=0, low_open=True)] = (
             0.0001
         )
-        swin: Annotated[int, Range(low=1)] = 5
+        # The scores divide by a window's deviation, so it holds two rounds or more.
+        swin: Annotated[int, Range(low=2)] = 5
         tuning_interval: Annotated[int, Range(low=1)] = 1
-        start_tuning: Annotated[int, Range(low=0)] = 10
+        # The metrics start in round 2, so round 4 is the first with two of them.
+        start_tuning: Annotated[int, Range(low=3)] = 10
         kt: Annotated[float, Range(low=0)] = 0.1
 
         def __post_init__(self) -> None:

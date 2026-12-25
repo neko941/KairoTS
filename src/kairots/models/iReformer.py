@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2310.06625v4
 Code: https://github.com/thuml/iTransformer/tree/c2426e68ca13f74aaec08045c5c724d8ad328124
 ID: 4791
-Family: Model > Transformer
+Family: Model > Transformer > Variate tokens
 Tasks: Forecasting
 OpenReview: https://openreview.net/forum?id=JePfAI8fah
 Slides: https://cloud.tsinghua.edu.cn/f/36a2ae6c132d44c0bd8c/
@@ -37,7 +37,7 @@ TOKEN_SELF_ATTN_VALUE = -5e4
 
 
 class iReformer(InvertedTransformer):  # noqa: N801
-    GROUP = "Transformer"
+    GROUP = "Transformer > Variate tokens"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")
 

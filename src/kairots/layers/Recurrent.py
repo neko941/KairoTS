@@ -3,7 +3,7 @@
 Inputs are `[batch, input_length, input_channels]`.
 The recurrent encoder runs over the time axis and reads the top layer's final hidden state.
 Bidirectional models concatenate the final forward and backward top-layer hidden states.
-Inter-layer dropout applies only when `recurrent_layers > 1`, and final-state dropout runs before the task head in `self.head`.
+Inter-layer dropout applies only when `recurrent_layers > 1` and `layer_dropout` is true, and final-state dropout runs before the task head in `self.head`.
 `width_layout` names the hidden width of every gate block, so sub-model strategies (FjORD) can shrink `hidden`.
 """
 
@@ -32,6 +32,8 @@ class Recurrent(Model, Sliceable):
         hidden: Annotated[int, Range(low=1)] = 128
         recurrent_layers: Annotated[int, Range(low=1)] = 2
         dropout: Annotated[float, Range(low=0.0, high=1.0, high_open=True)] = 0.0
+        # False keeps only the dropout before the head.
+        layer_dropout: bool = True
         bidirectional: bool = False
         num_classes: int = 2
 
@@ -57,6 +59,8 @@ class Recurrent(Model, Sliceable):
         super().__init__(config=config)
         self.config: Recurrent.Config = config
         self.recurrent: nn.RNNBase = self._recurrent(config=config)
+        if not config.layer_dropout:
+            self.recurrent.dropout = 0.0
         self.dropout = nn.Dropout(p=config.dropout)
         self.head: nn.Module = _HEADS[config.head](config=config)
 

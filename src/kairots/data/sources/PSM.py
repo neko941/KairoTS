@@ -50,6 +50,9 @@ class PSM(Multivariate):
         raw_path: str = "datasets/PSM/raw"
         # Any subset of the channels, in order.
         input_channels: tuple[str, ...] = CHANNELS
+        # Min-max scale the train and the test part each by its own range (the IncFed
+        # MD-RS code). The test range is then read from test data; use with Identity.
+        scale_files: bool = False
 
     @classmethod
     def raw_files(cls, *, config: Config) -> list[Path]:
@@ -82,6 +85,7 @@ class PSM(Multivariate):
                         labels=labels,
                         channels=CHANNELS,
                         selected=config.input_channels,
+                        scale_files=config.scale_files,
                     ),
                 )
             ],

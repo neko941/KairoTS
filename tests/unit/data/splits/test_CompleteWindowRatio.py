@@ -181,3 +181,18 @@ def test_fractional_budget_keeps_the_first_windows_and_the_full_train_scaler(
     assert not torch.equal(budget_scaled[0][0], full[0][0])
     with pytest.raises(ValueError, match="not both"):
         CompleteWindowRatio.Config(train_windows=5, train_fraction=0.1)
+
+
+def test_the_test_period_starts_at_the_exact_ratio() -> None:
+    # 0.7 + 0.1 is 0.7999999999999999 in floating point, which cut one row early.
+    splits = CompleteWindowRatio().split(
+        frame=_frame(count=110).with_columns(pl.col("date").cast(pl.Int64)),
+        input_length=5,
+        output_length=1,
+        offset_length=0,
+        ratios=(0.7, 0.1, 0.2),
+        channels=("v",),
+        lookback_crosses_boundary=True,
+        min_windows=1,
+    )
+    assert [splits[name][0][1] for name in ("validation", "test")] == [77, 88]

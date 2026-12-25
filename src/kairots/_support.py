@@ -52,21 +52,32 @@ def _category(*, category: str) -> list[str]:
     components = catalog()[category]
     root = _identifier(category)
     lines = [f'    {root}["<b>{category} ({len(components)})</b>"]']
-    for group in groups(components=components):
-        if group:
-            size = sum(
-                group in group_names(constants=constants)
-                for constants in components.values()
+    # A family inside another, such as "Point forecast > Scaled", hangs below it.
+    branches = dict.fromkeys(
+        " > ".join(group.split(" > ")[:depth])
+        for group in groups(components=components)
+        if group
+        for depth in range(1, group.count(" > ") + 2)
+    )
+    for branch in branches:
+        size = sum(
+            any(
+                name == branch or name.startswith(f"{branch} > ")
+                for name in group_names(constants=constants)
             )
-            child = _identifier(category, group)
-            lines += [
-                f'    {child}["{group} ({size})"]',
-                f"    {root} --> {child}",
-            ]
+            for constants in components.values()
+        )
+        parent, _, title = branch.rpartition(" > ")
+        child = _identifier(category, branch)
+        lines += [
+            f'    {child}["{title} ({size})"]',
+            f"    {_identifier(category, parent) if parent else root} --> {child}",
+        ]
     return lines
 
 
-def _sections() -> list[tuple[str, list[str]]]:
+def sections() -> list[tuple[str, list[str]]]:
+    """Each section title with its categories; unlisted categories go to "Other"."""
     known = set(catalog())
     listed = [
         (title, [category for category in categories if category in known])
@@ -80,7 +91,7 @@ def _sections() -> list[tuple[str, list[str]]]:
 def overview() -> str:
     """The overview chart: every category with its component count, by section."""
     lines = ["flowchart LR", '    kairots["<b>KairoTS</b>"]']
-    for title, categories in _sections():
+    for title, categories in sections():
         section = _identifier("section", title)
         lines.append(f'    {section}["<b>{title}</b>"]')
         lines.append(f"    kairots --> {section}")
@@ -93,7 +104,7 @@ def overview() -> str:
 
 def section_chart(*, title: str) -> str:
     """One section's chart: each category and its families."""
-    categories = dict(_sections())[title]
+    categories = dict(sections())[title]
     lines = ["flowchart LR"]
     for category in categories:
         lines += _category(category=category)
@@ -113,7 +124,7 @@ def markdown() -> str:
         "```",
         "",
     ]
-    for title, _ in _sections():
+    for title, _ in sections():
         parts += [
             f"## {title}",
             "",

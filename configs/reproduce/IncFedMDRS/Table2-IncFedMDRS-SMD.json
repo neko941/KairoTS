@@ -1,0 +1,61 @@
+{
+  "reproduces": {
+    "paper": "doi:10.1109/ijcnn64981.2025.11228565",
+    "code": "https://github.com/Key5n/IncFed-MDRS/tree/c9c85ee208df741afc91cc986a1f7fca541e2610"
+  },
+  "task": {
+    "name": "AnomalyDetection"
+  },
+  "data": {
+    "source": {
+      "name": "SMD",
+      "variant": "all",
+      "entities": true,
+      "batch_size": 512,
+      "scale_files": true
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "Predefined",
+      "window_length": 1
+    },
+    "scaler": {
+      "name": "Identity"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "MDRS",
+    "washout": 11
+  },
+  "learner": {
+    "name": "Stateless"
+  },
+  "strategy": {
+    "name": "IncFedMDRS"
+  },
+  "evaluation": {
+    "name": "Ranked",
+    "washout": 10,
+    "metrics": {
+      "test": [
+        "AUROC",
+        "AUPRC",
+        "VUSPR",
+        "PATE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 0
+  }
+}

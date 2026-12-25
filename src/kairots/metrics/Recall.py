@@ -11,6 +11,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class Recall:
+    GROUP = "Classification > Predicted class"
     ROLES = ("metric",)
     TASKS = ("Classification",)
     NEEDS = ("scores", "labels")

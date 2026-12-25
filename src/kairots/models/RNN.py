@@ -7,7 +7,7 @@ DOI: 10.1207/s15516709cog1402_1
 Preprint: none
 Code: none
 ID: none
-Family: Model > Recurrent
+Family: Model > Recurrent > Standard cell
 Tasks: Forecasting, Classification
 
 Standard PyTorch `nn.RNN` backbone with `nonlinearity` (`"tanh"` or `"relu"`) and default initialization via `layers/Recurrent.py`.
@@ -24,7 +24,7 @@ from kairots.limits import check
 
 
 class RNN(Recurrent):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > Standard cell"
     TASKS = ("Forecasting", "Classification")
 
     @dataclass(kw_only=True)

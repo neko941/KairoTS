@@ -1,0 +1,80 @@
+{
+  "reproduces": {
+    "paper": "ICML 2026, arXiv:2602.00297v2",
+    "code": "https://github.com/Muyiiiii/LatentTSF/tree/7c8ae947ee1220bf4e788ace6bc2f0f122cb26c2"
+  },
+  "task": {
+    "name": "Reconstruction"
+  },
+  "data": {
+    "source": {
+      "name": "ETDataset",
+      "variant": "ETTm1",
+      "batch_size": 32
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 24,
+      "offset_length": 0,
+      "cut": "per_client",
+      "lookback_crosses_boundary": true,
+      "min_windows": 1,
+      "cut_rows": [
+        34560,
+        46080,
+        57600
+      ],
+      "output_length": 24
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "LatentTSF",
+    "backbone": "DLinear",
+    "d_model": 32,
+    "d_ff": 64,
+    "stage": "autoencoder"
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 1,
+    "learning_rate": 0.0005,
+    "optimizer": {
+      "name": "Adam"
+    }
+  },
+  "strategy": {
+    "name": "Centralized",
+    "iterations": 500
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "loss": "MAE",
+    "patience": 20,
+    "metrics": {
+      "validation": [
+        "MAE"
+      ],
+      "test": [
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "name": "Serial",
+    "seed": 42,
+    "runs_dir": "runs/LatentTSF-AutoEncoder-ETTm1"
+  }
+}

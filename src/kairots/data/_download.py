@@ -12,6 +12,7 @@ import hashlib
 import os
 import shutil
 import sys
+import tarfile
 import time
 import urllib.error
 import urllib.request
@@ -58,7 +59,7 @@ def fetch(*, remote: RemoteFile, root: Path) -> Path:
         _download(remote=remote, target=target)
     if remote.extract is None:
         return target
-    unpacked = _extract(archive=target, directory=root / remote.extract)
+    unpacked = extract_archive(archive=target, directory=root / remote.extract)
     target.unlink()
     return unpacked
 
@@ -106,9 +107,26 @@ def _stream(*, url: str, target: Path, sha256: str | None, md5: str | None) -> N
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     if offset:
         request.add_header("Range", f"bytes={offset}-")
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-        # Servers (and file://) that ignore Range send the whole file: start over.
-        resumed = offset > 0 and getattr(response, "status", None) == 206
+    try:
+        response_context = urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS)
+    except urllib.error.HTTPError as error:
+        # A .part larger than the file (an earlier bad resume) draws a 416.
+        # Drop it and fetch the whole file once.
+        if error.code == 416 and offset:
+            partial.unlink()
+            _stream(url=url, target=target, sha256=sha256, md5=md5)
+            return
+        raise
+    with response_context as response:
+        # Servers (and file://) that ignore Range send the whole file: start
+        # over. Some answer 206 yet still send from byte 0, so a resume is
+        # trusted only when Content-Range starts exactly at the offset.
+        content_range = response.headers.get("Content-Range", "")
+        resumed = (
+            offset > 0
+            and getattr(response, "status", None) == 206
+            and content_range.startswith(f"bytes {offset}-")
+        )
         total = response.headers.get("Content-Length")
         expected = int(total) + (offset if resumed else 0) if total else None
         with partial.open("ab" if resumed else "wb") as output:
@@ -138,14 +156,49 @@ def _stream(*, url: str, target: Path, sha256: str | None, md5: str | None) -> N
     os.replace(partial, target)
 
 
-def _extract(*, archive: Path, directory: Path) -> Path:
+def extract_archive(*, archive: Path, directory: Path) -> Path:
+    """Unpack a zip or tar archive into `directory`, refusing unsafe members.
+
+    A member whose path would land outside the directory is refused.
+    Tar links and special files are refused as well.
+    The archive itself is kept.
+    """
     build = directory.with_name(f".{directory.name}-{uuid.uuid4().hex[:8]}")
     try:
-        with zipfile.ZipFile(archive) as bundle:
-            for member in bundle.namelist():
-                if not (build / member).resolve().is_relative_to(build.resolve()):
-                    raise ValueError(f"{archive.name} member escapes target: {member}")
-            bundle.extractall(build)
+        build.mkdir(parents=True)
+        if zipfile.is_zipfile(archive):
+            with zipfile.ZipFile(archive) as bundle:
+                for member in bundle.namelist():
+                    if not (build / member).resolve().is_relative_to(build.resolve()):
+                        raise ValueError(
+                            f"{archive.name} member escapes target: {member}"
+                        )
+                bundle.extractall(build)
+        elif tarfile.is_tarfile(archive):
+            with tarfile.open(archive) as bundle:
+                for member in bundle.getmembers():
+                    if not (member.isfile() or member.isdir()):
+                        raise ValueError(
+                            f"{archive.name} member is not a plain file: {member.name}"
+                        )
+                    target = (build / member.name).resolve()
+                    if not target.is_relative_to(build.resolve()):
+                        raise ValueError(
+                            f"{archive.name} member escapes target: {member.name}"
+                        )
+                    if member.isdir():
+                        target.mkdir(parents=True, exist_ok=True)
+                        continue
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    source = bundle.extractfile(member)
+                    if source is None:
+                        raise ValueError(
+                            f"{archive.name} member is unreadable: {member.name}"
+                        )
+                    with source, target.open("wb") as output:
+                        shutil.copyfileobj(source, output)
+        else:
+            raise ValueError(f"{archive.name} is not a zip or tar archive")
         os.replace(build, directory)
     finally:
         shutil.rmtree(build, ignore_errors=True)

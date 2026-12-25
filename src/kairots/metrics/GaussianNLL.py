@@ -9,6 +9,7 @@ from kairots.metrics._mean import add, mean, merge
 
 
 class GaussianNLL:
+    GROUP = "Probabilistic forecast > Distribution score"
     ROLES = ("loss", "metric")
     TASKS = ("LikelihoodForecasting",)
     NEEDS = ("gaussian_prediction", "target")

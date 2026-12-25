@@ -14,6 +14,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class MMD:
+    GROUP = "Generation > Distribution"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target")

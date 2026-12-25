@@ -15,7 +15,7 @@ To work on KairoTS itself, from the repository root:
 pip install -e ".[dev,docs]" --group tools  # dev: pytest, ruff, pyright; docs: Sphinx; tools: requirements-check
 pip install -e ".[analysis]"     # matplotlib for loss landscapes
 pip install -e ".[triton,cuda]"  # optional GPU Triton and CUDA JIT kernels
-pip install -e ".[eeg,search]"   # optional EEG loaders and SearchCast Optuna search
+pip install -e ".[signal,search]"   # optional EEG and radio loaders and SearchCast Optuna search
 ```
 
 `triton` selects `triton` on Linux and `triton-windows` on Windows.
@@ -134,8 +134,19 @@ python scripts/smoke.py --task classification
 ```bash
 python -m kairots list                   # every category and component
 python -m kairots list metrics --task Classification
-python -m kairots show models DLinear     # one component's fields, defaults and allowed values
+python -m kairots show DLinear            # one component's fields, defaults and allowed values
 ```
+
+A misspelled name or field gets a suggestion: `--model.name PatchTTS` answers `did you mean PatchTST?`.
+
+## Preview before you train
+
+```bash
+python -m kairots --config FILE --dry-run
+```
+
+This checks the whole file, overrides included, and prints one line per run without loading data or training.
+Runs that already finished are marked with their directory.
 
 The [component catalog](reference/catalog.md) has the same list.
 To add your own component, see [Customization](customization/index.md).

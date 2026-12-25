@@ -7,8 +7,9 @@ DOI: none
 Preprint: arXiv:2607.01204v1
 Code: https://github.com/NX-AI/tirex-2/tree/b8fc1fde0e70adf8d5d914d7c22f0031250be71a
 ID: 29393
-Family: Model > Recurrent, Model > Transformer
+Family: Model > Recurrent > xLSTM, Model > Transformer > Variate tokens
 Tasks: Forecasting
+Pretraining data: M1, M3, M4, NN5, CIF2016, Electricity, ExchangeRate, Traffic, PeMS, BeijingAirQuality, ILI, other public sets (paper, Pre-Training Corpus)
 
 Patches, missing-value masks, next-patch levels and one-pass horizons are those of `models/TiRex.py`.
 The other parts follow the paper and take from the official code what the paper leaves open:
@@ -51,7 +52,7 @@ from kairots.limits import Range
 
 
 class TiRex2(NextPatchForecaster):
-    GROUP = "Recurrent"
+    GROUP = ("Recurrent > xLSTM", "Transformer > Variate tokens")
     TASKS = ("ProbabilisticForecasting",)
     COVARIATES = ("past", "calendar")
     REQUIRES = {"learner.name": ("ContiguousPatchMasking",)}

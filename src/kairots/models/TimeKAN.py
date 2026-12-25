@@ -159,7 +159,9 @@ class _ChebyshevKAN(nn.Module):
         # code applies tanh twice. `squashes` is 1 (paper) or 2 (code).
         for _ in range(self.squashes):
             flat = torch.tanh(flat)
-        basis = (torch.acos(flat) * self.orders).cos()
+        # tanh rounds to exactly 1 for large inputs, where the gradient of acos is infinite.
+        limit = 1 - torch.finfo(flat.dtype).eps
+        basis = (torch.acos(flat.clamp(-limit, limit)) * self.orders).cos()
         output = torch.einsum("bid,iod->bo", basis, self.coefficients)
         return output.reshape(*shape[:-1], self.output_size)
 

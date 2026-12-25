@@ -13,6 +13,7 @@ from kairots.metrics._moments import _Moments
 
 
 class NSE(_Moments):
+    GROUP = "Point forecast > Relative measure"
     ROLES = ("metric",)
     TASKS = ("Forecasting",)
     NEEDS = ("point_prediction", "target")
@@ -29,4 +30,5 @@ class NSE(_Moments):
     def compute(self) -> float:
         count, _, t, _, tt, _, error = self.moments()
         spread = tt - t * t / count
-        return float("nan") if spread <= 0 else 1 - error / spread
+        # A constant series leaves rounding error, not an exact zero.
+        return float("nan") if spread <= 1e-12 * tt else 1 - error / spread

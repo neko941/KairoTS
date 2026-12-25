@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2410.16928v4
 Code: https://github.com/mauricekraus/xlstm-mixer/tree/730b0531aa9456e498765028f3c22ca3677de42e
 ID: 33455
-Family: Model > Recurrent, Model > Linear
+Family: Model > Recurrent > xLSTM, Model > Linear > Trained
 Tasks: Forecasting
 
 The default configuration is the paper's full model (Sec. 3):
@@ -62,7 +62,7 @@ from kairots.models.base import (
 
 
 class xLSTMMixer(Model):
-    GROUP = "Recurrent"
+    GROUP = ("Recurrent > xLSTM", "Linear > Trained")
 
     @dataclass(kw_only=True)
     class Config(Dropout.Config, EmbeddingDimensions.Config, EncoderDepth.Config):

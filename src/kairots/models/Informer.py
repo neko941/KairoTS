@@ -7,7 +7,7 @@ DOI: 10.1609/aaai.v35i12.17325
 Preprint: arXiv:2012.07436v3
 Code: https://github.com/zhouhaoyi/Informer2020/tree/257967ed9cdef9b4139476d9cb7fdb3f41525e97
 ID: 69
-Family: Model > Transformer
+Family: Model > Transformer > Time tokens
 Tasks: Forecasting
 Time complexity: L log L
 Memory complexity: L log L
@@ -64,7 +64,7 @@ from kairots.models.base import Dropout, EmbeddingDimensions, Model, Sliceable
 
 
 class Informer(Model, Sliceable):
-    GROUP = "Transformer"
+    GROUP = "Transformer > Time tokens"
     TASKS = ("Forecasting",)
     COVARIATES = ("past", "calendar")
 

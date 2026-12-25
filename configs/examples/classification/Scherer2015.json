@@ -1,0 +1,23 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "Scherer2015",
+      "raw_path": "datasets/Scherer2015/raw",
+      "batch_size": 32,
+      "test_subjects": ["J", "L"],
+      "validation_subjects": ["H"],
+      "num_classes": 5
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "Predefined", "seed": 0, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen", "metrics": {"test": ["Accuracy", "BalancedAccuracy", "MacroF1"]}},
+  "runtime": {"name": "Serial"}
+}

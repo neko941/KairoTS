@@ -23,10 +23,15 @@ class Traditional(Strategy):
     def __init__(self, *, config: Config) -> None:
         self.config = config
 
+    def joined(self, *, population: int) -> int:
+        """`join_ratio` of `population` clients, rounded up, at least one."""
+        # The tolerance drops float error: 100 * 0.07 is 7.000000000000001, not 8 clients.
+        return max(1, math.ceil(population * self.config.join_ratio - 1e-9))
+
     def select_clients(
         self, *, client_ids: list[int], current_iteration: int, seed: int
     ) -> list[int]:
-        count = max(1, math.ceil(len(client_ids) * self.config.join_ratio))
+        count = self.joined(population=len(client_ids))
         return sorted(
             random.Random(seed).sample(client_ids, min(count, len(client_ids)))
         )

@@ -1,0 +1,24 @@
+{
+  "task": {"name": "Classification"},
+  "data": {
+    "source": {
+      "name": "EEGMAT",
+      "raw_path": "datasets/EEGMAT/raw",
+      "batch_size": 32,
+      "test_subjects": ["Subject29", "Subject30", "Subject31", "Subject32", "Subject33", "Subject34", "Subject35"],
+      "validation_subjects": ["Subject25", "Subject26", "Subject27", "Subject28"],
+      "window_seconds": 4.0,
+      "num_classes": 2
+    },
+    "partition": {"name": "PerFile"},
+    "split": {"name": "Predefined", "seed": 0, "min_windows": 1},
+    "scaler": {"name": "Standard"},
+    "view": {"name": "Offline"},
+    "store": {"name": "Parquet", "root": "datasets"}
+  },
+  "model": {"name": "DLinear"},
+  "learner": {"name": "Gradient", "learning_rate": 0.001},
+  "strategy": {"name": "FedAvg", "iterations": 20},
+  "evaluation": {"name": "Frozen"},
+  "runtime": {"name": "Serial"}
+}

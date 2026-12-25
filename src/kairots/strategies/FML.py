@@ -24,6 +24,7 @@ import torch
 from torch import Tensor
 from torch.nn import functional
 
+from kairots.learners.base import training_loss
 from kairots.limits import Range, check
 from kairots.registry import get
 from kairots.runtime.contracts import ClientState, Job, Message, Result
@@ -85,20 +86,29 @@ class FML(Heterogeneous):
             losses: list[float] = []
             for _ in range(epochs):
                 losses = []
-                for batch_x, batch_y in batches:
-                    batch_x = batch_x.to(device)
-                    batch_y = batch_y.to(device)
+                for batch in batches:
+                    batch_x = batch[0].to(device)
                     output = private(batch_x=batch_x)
                     output_g = model(batch_x=batch_x)
-                    loss = self.alpha * loss_function(
-                        prediction=output, target=batch_y
+                    loss = self.alpha * training_loss(
+                        model=private,
+                        prediction=output,
+                        batch_x=batch_x,
+                        batch=batch,
+                        device=device,
+                        loss_function=loss_function,
                     ) + (1.0 - self.alpha) * functional.kl_div(
                         input=functional.log_softmax(output, dim=1),
                         target=functional.softmax(output_g.detach(), dim=1),
                         reduction="batchmean",
                     )
-                    loss_g = self.beta * loss_function(
-                        prediction=output_g, target=batch_y
+                    loss_g = self.beta * training_loss(
+                        model=model,
+                        prediction=output_g,
+                        batch_x=batch_x,
+                        batch=batch,
+                        device=device,
+                        loss_function=loss_function,
                     ) + (1.0 - self.beta) * functional.kl_div(
                         input=functional.log_softmax(output_g, dim=1),
                         target=functional.softmax(output.detach(), dim=1),

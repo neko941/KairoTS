@@ -13,6 +13,7 @@ from kairots.metrics.Pinball import pinball_sum
 
 @dataclass(kw_only=True)
 class CRPS:
+    GROUP = "Probabilistic forecast > Distribution score"
     ROLES = ("metric",)
     TASKS = ("ProbabilisticForecasting",)
     NEEDS = ("quantile_prediction", "target")

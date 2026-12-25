@@ -1,0 +1,74 @@
+{
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "TelecomItalia",
+      "variant": "Milano",
+      "batch_size": 1
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 12,
+      "output_length": 1
+    },
+    "scaler": {
+      "name": "Standard"
+    },
+    "view": {
+      "name": "Ordered"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "LSTM",
+    "hidden": 128,
+    "recurrent_layers": 2,
+    "dropout": 0.2,
+    "layer_dropout": false
+  },
+  "learner": {
+    "name": "Gradient",
+    "epochs": 5,
+    "learning_rate": 0.001,
+    "optimizer": {
+      "name": "RMSprop",
+      "decay": 0.9,
+      "epsilon": 1e-07
+    }
+  },
+  "strategy": {
+    "name": "NeighborFL",
+    "iterations": 250,
+    "radius": 1.0,
+    "removal": "last",
+    "rising_rounds": 1
+  },
+  "training": {
+    "name": "Stream",
+    "first": 12,
+    "step": 12,
+    "history": 60,
+    "scored_rounds": 24
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "metrics": {
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    },
+    "interval": 250
+  },
+  "runtime": {
+    "seed": 40
+  }
+}

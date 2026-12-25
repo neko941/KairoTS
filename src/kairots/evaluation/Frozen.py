@@ -8,8 +8,8 @@ from torch import Tensor, nn
 
 from kairots.evaluation.base import Scoring, metric_config
 from kairots.limits import Range, check
+from kairots.metrics._history import NAMES, history
 from kairots.metrics._mean import add
-from kairots.metrics.MASE import seasonal_scales
 from kairots.metrics.Return import Return
 from kairots.registry import get
 from kairots.runtime.device import move_tensor, splits_batches
@@ -185,25 +185,28 @@ class Frozen:
                     )
                     for name, metric_type in metric_types.items()
                 }
-                # A metric that NEEDS the seasonal scale (MASE) gets each window's,
+                # A metric that NEEDS a scale or a benchmark forecast gets each window's,
                 # from the client's series before its target, in window order.
-                seasonal = None
-                if windows and any(
-                    "seasonal_scale" in metric.NEEDS
-                    for metric in client_metrics.values()
-                ):
+                past: dict[str, Tensor] = {}
+                needed = {
+                    need for metric in client_metrics.values() for need in metric.NEEDS
+                } & set(NAMES)
+                if windows and needed:
                     series = values[:, target_columns]
                     if restore:
                         series = (
                             move_tensor(tensor=series, device=device) * scale + mean
                         )
-                    seasonal = seasonal_scales(
+                    past = history(
+                        names=needed,
                         series=series,
                         target_rows=[target for _, target in windows],
+                        output_length=output_length,
+                        offset_length=offset_length,
                         seasonality=experiment.data.source.seasonality,
                     )
                     if device.type != "mps":
-                        seasonal = seasonal.to(device)
+                        past = {name: value.to(device) for name, value in past.items()}
                 loss_sum = torch.zeros((), device=device)
                 count = torch.zeros((), device=device)
                 # Scoring masks restart from the task's seed for every client and
@@ -292,12 +295,11 @@ class Frozen:
                         metric.update(
                             prediction=metric_prediction,
                             target=metric_target,
-                            **(
-                                {"seasonal_scale": seasonal[first : first + batch_size]}
-                                if seasonal is not None
-                                and "seasonal_scale" in metric.NEEDS
-                                else {}
-                            ),
+                            **{
+                                need: value[first : first + batch_size]
+                                for need, value in past.items()
+                                if need in metric.NEEDS
+                            },
                             **(
                                 {metric_contexts[name][0]: metric_contexts[name][1]}
                                 if name in metric_contexts

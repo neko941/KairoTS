@@ -132,9 +132,29 @@ class PeMS(SpatioTemporal):
         return cls.VARIANTS[config.variant].nodes
 
     @classmethod
+    def graph(cls, *, config: Config) -> list[list[float]]:
+        """The road graph as `[from, to, cost]` edges between node positions."""
+        _, csv_path, *id_path = cls.raw_files(config=config)
+        position = None
+        if id_path:
+            stations = id_path[0].read_text(encoding="utf-8").split()
+            position = {int(station): index for index, station in enumerate(stations)}
+        with csv_path.open(newline="", encoding="utf-8") as handle:
+            return [
+                [
+                    *(
+                        position[int(edge[end])] if position else int(edge[end])
+                        for end in ("from", "to")
+                    ),
+                    float(edge.get("cost") or edge["distance"]),
+                ]
+                for edge in DictReader(handle)
+            ]
+
+    @classmethod
     def load(cls, *, config: Config) -> PeMS:
         variant = cls.VARIANTS[config.variant]
-        npz_path, csv_path, *id_path = cls.raw_files(config=config)
+        npz_path = cls.raw_files(config=config)[0]
         with np.load(npz_path) as archive:
             values = archive["data"]
         if values.ndim != 3 or values.shape[-1] != len(config.input_channels):
@@ -148,21 +168,6 @@ class PeMS(SpatioTemporal):
             + np.arange(steps) * np.timedelta64(5, "m"),
             num_nodes,
         )
-        position = None
-        if id_path:
-            stations = id_path[0].read_text(encoding="utf-8").split()
-            position = {int(station): index for index, station in enumerate(stations)}
-        with csv_path.open(newline="", encoding="utf-8") as handle:
-            graph = [
-                [
-                    *(
-                        position[int(edge[end])] if position else int(edge[end])
-                        for end in ("from", "to")
-                    ),
-                    float(edge.get("cost") or edge["distance"]),
-                ]
-                for edge in DictReader(handle)
-            ]
         frame = pl.DataFrame(
             {
                 "date": dates,
@@ -178,6 +183,6 @@ class PeMS(SpatioTemporal):
             manifest_fields={
                 "raw_files": [str(path) for path in cls.raw_files(config=config)],
                 "num_nodes": num_nodes,
-                "graph": graph,
+                "graph": cls.graph(config=config),
             },
         )

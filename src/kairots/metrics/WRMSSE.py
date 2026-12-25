@@ -7,7 +7,7 @@ DOI: 10.1016/j.ijforecast.2021.11.013
 Preprint: none
 Code: none
 ID: 356698
-Family: Metric
+Family: Point forecast > Scaled
 Tasks: Forecasting
 Error type: Scaled (RMSSE per series)
 Symmetry: Symmetric; over- and under-forecasts count the same.
@@ -33,6 +33,7 @@ from torch import Tensor
 
 
 class WRMSSE:
+    GROUP = "Point forecast > Scaled"
     ABSTRACT = True
     CONTEXT = "wrmsse_context"
     ROLES = ("metric",)

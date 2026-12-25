@@ -7,7 +7,7 @@ DOI: 10.1162/neco.1997.9.8.1735
 Preprint: none
 Code: none
 ID: none
-Family: Model > Recurrent
+Family: Model > Recurrent > Standard cell
 Tasks: Forecasting, Classification
 Time complexity: L
 Memory complexity: L
@@ -25,7 +25,7 @@ from kairots.layers.Recurrent import Recurrent
 
 
 class LSTM(Recurrent):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > Standard cell"
     TASKS = ("Forecasting", "Classification")
 
     @dataclass(kw_only=True)

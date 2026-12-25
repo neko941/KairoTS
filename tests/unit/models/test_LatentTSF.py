@@ -66,17 +66,12 @@ def test_autoencoder_stage() -> None:
     model.train()
     assert model(batch_x=batch_x).shape == (4, 48, 7)
     assert model.supervision(batch_x=batch_x, batch_y=batch_y) is batch_x
-    backbone_frozen = [
-        name
+    trainable = {
+        name.split(".")[0]
         for name, parameter in model.named_parameters()
-        if name.startswith("backbone.")
-    ]
-    assert backbone_frozen
-    assert all(
-        not parameter.requires_grad
-        for name, parameter in model.named_parameters()
-        if name.startswith("backbone.")
-    )
+        if parameter.requires_grad
+    }
+    assert trainable == {"autoencoder"}
 
 
 def test_backbone_receives_the_latent_width() -> None:
@@ -86,11 +81,11 @@ def test_backbone_receives_the_latent_width() -> None:
 
 
 def test_latent_normalization_is_fixed_and_toggleable() -> None:
-    model = LatentTSF(config=config())
+    model = LatentTSF(config=config(latent_normalization=True))
     assert model.latent_norm is not None
     assert not model.latent_norm.elementwise_affine
     assert model.latent_norm.normalized_shape == (config().d_model,)
-    plain = LatentTSF(config=config(latent_normalization=False))
+    plain = LatentTSF(config=config())
     assert plain.latent_norm is None
 
 
@@ -150,3 +145,9 @@ def test_gradient_learner_trains_the_latent_objective() -> None:
     model.eval()
     decoded = model(batch_x=batch_x)
     assert torch.isfinite(decoded).all()
+
+
+def test_the_decoder_can_reach_negative_values() -> None:
+    torch.manual_seed(0)
+    model = LatentTSF(config=config()).eval()
+    assert (model(batch_x=torch.randn(4, 48, 7)) < 0).any()

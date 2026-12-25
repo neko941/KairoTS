@@ -13,6 +13,7 @@ from kairots.metrics.Return import Return
 
 
 class ForesightReturn(Return):
+    GROUP = "Control"
     ROLES = ("metric",)
     TASKS = ("Control",)
     NEEDS = ("target",)

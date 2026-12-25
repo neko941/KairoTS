@@ -12,6 +12,7 @@ from kairots.metrics.CoverageError import central_interval
 
 @dataclass(kw_only=True)
 class IntervalWidth:
+    GROUP = "Probabilistic forecast > Interval"
     ROLES = ("metric",)
     TASKS = ("ProbabilisticForecasting",)
     NEEDS = ("quantile_prediction", "target")

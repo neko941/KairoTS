@@ -45,7 +45,7 @@ typography:
     fontFeature: '"tnum"'
   label:
     fontFamily: ui-monospace
-    fontSize: 10.5px
+    fontSize: 11.5px
     fontWeight: 500
     lineHeight: 1.3
     letterSpacing: 0.14em
@@ -81,6 +81,7 @@ Light system sans for the title, regular for body text, with tabular figures so 
 Monospace is kept for labels, codes and measurements: column headers, counters and the chart titles.
 Code and codes show a slashed zero, and opening quote marks hang outside the text edge where the browser supports it.
 Light weights are only used at large sizes, so small text stays readable.
+Sentences and counts are 12.5px or larger, in the lighter #aeb9dc on the night blue.
 
 ## Motion
 
@@ -93,9 +94,21 @@ With reduced motion, movement stops and colour changes and fades stay.
 Effects draw on every frame, not on twos, so they run at the display's rate and never below 24 frames a second.
 A group that fades in or out (the butterfly, a sunburst ring) fades as one layer, so its overlapping parts never show through each other.
 
+## Views
+
+- One toolbar drives two views: the table, which opens first, and the charts.
+  Search, filters and sorting carry over, and the address keeps the choice (`#models`, `#models/charts`).
+- Charts are drawn only while their view is open, so typing in the search stays quick.
+- Each active filter shows as a tag above the results, and a press on the tag removes it.
+- A chart mark that names a group filters by it; a mark that names one entry opens that entry in the table.
+- Totals sit in one line of text, not in panels, so the table starts high on the page.
+
 ## Components
 
 - Panels: glass over the night, 1px edge, teal strip on the top edge, small corner marks.
+- Row name: a button that opens the row's details; links that leave the page sit in the details and in the URL column.
+- Charts: wide and narrow panels share a row, and the last row grows to fill the width, so no chart sits beside a gap.
+  In a flow chart every node keeps a full label line, however small it is.
 - Table: a dark glass header that stays in view while the rows scroll, with monospace labels and a teal rule under the sorted column.
   Rows are quiet zebra stripes with a teal bar on the hovered or keyboard row, and numbers are right-aligned.
 - Dropdowns: a Black Shores panel with the moves of Sakuga VFX's select (MIT).
@@ -117,12 +130,13 @@ A group that fades in or out (the butterfly, a sunburst ring) fades as one layer
 
 The page changes layout at four widths, read again when the window is resized or turned.
 
-- Phone, under 700px: the four tabs sit in a 2 by 2 grid, the charts become a swipeable row with dots, and each table row becomes a card.
+- Phone, under 700px: the four tabs sit in a 2 by 2 grid, the charts stack, and each table row becomes a card.
   Filters, sorting and the column picker open as bottom sheets, and every target is at least 44px.
   A row opens its details in a bottom sheet that closes by Close, Escape or a drag down.
-- Tablet, 700px to 1099px: the table keeps fewer columns, the charts sit two across, and details open under the row.
-- Desktop, 1100px to 1599px: every column shows, the charts sit three or four across, and details open under the row.
-- Wide, 1600px and up: the charts sit four across and details open in a side panel beside the table.
+- Tablet, 700px to 1279px: the table keeps fewer columns, the charts sit two or three across, and details open under the row.
+- Desktop, 1280px to 1599px: every column shows, the charts sit three across, and details open under the row.
+- Wide, 1600px and up: details open in a side panel beside the table.
+  The table has the full width until a row is open, and shows the tablet columns while it is.
 
 The Columns button picks the visible columns for the current size and remembers the choice for that size.
 A phone held sideways, with a height under 500px, gets the tablet layout with a toolbar that scrolls away.

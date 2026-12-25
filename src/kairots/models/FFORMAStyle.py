@@ -7,7 +7,7 @@ DOI: 10.1016/j.ijforecast.2019.02.011
 Preprint: none
 Code: none
 ID: none
-Family: Model > Statistical
+Family: Model > Statistical > Combination
 Tasks: Forecasting
 
 .. rubric:: What
@@ -73,7 +73,7 @@ HESSIAN_FLOOR = 1e-6
 
 
 class FFORMAStyle(Model):
-    GROUP = "Statistical"
+    GROUP = "Statistical > Combination"
     TASKS = ("Forecasting",)
     STRATEGIES = ("Centralized",)
     REQUIRES = {"learner.name": ("Estimator",)}

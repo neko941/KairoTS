@@ -7,8 +7,9 @@ DOI: none
 Preprint: arXiv:2505.23719v2
 Code: none
 ID: 635
-Family: Model > Recurrent
+Family: Model > Recurrent > xLSTM
 Tasks: Forecasting
+Pretraining data: Electricity, M4, PeMS, BeijingAirQuality, ILI, other public datasets and synthetic series (paper, appendix tables)
 
 Written from the paper only; the released code and weights carry their own licence and were not read.
 
@@ -34,7 +35,7 @@ from kairots.layers.NextPatchForecaster import NextPatchForecaster
 
 
 class TiRex(NextPatchForecaster):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > xLSTM"
     TASKS = ("ProbabilisticForecasting",)
     REQUIRES = {"learner.name": ("ContiguousPatchMasking",)}
 

@@ -7,7 +7,7 @@ DOI: 10.1038/s42256-022-00556-7
 Preprint: none
 Code: https://github.com/raminmh/CfC/tree/3ebaa0307a280c5a9ee8261fdf733ad9bd5636ad
 ID: 66792
-Family: Model > Recurrent
+Family: Model > Recurrent > Irregular time
 Tasks: Classification, Forecasting, Control
 
 It appeared in Nature Machine Intelligence 4, 992-1003 (2022).
@@ -41,7 +41,7 @@ from kairots.models.base import Dropout, HiddenWidth, Model
 
 
 class CfC(Model):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > Irregular time"
     TASKS = ("Classification",)
     # Reads NaN as unobserved (mask and carried-forward values).
     MASKS = True

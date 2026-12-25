@@ -12,6 +12,7 @@ from kairots.metrics._mean import add, mean, merge
 
 
 class CrossEntropy:
+    GROUP = "Classification > Likelihood"
     ROLES = ("loss", "metric")
     TASKS = ("Classification",)
     NEEDS = ("scores", "labels")

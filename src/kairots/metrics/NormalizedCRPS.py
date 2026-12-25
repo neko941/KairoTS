@@ -10,6 +10,7 @@ from kairots.metrics.Pinball import pinball_sum
 
 
 class NormalizedCRPS(CRPS):
+    GROUP = "Probabilistic forecast > Distribution score"
     ROLES = ("metric",)
     TASKS = ("ProbabilisticImputation",)
     NEEDS = ("samples", "target")

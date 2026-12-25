@@ -60,7 +60,8 @@ def build_tree(
             finite = ~missing
             if not finite.any():
                 continue
-            bins = np.searchsorted(feature_cuts, values[finite], side="right")
+            # A value equal to a cut goes left, as `values <= threshold` below.
+            bins = np.searchsorted(feature_cuts, values[finite], side="left")
             counts = np.bincount(bins, minlength=len(feature_cuts) + 1)
             sums = np.bincount(
                 bins,

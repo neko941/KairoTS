@@ -319,7 +319,7 @@ class MoEFL(Traditional):
             return sorted(client_ids)
         opted_out = self.opted_out(client_ids=client_ids)
         opt_in = sorted(client for client in client_ids if client not in opted_out)
-        count = max(1, math.ceil(len(client_ids) * self.config.join_ratio))
+        count = self.joined(population=len(client_ids))
         return sorted(random.Random(seed).sample(opt_in, min(count, len(opt_in))))
 
     @staticmethod

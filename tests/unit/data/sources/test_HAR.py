@@ -1,5 +1,6 @@
 import hashlib
 import io
+import sys
 import zipfile
 from pathlib import Path
 
@@ -167,7 +168,8 @@ def test_ucihar_download_declaration_and_load(
     (path,) = UCIHAR.raw_files(config=config)
     assert path.relative_to(tmp_path).as_posix() == "archive/UCI HAR Dataset.zip"
     digest = write_uci_inner(path)
-    monkeypatch.setattr("kairots.data.sources.UCIHAR.INNER_SHA256", digest)
+    # The package name turns into the class once the registry has loaded it.
+    monkeypatch.setattr(sys.modules[UCIHAR.__module__], "INNER_SHA256", digest)
     data = UCIHAR.load(config=config)
     assert [name for name, _ in data.clients] == ["1", "2", "3"]
     heights = {name: frame.height for name, frame in data.clients}

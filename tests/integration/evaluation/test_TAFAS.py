@@ -25,6 +25,7 @@ INPUT_LENGTH, OUTPUT_LENGTH = 16, 6
         {"task": {"target_channels": ["OT"]}},
         {"groups": [{}]},
         {"client_model": {"name": "Linear"}},
+        {"data": {"split": {"offset_length": 1}}},
     ],
 )
 def test_adapter_applicability_is_checked_before_running(

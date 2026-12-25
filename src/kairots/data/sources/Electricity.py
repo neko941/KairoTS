@@ -27,7 +27,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 @dataclass(kw_only=True)
 class Electricity(Multivariate):
     GROUP = "Energy"
-    TASKS = ("Forecasting", "MaskedPatches")
+    TASKS = ("Forecasting", "Imputation", "MaskedPatches", "Reconstruction")
     URL = (
         "https://huggingface.co/datasets/thuml/Time-Series-Library/resolve/main/"
         "electricity/electricity.csv"

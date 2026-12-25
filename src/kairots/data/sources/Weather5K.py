@@ -4,11 +4,12 @@ Title: Benchmarking Physics-Informed Time-Series Models for Operational Global S
 Authors: Han et al.
 Venue: International Conference on Machine Learning, 2026
 DOI: none
-Preprint: none
+Preprint: arXiv:2406.14399v4
 Code: https://github.com/taohan10200/WEATHER-5K/tree/2a5f1a2f34aba98bb2c10298cdfff6c055a56cf8
-ID: none
+ID: 4670
 Family: Data > Source
 Tasks: Forecasting
+OpenReview: https://openreview.net/forum?id=HTlNhKxcrc
 Granularity: 1 hour
 Variates: 5
 Clients: 5,672 stations (SoftwareX 2026)
@@ -18,8 +19,8 @@ Download: Manual
 Data note: Login-gated download; unobserved steps are filled.
 
 Each station CSV holds hourly observations from 2014 to 2023, or 87,648 steps.
-It records temperature (`TMP`, �C) and dew point (`DEW`, �C).
-It also records wind direction (`WND_ANGLE`, �) and wind speed (`WND_RATE`, m/s).
+It records temperature (`TMP`, degrees C) and dew point (`DEW`, degrees C).
+It also records wind direction (`WND_ANGLE`, degrees) and wind speed (`WND_RATE`, m/s).
 Sea-level pressure is recorded as `SLP` in hPa.
 WEATHER-5K fills unobserved steps; its `MASK` column, which flags them, is not read.
 There is no automatic download: the archive is on OneDrive behind a login.
@@ -65,6 +66,13 @@ class Weather5K(Multivariate):
                 f"no WEATHER-5K station files in {config.raw_path}; download station "
                 "CSVs from https://hkustconnect-my.sharepoint.com/:u:/g/personal/thanad_connect_ust_hk/EZGm7DP0qstElZwafr_U2YoBk5Ryt9rv7P31OqnUBZUPAA and place them "
                 "there, one <station>.csv per client"
+            )
+        missing_files = [path for path in paths if not path.is_file()]
+        if missing_files:
+            raise FileNotFoundError(
+                f"missing station file {missing_files[0].name} in "
+                f"{config.raw_path}; download WEATHER-5K station CSVs and "
+                "place them there, one <station>.csv per client"
             )
         clients = []
         for path in paths:

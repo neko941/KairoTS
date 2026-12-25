@@ -28,5 +28,9 @@ class Offline:
     ) -> list[Any]:
         return windows
 
+    def arriving(self, *, windows: list[Any], current_iteration: int) -> list[Any]:
+        """New windows to forecast before training on them (`Stream`); none offline."""
+        return []
+
     def commit(self, *, state: ClientState) -> None:
         """Offline training keeps no release or replay state."""

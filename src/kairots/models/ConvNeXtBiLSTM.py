@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2609.22141v1
 Code: none
 ID: 3468708
-Family: Model > Convolutional, Model > Recurrent
+Family: Model > Convolutional > Over images, Model > Recurrent > Standard cell
 Tasks: Classification
 
 The temporal branch runs a one-layer BiLSTM (`hidden` units each way) over the raw window, then four-head self-attention (MHSA) over its states.
@@ -44,7 +44,8 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
 class ConvNeXtBiLSTM(Model):
-    GROUP = ("Convolutional", "Recurrent")
+    GROUP = ("Convolutional > Over images", "Recurrent > Standard cell")
+    EXTRA = "signal"
     TASKS = ("Classification",)
     frequencies: Tensor
     viridis: Tensor

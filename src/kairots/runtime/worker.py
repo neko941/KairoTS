@@ -195,6 +195,84 @@ class Worker:
         result.timing["worker_seconds"] = time.perf_counter() - started
         return result
 
+    def device(self) -> torch.device:
+        config = self.experiment.runtime
+        return execution_device(
+            policy=config.device,
+            remote=info(category="runtime/executors", name=config.name).get(
+                "REMOTE", False
+            ),
+            num_gpus=config.num_gpus,
+        )
+
+    def training(self) -> Any:
+        """The experiment's training schedule."""
+        config = self.experiment.training
+        training_type = get(
+            category="training", name=config.name if config is not None else "Offline"
+        )
+        return training_type(config=config or training_type.Config())
+
+    def due_windows(
+        self, *, client_id: int, current_iteration: int
+    ) -> list[tuple[int, int]]:
+        """The client's windows a stream brings this round; none without a stream."""
+        training = self.training()
+        # A user's own schedule may not have this method.
+        if not hasattr(training, "arriving"):
+            return []
+        return training.arriving(
+            windows=self.client_data(client_id=client_id).splits["train"],
+            current_iteration=current_iteration,
+        )
+
+    def stream_errors(
+        self,
+        *,
+        client_id: int,
+        parameters: dict[str, Tensor],
+        windows: list[tuple[int, int]],
+    ) -> dict[str, float]:
+        """Forecast errors of `parameters` on `windows`, in the data's own units."""
+        experiment = self.client_experiment(client_id=client_id)
+        task, view, _ = self.components(client_id=client_id)
+        record = self.records[client_id]
+        columns = task.target_index
+        scale = torch.tensor(record.scale)[columns]
+        input_length, output_length, offset_length = experiment.lengths()
+        device = self.device()
+        # Building the model must not move the update's random stream.
+        with torch.random.fork_rng(devices=[]):
+            model = self.model_types[experiment.model.name](config=experiment.model)
+        model.load_state_dict(parameters)
+        model = move_module(module=model, device=device).eval()
+        errors = []
+        with torch.no_grad():
+            for batch_x, batch_y in view.batches(
+                values=self.client_data(client_id=client_id).values,
+                windows=windows,
+                input_length=input_length,
+                output_length=output_length,
+                offset_length=offset_length,
+                batch_size=experiment.data.source.batch_size,
+                shuffle=False,
+                generator=torch.Generator(),
+            ):
+                batch_x, batch_y = task.prepare(
+                    batch_x=batch_x, batch_y=batch_y, output_length=output_length
+                )
+                prediction = model(batch_x=batch_x.to(device)).cpu()
+                if prediction.shape != batch_y.shape:
+                    raise ValueError("a stream needs one point forecast per target")
+                errors.append(((prediction - batch_y) * scale).flatten(1))
+        error = torch.cat(errors)
+        squared = error.square().mean(1)
+        return {
+            "stream_rmse": float(squared.sqrt().mean()),
+            "stream_mae": float(error.abs().mean()),
+            "stream_mse": float(squared.mean()),
+        }
+
     def update(
         self,
         *,
@@ -202,8 +280,10 @@ class Worker:
         client: Any,
         client_ids: list[int] | None = None,
         model_config: Any = None,
+        windows: list[Any] | None = None,
     ) -> Result:
         """Fit on `client_ids`' train windows (default: the job's client).
+        `windows` replaces the training schedule's choice for a single client.
         `model_config` replaces the group's model config (a width-shrunk HeteroFL submodel)."""
         client_ids = client_ids or [job.client_id]
         if job.operation not in ("fit", "finetune") or any(
@@ -218,13 +298,7 @@ class Worker:
         ):
             raise ValueError("pooled clients need the same window lengths")
         config = self.experiment.runtime
-        device = execution_device(
-            policy=config.device,
-            remote=info(category="runtime/executors", name=config.name).get(
-                "REMOTE", False
-            ),
-            num_gpus=config.num_gpus,
-        )
+        device = self.device()
         torch.manual_seed(job.seed)
         model = move_module(
             module=self.model_types[experiment.model.name](
@@ -235,6 +309,20 @@ class Worker:
         # The model a client starts the round from; proximal terms anchor on it.
         start = {**job.downlink.tensors, **job.state.model_state}
         model.load_state_dict(start)
+        metrics: dict[str, float] = {}
+        due = (
+            self.due_windows(
+                client_id=job.client_id, current_iteration=job.operation_id[0]
+            )
+            if job.operation == "fit"
+            else []
+        )
+        if due:
+            if len(client_ids) != 1:
+                raise ValueError("a stream needs one training client per update")
+            metrics = self.stream_errors(
+                client_id=job.client_id, parameters=start, windows=due
+            )
         learner_config = self.experiment.learner
         learner = (
             self.learner_type(config=learner_config, parallel=True)
@@ -271,23 +359,17 @@ class Worker:
             member_id: self.client_data(client_id=member_id).splits["train"]
             for member_id in client_ids
         }
-        training_type = get(
-            category="training",
-            name=experiment.training.name
-            if experiment.training is not None
-            else "Offline",
-        )
-        training = training_type(config=experiment.training or training_type.Config())
-        for member_id, windows in train_windows.items():
-            selected = training.select(
-                windows=windows,
+        training = self.training()
+        for member_id, member_windows in train_windows.items():
+            selected = windows or training.select(
+                windows=member_windows,
                 current_iteration=job.operation_id[0],
                 iterations=experiment.strategy.iterations,
                 num_classes=getattr(experiment.data.source, "num_classes", None),
                 state=job.state,
                 seed=experiment.runtime.seed + job.client_id,
             )
-            if not set(selected).issubset(windows):
+            if not set(selected).issubset(member_windows):
                 raise ValueError(
                     f"training schedule selected windows outside client "
                     f"{member_id}'s train split"
@@ -300,17 +382,17 @@ class Worker:
         ) -> Iterator[tuple[Tensor, Tensor] | TrainingBatch]:
             def client_batches() -> Iterator[tuple[Tensor, Tensor]]:
                 for member_id in client_ids:
-                    windows = train_windows[member_id]
+                    chosen = train_windows[member_id]
                     if batches_per_epoch is not None:
-                        windows = _sample_windows(
-                            windows=windows,
+                        chosen = _sample_windows(
+                            windows=chosen,
                             batch_size=batch_size,
                             batches_per_epoch=batches_per_epoch,
                             generator=generator,
                         )
                     yield from view.batches(
                         values=self.client_data(client_id=member_id).values,
-                        windows=windows,
+                        windows=chosen,
                         input_length=input_length,
                         output_length=output_length,
                         offset_length=offset_length,
@@ -321,7 +403,9 @@ class Worker:
                     )
 
             gathered: Any = client_batches()
-            if len(client_ids) > 1:
+            if len(client_ids) > 1 and not getattr(
+                experiment.learner, "chronological", False
+            ):
                 # Pooled training shuffles whole batches, each from one client, so
                 # it holds one pass's batches; mix windows across clients if batch
                 # composition matters.
@@ -508,7 +592,7 @@ class Worker:
                 model_state=kept,
                 extra={**job.state.extra, **client.state_extra()},
             ),
-            metrics={"train_loss": train_loss},
+            metrics={"train_loss": train_loss, **metrics},
             train_samples=batches.sample_count,
             timing={
                 "data_seconds": timing["data_seconds"] + stream_timing["data_seconds"],

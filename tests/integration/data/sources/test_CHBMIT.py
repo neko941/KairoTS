@@ -368,3 +368,110 @@ def test_notch_resampling_rejection_validation_and_whole_test(
         samples.filter((samples["fold"] == "test") & (samples["label"] == 0)).height
         == 17
     )
+
+
+def _two_cases(*, raw: Path) -> None:
+    # Four 40 s recordings back to back; one seizure at 100-105 s on the case clock.
+    for case, seed in (("chb14", 1), ("chb15", 5)):
+        lines = []
+        for index in range(4):
+            name = f"{case}_0{index + 1}.edf"
+            _write_edf(path=raw / case / name, labels=list(CHANNELS), seed=seed + index)
+            clock = f"10:0{index * 40 // 60}:{index * 40 % 60:02d}"
+            seizures = "1\nSeizure Start Time: 20 seconds\nSeizure End Time: 25 seconds"
+            lines.append(
+                f"File Name: {name}\nFile Start Time: {clock}\n"
+                f"Number of Seizures in File: {seizures if index == 2 else 0}\n\n"
+            )
+        (raw / case / f"{case}-summary.txt").write_text(
+            "".join(lines), encoding="utf-8"
+        )
+    _sums(raw=raw)
+
+
+def test_clsp_reqa_config_runs_across_patients(workspace_tmp_path: Path) -> None:
+    raw = workspace_tmp_path / "raw"
+    _two_cases(raw=raw)
+    path = ROOT / "configs/reproduce/CLSPREQA/Table7-CLSPREQA-CHBMIT.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    folds = config.pop("sweep")[1]["data.source.test_cases"]
+    # All 24 cases once; chb01 and chb21 are one patient, so they share a fold.
+    assert sorted(case for fold in folds for case in fold) == sorted(
+        CHBMIT.Config.CASES
+    )
+    assert any({"chb01", "chb21"} <= set(fold) for fold in folds)
+    config.pop("reproduces")
+    config["data"]["source"].update(
+        raw_path=str(raw),
+        download=False,
+        cases=["chb14", "chb15"],
+        test_cases=["chb15"],
+        preictal_minutes=0.5,
+        postictal_minutes=0.5,
+        background_ratio=100,
+        batch_size=4,
+    )
+    config["data"]["store"]["root"] = str(workspace_tmp_path / "datasets")
+    config["model"].update(mamba_layers=1, embedding=50)
+    config["strategy"]["iterations"] = 1
+    config["runtime"].update(
+        device="cpu", runs_dir=str(workspace_tmp_path / "runs"), save_checkpoints=False
+    )
+    experiment = Experiment.from_dict(values=config)
+    frames = dict(CHBMIT.load(config=experiment.data.source).clients)
+    train = frames["chb14"]
+    samples = train.group_by("sample").first()
+    # Preictal [70, 100) s: 3 windows. The seizure and its postictal span drop everything to 135 s.
+    # Interictal: 7 windows before 70 s and 2 from 140 s on.
+    assert samples.group_by("label").len().sort("label").rows() == [(0, 9), (1, 3)]
+    # 10 s at 200 Hz, each channel of each window z-scored.
+    window = train.filter(train["sample"] == train["sample"].min())
+    assert window.height == 2000
+    values = window.select(CHANNELS[:16]).to_numpy()
+    assert np.allclose(values.mean(axis=0), 0, atol=1e-4)
+    assert np.allclose(values.std(axis=0), 1, atol=1e-3)
+    assert set(frames["chb15"]["fold"]) == {"test"}
+    result = run(experiment=experiment)
+    for metric in ("auroc", "ece", "brierscore"):
+        assert math.isfinite(result.rounds[-1][f"generalization_test_pooled_{metric}"])
+
+
+def test_cg_mambanet_config_runs_across_patients(workspace_tmp_path: Path) -> None:
+    raw = workspace_tmp_path / "raw"
+    _two_cases(raw=raw)
+    directory = ROOT / "configs/reproduce/CGMambaNet"
+    for name, patients in (("CHBMIT", 22), ("SIENA", 6)):
+        path = directory / f"Table8-CGMambaNet-{name}.json"
+        values = json.loads(path.read_text(encoding="utf-8"))
+        # Every patient of the cohort is held out once.
+        cases = [[case] for case in values["data"]["source"]["cases"]]
+        assert values["sweep"][1]["data.source.test_cases"] == cases
+        assert len(cases) == patients
+    path = directory / "Table8-CGMambaNet-CHBMIT.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    config.pop("sweep")
+    config.pop("reproduces")
+    config["data"]["source"].update(
+        raw_path=str(raw),
+        download=False,
+        cases=["chb14", "chb15"],
+        test_cases=["chb15"],
+        preictal_minutes=0.5,
+        interictal_minutes=0.5,
+        validation_fraction=0.4,
+        batch_size=4,
+    )
+    config["data"]["store"]["root"] = str(workspace_tmp_path / "datasets")
+    config["model"].update(mamba_layers=1, embedding=50)
+    config["strategy"]["iterations"] = 2
+    config["scheduler"]["warmup_iterations"] = 1
+    config["runtime"].update(
+        device="cpu", runs_dir=str(workspace_tmp_path / "runs"), save_checkpoints=False
+    )
+    experiment = Experiment.from_dict(values=config)
+    test = dict(CHBMIT.load(config=experiment.data.source).clients)["chb15"]
+    # The held-out patient keeps every window; interictal is 30 s clear of the seizure.
+    counts = test.group_by("sample").first().group_by("label").len().sort("label")
+    assert counts.rows() == [(0, 9), (1, 3)]
+    result = run(experiment=experiment)
+    assert math.isfinite(result.rounds[-1]["generalization_test_pooled_auroc"])

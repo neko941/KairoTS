@@ -97,3 +97,8 @@ def test_schema_requires_fine_tuning_epochs() -> None:
         Experiment.from_dict(values={"strategy": {"name": "FedBABU"}})
     with pytest.raises(ValueError, match=">= 0"):
         Experiment.from_dict(values={"evaluation": {"finetune_epochs": -1}})
+    # Early stopping would end the run before the fine-tuned models are scored.
+    with pytest.raises(ValueError, match="patience to 0"):
+        Experiment.from_dict(
+            values={"evaluation": {"finetune_epochs": 1, "patience": 2}}
+        )

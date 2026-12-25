@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2405.04517v2
 Code: https://github.com/NX-AI/xlstm/tree/b6ef486effc85e8160604a499c004abbd225b824
 ID: none
-Family: Model > Recurrent
+Family: Model > Recurrent > xLSTM
 Tasks: Forecasting, Classification
 
 The paper's sLSTM has exponential input and forget gates, a scalar cell memory, a normalizer state and a stabilizer state.
@@ -58,7 +58,7 @@ from kairots.models.base import (
 
 
 class xLSTM(Model, Sliceable):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > xLSTM"
     TASKS = ("Forecasting", "Classification")
 
     @dataclass(kw_only=True)

@@ -40,7 +40,8 @@ Paper to code:
 - `revealed` rejects reads of targets that have not arrived yet.
 
 `steps` 0 skips adaptation and matches the frozen scores.
-Forecast channels must equal input channels, target windows must have stride one, and calendar marks and separate target channels are unsupported.
+Forecast channels must equal input channels, and target windows must have stride one and follow their inputs without a gap.
+Calendar marks and separate target channels are unsupported.
 Defaults: Adam, learning rate `1e-3`, weight decay 0 and gate value 0.01.
 
 The main text governs the period ceiling, the combined partial and full loss, and adjusting every still-unobserved prediction.
@@ -75,6 +76,7 @@ class TAFAS(Frozen):
         "client_model": (None,),
         "task.calendar": ((),),
         "task.target_channels": ((),),
+        "data.split.offset_length": (0,),
     }
 
     @dataclass(kw_only=True)

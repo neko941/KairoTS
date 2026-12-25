@@ -7,7 +7,7 @@ DOI: 10.1609/aaai.v39i11.33303
 Preprint: arXiv:2408.10006
 Code: https://github.com/Eleanorkong/P-sLSTM/tree/c22933c3c6e3d810b38ca0fe558a6c3b76b7d348
 ID: 3515
-Family: Model > Recurrent
+Family: Model > Recurrent > xLSTM
 Tasks: Forecasting
 
 Every channel passes through one shared backbone on its own (paper Sec. Overall Structure and Fig. 1):
@@ -42,7 +42,7 @@ from kairots.models.base import (
 
 
 class PsLSTM(Model, Sliceable):
-    GROUP = "Recurrent"
+    GROUP = "Recurrent > xLSTM"
 
     @dataclass(kw_only=True)
     class Config(Dropout.Config, EmbeddingDimensions.Config, EncoderDepth.Config):

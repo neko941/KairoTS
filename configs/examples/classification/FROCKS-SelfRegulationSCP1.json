@@ -1,0 +1,57 @@
+{
+  "task": {
+    "name": "Classification"
+  },
+  "data": {
+    "source": {
+      "name": "UEA",
+      "raw_path": "datasets/UEA/raw",
+      "batch_size": 16,
+      "variant": "SelfRegulationSCP1",
+      "input_channels": [
+        "channel_0"
+      ],
+      "input_length": 896,
+      "num_classes": 2
+    },
+    "partition": {
+      "name": "IID",
+      "num_clients": 4,
+      "seed": 0
+    },
+    "split": {
+      "name": "Predefined",
+      "seed": 0,
+      "min_windows": 1
+    },
+    "scaler": {
+      "name": "Identity"
+    },
+    "view": {
+      "name": "Offline"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "FROCKS",
+    "num_kernels": 1000,
+    "kernels": "selected"
+  },
+  "learner": {
+    "name": "Estimator",
+    "epochs": 1
+  },
+  "strategy": {
+    "name": "FROCKS",
+    "iterations": 100
+  },
+  "evaluation": {
+    "name": "Frozen"
+  },
+  "runtime": {
+    "name": "Serial"
+  }
+}

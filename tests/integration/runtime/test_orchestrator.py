@@ -57,7 +57,8 @@ def test_multi_cuda_scatters_training_and_evaluation(
         runs_dir=workspace_tmp_path / "runs",
         strategy="Centralized",
     ).to_dict()
-    values["runtime"]["device"] = "multi_cuda"
+    # One Serial worker splits each batch across the GPUs; more would switch to Ray.
+    values["runtime"].update(device="multi_cuda", num_workers=1)
     values["model"] = {"name": name}
     values["learner"] = (
         {"name": "Estimator"} if name == "OLS" else {"precision": precision}

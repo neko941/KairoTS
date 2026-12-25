@@ -1,0 +1,49 @@
+{
+  "task": {
+    "name": "Forecasting"
+  },
+  "data": {
+    "source": {
+      "name": "BeijingAirQuality",
+      "batch_size": 512
+    },
+    "partition": {
+      "name": "PerFile"
+    },
+    "split": {
+      "name": "CompleteWindowRatio",
+      "input_length": 4,
+      "output_length": 1
+    },
+    "scaler": {
+      "name": "Standard",
+      "imputation": "masked"
+    },
+    "store": {
+      "name": "Parquet",
+      "root": "datasets"
+    }
+  },
+  "model": {
+    "name": "VAR"
+  },
+  "learner": {
+    "name": "Stateless",
+    "epochs": 0
+  },
+  "strategy": {
+    "name": "FedVAR"
+  },
+  "evaluation": {
+    "name": "Frozen",
+    "metrics": {
+      "test": [
+        "MSE",
+        "MAE"
+      ]
+    }
+  },
+  "runtime": {
+    "seed": 0
+  }
+}

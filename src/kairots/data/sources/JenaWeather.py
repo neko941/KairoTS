@@ -27,7 +27,7 @@ from kairots.data.kinds.Multivariate import Multivariate
 @dataclass(kw_only=True)
 class JenaWeather(Multivariate):
     GROUP = "Weather and air"
-    TASKS = ("Forecasting", "MaskedPatches")
+    TASKS = ("Forecasting", "Imputation", "MaskedPatches")
     URL = (
         "https://huggingface.co/datasets/thuml/Time-Series-Library/resolve/main/"
         "weather/weather.csv"

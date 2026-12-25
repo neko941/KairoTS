@@ -5,6 +5,7 @@ import torch
 
 from kairots.config.schema import Experiment
 from kairots.metrics.MAE import MAE
+from kairots.registry import get
 
 
 def test_cross_entropy_is_a_mergeable_training_loss_metric() -> None:
@@ -48,26 +49,72 @@ def test_metrics_and_losses_declare_where_they_apply() -> None:
         assert constants.get("TASKS") and constants.get("NEEDS"), name
         assert set(constants["ROLES"]) <= {"loss", "metric"}, name
         if "metric" in constants["ROLES"]:
-            assert constants.get("DIRECTION") in {"min", "max"}, name
+            assert constants.get("DIRECTION") in {"min", "max", "zero"}, name
+            # Selection takes the lowest or highest score, so a signed one is report-only.
+            assert constants["DIRECTION"] != "zero" or constants["PHASES"] == ("test",)
     assert names(category="metrics", task="Forecasting") == (
+        "AvgRelMAE",
+        "CORR",
+        "CriticalEvents",
+        "GMAE",
+        "GMRAE",
         "KGE",
         "M4OWA",
         "M5WRMSSE",
+        "MAAPE",
         "MAE",
         "MAPE",
+        "MAR",
         "MASE",
+        "ME",
+        "MRAE",
         "MSE",
+        "MSMAPE",
+        "MSR",
+        "MdAE",
+        "MdAPE",
+        "MdASE",
+        "MdRAE",
+        "ND",
+        "NRMSE",
         "NSE",
+        "NWRMSLE",
+        "PearsonR",
+        "PercentageBetter",
         "PredictionAlignment",
         "R2",
+        "RMRSE",
+        "RMSE",
+        "RMSLE",
+        "RMSPE",
+        "RMSSE",
+        "RMdSE",
+        "RMdSPE",
+        "RSE",
+        "RTAE",
+        "RelMAE",
+        "RelMSE",
+        "RelRMSE",
+        "SMAE",
         "SMAPE",
+        "SME",
+        "SMSE",
+        "SMdAPE",
+        "SWAPE",
         "SmoothL1",
+        "WAPE",
+        "WMAE",
+        "WRMSPE",
     )
     assert names(category="metrics", task="Classification") == (
+        "AUPRC",
         "AUROC",
         "Accuracy",
+        "BalancedAccuracy",
         "BinaryCrossEntropy",
+        "BrierScore",
         "CrossEntropy",
+        "ECE",
         "FalseAlarmRate",
         "MacroF1",
         "Precision",
@@ -314,3 +361,65 @@ def test_auroc_merges_and_ranks_ties() -> None:
     first.merge(other=second)
     # Six positive-negative pairs: 4 won, 1 tied (half), 1 lost.
     assert whole.compute() == first.compute() == 0.75
+
+
+def test_balanced_accuracy_merges_and_weights_classes_equally() -> None:
+    from kairots.metrics.BalancedAccuracy import BalancedAccuracy
+
+    # Predicted: [0, 0, 0, 1, 1, 2]; labels: [0, 0, 0, 0, 1, 1].
+    # Recall per class: 3/4, 1/2, and class 2 absent from targets (left out).
+    prediction = torch.tensor(
+        [
+            [3.0, 0.0, 0.0],
+            [3.0, 0.0, 0.0],
+            [3.0, 0.0, 0.0],
+            [0.0, 3.0, 0.0],
+            [0.0, 3.0, 0.0],
+            [0.0, 0.0, 3.0],
+        ]
+    )
+    target = torch.tensor([0, 0, 0, 0, 1, 1])
+    whole, first, second = BalancedAccuracy(), BalancedAccuracy(), BalancedAccuracy()
+    whole.update(prediction=prediction, target=target)
+    first.update(prediction=prediction[:3], target=target[:3])
+    second.update(prediction=prediction[3:], target=target[3:])
+    first.merge(other=second)
+    assert whole.compute() == pytest.approx((0.75 + 0.5) / 2)
+    assert first.compute() == pytest.approx(whole.compute())
+    with pytest.raises(ValueError, match="no observations"):
+        BalancedAccuracy().compute()
+
+
+def test_pearson_r_merges_and_constant_channel_is_nan() -> None:
+    import math
+
+    from kairots.metrics.PearsonR import PearsonR
+
+    prediction = torch.tensor([[1.0, 2.0], [2.0, 1.0], [3.0, 4.0], [4.0, 3.0]])
+    target = torch.tensor([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]])
+    whole, first, second = PearsonR(), PearsonR(), PearsonR()
+    whole.update(prediction=prediction, target=target)
+    first.update(prediction=prediction[:2], target=target[:2])
+    second.update(prediction=prediction[2:], target=target[2:])
+    first.merge(other=second)
+    # Channel 0 is perfect (r=1); channel 1 has r=0.6 by hand.
+    assert whole.compute() == pytest.approx(0.8)
+    assert first.compute() == pytest.approx(whole.compute())
+    constant = PearsonR()
+    constant.update(
+        prediction=torch.full((3, 1), 0.1), target=torch.tensor([[1.0], [2.0], [3.0]])
+    )
+    assert math.isnan(constant.compute())
+    with pytest.raises(ValueError, match="no observations"):
+        PearsonR().compute()
+
+
+@pytest.mark.parametrize("name", ["R2", "NSE", "KGE"])
+@pytest.mark.parametrize("size", [10, 100, 1000, 7777])
+def test_a_constant_target_is_undefined_despite_rounding(name: str, size: int) -> None:
+    for value in (0.1, 0.3, 1 / 3, 7.7, 1234.567):
+        metric = get(category="metrics", name=name)()
+        target = torch.full((4, size, 1), value)
+        noise = torch.randn(target.shape, generator=torch.Generator().manual_seed(0))
+        metric.update(prediction=target + noise, target=target)
+        assert metric.compute() != metric.compute()

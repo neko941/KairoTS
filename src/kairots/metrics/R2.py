@@ -15,6 +15,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class R2:
+    GROUP = "Point forecast > Relative measure"
     ROLES = ("metric",)
     TASKS = ("Forecasting", "Imputation", "MaskedImputation")
     NEEDS = ("point_prediction", "target")
@@ -80,6 +81,7 @@ class R2:
             self.target_squared_sum[scored]
             - self.target_sum[scored] ** 2 / self.count[scored]
         )
-        if (total <= 0).any():
+        # A constant series leaves rounding error, not an exact zero.
+        if (total <= 1e-12 * self.target_squared_sum[scored]).any():
             return float("nan")
         return float(torch.mean(1 - self.squared_error[scored] / total).item())

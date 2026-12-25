@@ -86,7 +86,7 @@ flowchart LR
 |---|---|
 | `RowConcat` | each channel of each client as its own univariate client |
 | `ColumnConcat` | all clients as channels of one client, joined on date; list the joined names in `input_channels` |
-| `NodeConcat` | every node of a sensor network as a channel of one client |
+| `NodeConcat` | every node of a sensor network as a channel of one client, or one of several equal `part`s of the network |
 | `FeatureJoin` | `data.source` and the datasets in `join_with`, joined on exact dates as one client |
 
 ```json

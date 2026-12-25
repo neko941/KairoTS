@@ -1,6 +1,7 @@
 """The catalogue page holds one row per registered model, strategy, data source and metric."""
 
 import importlib.util
+import tomllib
 from pathlib import Path
 
 from kairots.limits import limits
@@ -36,6 +37,9 @@ def test_catalogue_fills_every_template_slot(tmp_path: Path) -> None:
     page = catalogue.fill(data=catalogue.build())
     assert "/*@" not in page
     assert page.count("const ALL=[") == 1
+    project = Path(__file__).parents[2] / "pyproject.toml"
+    version = tomllib.loads(project.read_text(encoding="utf-8"))["project"]["version"]
+    assert f'"v"+"{version}"' in page
 
 
 def test_models_that_combine_families_list_each_one() -> None:

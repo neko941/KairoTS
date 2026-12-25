@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:1706.02633v1
 Code: none
 ID: 51764
-Family: Metric
+Family: Generation > Sample
 Tasks: Generation
 
 A one-step linear autoregression uses the previous `LAGS` steps of every channel.
@@ -27,6 +27,7 @@ from torch import Tensor
 
 @dataclass(kw_only=True)
 class TSTR:
+    GROUP = "Generation > Sample"
     ROLES = ("metric",)
     TASKS = ("Generation",)
     NEEDS = ("samples", "target", "train")

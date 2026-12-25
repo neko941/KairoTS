@@ -7,7 +7,7 @@ DOI: none
 Preprint: arXiv:2405.14616v1
 Code: https://github.com/kwuking/TimeMixer/tree/e24610583b36fdd8c76cc17a8df4e65759a5f460
 ID: 3988
-Family: Model > MLP
+Family: Model > MLP > Mixer
 Tasks: Forecasting
 OpenReview: https://openreview.net/forum?id=7oLshfEIC2
 
@@ -55,7 +55,7 @@ from kairots.models.base import (
 
 
 class TimeMixer(Model, Sliceable):
-    GROUP = "MLP"
+    GROUP = "MLP > Mixer"
     TASKS = ("Forecasting",)
     COVARIATES = ("calendar",)
 

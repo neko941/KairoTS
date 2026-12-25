@@ -86,6 +86,11 @@
     "name": "Cosine",
     "minimum_rate": 0.0
   },
+  "initialization": {
+    "name": "Pretrained",
+    "run_dir": "runs/LatentTSF-AutoEncoder-Electricity/Electricity-Centralized-LatentTSF",
+    "checkpoint": "best_val"
+  },
   "sweep": [
     {
       "data.split.output_length": [

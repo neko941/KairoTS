@@ -23,7 +23,9 @@ import hashlib
 import inspect
 import json
 import os
+import re
 import shutil
+import sys
 import time
 import uuid
 from dataclasses import asdict, dataclass
@@ -650,7 +652,7 @@ def _key(*, payload: Any) -> str:
 
 def code(*, types: tuple[type, ...]) -> str:
     """Digest of the source files that define these classes and their bases.
-    The digest includes their `Config` classes.
+    The digest includes their `Config` classes and the shared readers they import (`sources/_edf.py`).
     For a composite source, it also includes its members (transitively)."""
     pending, kinds = list(types), set()
     while pending:
@@ -672,12 +674,30 @@ def code(*, types: tuple[type, ...]) -> str:
                 files.add(inspect.getfile(base))
             except OSError, TypeError:
                 unfiled.add(f"{base.__module__}.{base.__qualname__}")
+                continue
+            files |= _helpers(module=base.__module__)
     digest = hashlib.sha256()
     for path in sorted(files):
         digest.update(Path(path).read_bytes())
     for name in sorted(unfiled):
         digest.update(name.encode())
     return digest.hexdigest()[:16]
+
+
+def _helpers(*, module: str) -> set[str]:
+    """Files of the private modules under `kairots.data.<category>` that `module` imports functions or classes from, transitively."""
+    pending, seen = [module], {module}
+    while pending:
+        for value in getattr(sys.modules.get(pending.pop()), "__dict__", {}).values():
+            name = getattr(value, "__module__", None)
+            if (
+                isinstance(name, str)
+                and re.fullmatch(r"kairots\.data\.\w+\._\w+", name)
+                and name not in seen
+            ):
+                seen.add(name)
+                pending.append(name)
+    return {str(sys.modules[name].__file__) for name in seen - {module}}
 
 
 def _sha256(*, path: Path) -> str:

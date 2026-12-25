@@ -15,12 +15,13 @@ Tasks: Optimization
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated, Any
 
 from torch import Tensor
 from torch.optim import Adam as TorchAdam
 from torch.optim import Optimizer
 
+from kairots.limits import Range, check
 from kairots.optimizers.base import Optimizer as OptimizerSettings
 
 
@@ -29,8 +30,11 @@ class Adam:
     class Config(OptimizerSettings.Config):
         name: str = "Adam"
         betas: tuple[float, float] = (0.9, 0.999)
+        # Added to the root of the second moment.
+        epsilon: Annotated[float, Range(low=0, low_open=True)] = 1e-8
 
         def __post_init__(self) -> None:
+            check(self)
             if len(self.betas) != 2 or not all(0 <= beta < 1 for beta in self.betas):
                 raise ValueError("Adam betas are two values in [0, 1)")
 
@@ -43,6 +47,7 @@ class Adam:
         options: dict[str, Any] = {
             "lr": learning_rate,
             "betas": tuple(self.config.betas),
+            "eps": self.config.epsilon,
             "weight_decay": self.config.weight_decay,
         }
         if fused and "fused" in TorchAdam.__init__.__code__.co_varnames:

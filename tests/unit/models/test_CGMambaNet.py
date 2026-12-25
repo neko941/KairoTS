@@ -3,7 +3,9 @@
 import pytest
 import torch
 
-from kairots.models.CGMambaNet import _GCN, CGMambaNet, _FrontEnd, _Mamba2, _scan
+from kairots.kernels.mamba2.reference import selective_scan_reference
+from kairots.layers.EEGMambaEncoder import _Mamba2
+from kairots.models.CGMambaNet import _GCN, CGMambaNet, _FrontEnd
 
 
 @pytest.mark.parametrize("components", ["full", "cnn", "baseline"])
@@ -56,7 +58,7 @@ def test_quadratic_scan_matches_the_recurrence() -> None:
             * b[:, step, None, None, :]
         )
         expected.append(torch.einsum("bhpn,bn->bhp", hidden, c[:, step]))
-    actual = _scan(values=x, dt=dt, decay=decay, b=b, c=c)
+    actual = selective_scan_reference(values=x, dt=dt, decay=decay, b=b, c=c)
     assert torch.allclose(actual, torch.stack(expected, dim=1), atol=1e-5)
 
 
